@@ -5,6 +5,8 @@ import { GalleryCorridorPanel } from "@/components/world/GalleryCorridorPanel";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
+import { loadMemberContext, canEnterLocation } from "@/lib/world/server-access";
+import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +27,14 @@ export default async function GalleryCollectionPage({ params, searchParams }: Pa
   const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
 
-  const [{ supabase, profile }, query] = await Promise.all([requireActiveMember(), searchParams]);
+  const [{ supabase, memberId, profile }, query] = await Promise.all([requireActiveMember(), searchParams]);
+  const member = await loadMemberContext(supabase, memberId);
+  if (!member || !member.accountActive || !(await canEnterLocation(supabase, member, gallery.id))) notFound();
 
   return (
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
+      <RoomSceneCanvas roomName={gallery.name} floor="SECOND" description={gallery.prestige === "HIGHEST" ? "The highest distinction in the Gallery Wing." : "A permanent exhibition corridor in the upper castle."} navigationMode={member.navigationMode} reducedMotion={member.reducedMotion} lightingProfile={member.lightingProfile} galleryPrimaryAccent={gallery.primaryAccent} gallerySecondaryAccent={gallery.secondaryAccent} isHallOfFame={gallery.prestige === "HIGHEST"} weatherProfile={member.weatherProfile} timeOfDay={member.timeOfDay} fogDensity={member.fogDensity} />
       <div className="member-page-backlink">
         <Link className="text-link" href="/gallery">← All collections</Link>
       </div>
