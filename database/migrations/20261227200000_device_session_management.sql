@@ -79,7 +79,7 @@ set search_path = pg_catalog
 as $fn$
 declare
   v_current_session_id uuid;
-  v_deleted boolean := false;
+  v_deleted_count bigint := 0;
 begin
   if auth.uid() is null or p_session_id is null then
     raise exception using errcode = '42501', message = 'An authenticated session is required.';
@@ -101,8 +101,8 @@ begin
   where id = p_session_id
     and user_id = auth.uid();
 
-  get diagnostics v_deleted = row_count;
-  return v_deleted;
+  get diagnostics v_deleted_count = row_count;
+  return v_deleted_count > 0;
 end;
 $fn$;
 
