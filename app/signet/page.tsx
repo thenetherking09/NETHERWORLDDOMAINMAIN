@@ -45,7 +45,20 @@ export default async function SignetPage({ searchParams }: PageProps) {
     const { data: profile } = await supabase.from("profiles")
       .select("display_name, signet, account_status").eq("id", memberId).maybeSingle();
     const active = profile?.account_status === "ACTIVE";
-    if (active) redirect("/");
+    if (active) {
+      const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+        return (
+          <main className="threshold-page threshold-auth-page"><div className="threshold-content threshold-auth-content">
+            <p className="eyebrow">NETHERWORLD DOMAIN · ADDITIONAL VERIFICATION</p>
+            <h1>Verify<br /><em>your identity.</em></h1>
+            <p className="threshold-intro">Your account has two-factor authentication enabled. Verify your authenticator before entering.</p>
+            <SignetPortal forceMfa />
+          </div></main>
+        );
+      }
+      redirect("/");
+    }
     return (
       <main className="threshold-page"><div className="threshold-content">
         <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET</p>
