@@ -4,6 +4,7 @@ import Image from "next/image";
 import { requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
@@ -115,19 +116,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section id="gallery" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">RANDOMIZED INTERACTION PREVIEW</p><h2>Gallery hover video pool</h2><p>Select at least 20 ready, public videos. Every time someone hovers or focuses the main Gallery portal, one video is chosen at random from this pool.</p></div><span className="admin-count">{hoverVideoIds.length} selected</span></div>
-        {videosError ? <p className="admin-error">Video library could not be loaded.</p> : (
-          <form action={saveGalleryHoverVideoAction} className="admin-form admin-hover-video-pool-form">
-            <label htmlFor="hover-videos">Choose 20 or more hover videos (use Ctrl/Cmd to select multiple)</label>
-            <select id="hover-videos" name="assetIds" multiple size={12} defaultValue={hoverVideoIds.length ? hoverVideoIds : legacyHoverVideoId ? [legacyHoverVideoId] : []} required>
-              {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
-            </select>
-            <p className="admin-current">Selected: {hoverVideoIds.length || (legacyHoverVideoId ? 1 : 0)} · Minimum required: 20 · Available: {(videos ?? []).length}</p>
-            <button className="auth-button" type="submit">Save random hover video pool</button>
-          </form>
-        )}
-        {(videos ?? []).length < 20 ? <p className="admin-error">Only {(videos ?? []).length} ready public videos are available. Add at least 20 public, ready videos before saving the pool.</p> : null}
-        {hoverVideoIds.length ? <div className="admin-current">Random preview pool is active. A different selected clip is picked when the Gallery portal is hovered.</div> : null}
+        <div className="admin-section-heading"><div><p className="eyebrow">RANDOMIZED INTERACTION PREVIEW</p><h2>Gallery hover video pool</h2><p>Select at least 20 clips from the repository Gallery. Every time someone hovers or focuses the main Gallery portal, one selected clip is chosen randomly.</p></div><span className="admin-count">{hoverVideoIds.length} selected</span></div>
+        <form action={saveGalleryHoverVideoAction} className="admin-form admin-hover-video-pool-form">
+          <label htmlFor="hover-videos">Choose 20 or more clips (use Ctrl/Cmd to select multiple)</label>
+          <select id="hover-videos" name="assetIds" multiple size={14} defaultValue={hoverVideoIds} required>
+            {OTM_VIDEO_PATHS.map((videoPath) => {
+              const filename = videoPath.split("/").pop() ?? videoPath;
+              const title = filename.replace(/\\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\\s+/g, " ").trim();
+              return <option key={videoPath} value={videoPath}>{title}</option>;
+            })}
+          </select>
+          <p className="admin-current">Selected: {hoverVideoIds.length} · Minimum required: 20 · Available repository clips: {OTM_VIDEO_PATHS.length}</p>
+          <button className="auth-button" type="submit">Save random hover video pool</button>
+        </form>
+        {hoverVideoIds.length ? (
+          <div className="admin-hover-pool-preview">
+            <p className="admin-current">Preview of one selected clip. The member-facing portal will randomly choose from the full selected pool on each hover.</p>
+            <video className="admin-video-preview" src={"/api/gallery/repository-media/" + hoverVideoIds[0].split("/").map(encodeURIComponent).join("/")} controls muted playsInline preload="metadata" />
+          </div>
+        ) : <p className="admin-empty">No hover clips selected yet. Select at least 20 repository clips and save the pool.</p>}
       </section>
 
       <section id="collection-portals" className="admin-section">
