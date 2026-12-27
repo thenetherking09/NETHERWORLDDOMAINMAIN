@@ -30,6 +30,10 @@ import { SystemAtelierPanel } from "@/components/world/SystemAtelierPanel";
 import { GalleryOfficePanel } from "@/components/world/GalleryOfficePanel";
 import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
+import { ResidentGuidePanel } from "@/components/world/ResidentGuidePanel";
+import { AmbientAudioDock } from "@/components/world/AmbientAudioDock";
+import { WORLD_LOCATIONS } from "@/lib/world/locations";
+import { canEnterStaticLocation } from "@/lib/world/server-access";
 
 export const dynamic = "force-dynamic";
 
@@ -171,12 +175,18 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
       break;
   }
 
+  const accessibleDestinations = WORLD_LOCATIONS
+    .filter((destination) => canEnterStaticLocation(member, destination.id))
+    .map((destination) => destination.name);
+  const residentGuide = await ResidentGuidePanel({ supabase, locationId, memberTitle: member.titleDisplay, accessibleDestinations });
+
   return (
     <main className="castle-shell room-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Resident"} active="landing" />
       <div className="castle-room-breadcrumb"><Link href="/workspace">← Castle floor directory</Link><span>{floorLabel} FLOOR</span></div>
       <RoomSceneCanvas roomName={title} floor={floorLabel} description={location.floor === "SECOND" ? "A permanent gallery and noble corridor within the castle." : "A registered chamber within the living Gothic castle."} navigationMode={member.navigationMode} reducedMotion={member.reducedMotion} lightingProfile={member.lightingProfile} galleryPrimaryAccent={gallery?.primaryAccent} gallerySecondaryAccent={gallery?.secondaryAccent} isHallOfFame={gallery?.prestige === "HIGHEST"} weatherProfile={member.weatherProfile} timeOfDay={member.timeOfDay} fogDensity={member.fogDensity} />
-      <div className="castle-room-content">{panel}</div>
+      <div className="castle-room-content">{panel}{residentGuide}</div>
+      <AmbientAudioDock enabled={member.ambientAudioEnabled && member.globalAudioEnabled} initialVolume={member.masterVolume} initialLevels={member.ambienceLevels} />
       <nav className="castle-room-nearby" aria-label="Castle destinations">
         <Link href="/workspace">Castle floor directory ↗</Link>
         <Link href="/castle/locations/BASEMENT_CHAMBER_OF_SOULS">Chamber of Souls ↗</Link>
