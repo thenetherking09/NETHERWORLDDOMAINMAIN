@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdminPermission } from "@/lib/admin/access";
+import { ADMIN_PERMISSION_CODES, requireAdminPermission } from "@/lib/admin/access";
+import { createClient } from "@/lib/supabase/server";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
 function value(formData: FormData, key: string) {
@@ -159,4 +160,46 @@ export async function saveGalleryCollectionHoverVideoAction(formData: FormData) 
   revalidatePath("/gallery");
   revalidatePath(`/gallery/${slug.replace(/_/g, "-")}`);
   redirect("/admin?saved=gallery-portal");
+}
+
+
+export async function setMemberPermissionAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_USERS");
+  const targetId = value(formData, "memberId");
+  const permissionCode = value(formData, "permissionCode");
+  const granted = value(formData, "granted") === "true";
+  const reason = value(formData, "reason").slice(0, 500);
+  const expiryInput = value(formData, "expiresAt");
+  const expiry = expiryInput ? new Date(expiryInput + ":00Z") : null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId) || targetId === memberId) {
+    redirect("/admin?error=invalid-member");
+  }
+  if (!ADMIN_PERMISSION_CODES.includes(permissionCode as (typeof ADMIN_PERMISSION_CODES)[number]) ||
+      (expiryInput && (!expiry || Number.isNaN(expiry.getTime()) || expiry.getTime() <= Date.now()))) {
+    redirect("/admin?error=invalid-permission");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_member_permission", {
+    p_member_id: targetId,
+    p_permission_code: permissionCode,
+    p_granted: granted,
+    p_reason: reason || null,
+    p_expires_at: expiry?.toISOString() ?? null,
+  });
+  if (error) {
+    console.error("Member permission delegation failed:", error);
+    redirect("/admin?error=permission-update-failed");
+  }
+
+  await admin.from("admin_action_audit").insert({
+    actor_id: memberId,
+    action_code: granted ? "MEMBER_PERMISSION_GRANTED" : "MEMBER_PERMISSION_REVOKED",
+    target_member_id: targetId,
+    target_type: "MEMBER_PERMISSION",
+    target_id: permissionCode,
+    details: { permissionCode, expiresAt: expiry?.toISOString() ?? null, reason },
+  });
+  revalidatePath("/admin");
+  redirect("/admin?saved=permission");
 }
