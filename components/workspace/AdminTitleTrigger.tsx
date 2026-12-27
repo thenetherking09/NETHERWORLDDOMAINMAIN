@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
-export function AdminTitleTrigger() {
+export function AdminTitleTrigger({ label = "NETHERWORLD DOMAIN" }: { label?: string }) {
   const router = useRouter();
   const taps = useRef({ count: 0, lastTap: 0 });
 
@@ -26,7 +26,7 @@ export function AdminTitleTrigger() {
       onClick={handleTitleTap}
       aria-label="Netherworld Domain"
     >
-      NETHERWORLD DOMAIN
+      {label}
     </button>
   );
 }
