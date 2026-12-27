@@ -1,0 +1,121 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireDomainAdmin } from "@/lib/admin/access";
+
+function value(formData: FormData, key: string) {
+  const entry = formData.get(key);
+  return typeof entry === "string" ? entry.trim() : "";
+}
+
+export async function saveFeaturedHallOfFameAction(formData: FormData) {
+  const { admin, memberId } = await requireDomainAdmin();
+  const itemId = value(formData, "itemId");
+  if (itemId) {
+    const { data, error } = await admin.from("gallery_items")
+      .select("id, media_asset_id")
+      .eq("id", itemId)
+      .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+      .eq("visibility_state", "PUBLIC")
+      .maybeSingle();
+    if (error || !data) redirect("/admin?error=invalid-featured-image");
+    const { data: image, error: imageError } = await admin.from("media_assets")
+      .select("id")
+      .eq("id", data.media_asset_id)
+      .eq("media_type", "IMAGE")
+      .eq("processing_state", "READY")
+      .maybeSingle();
+    if (imageError || !image) redirect("/admin?error=invalid-featured-image");
+  }
+  const { error } = await admin.from("site_content_settings").upsert({
+    setting_key: "hall_of_fame_featured_item_id",
+    setting_value: itemId || null,
+    updated_by: memberId,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin");
+  revalidatePath("/gallery");
+  revalidatePath("/gallery/hall-of-fame");
+  redirect("/admin?saved=hall-of-fame");
+}
+
+export async function saveGalleryHoverVideoAction(formData: FormData) {
+  const { admin, memberId } = await requireDomainAdmin();
+  const assetId = value(formData, "assetId");
+  if (assetId) {
+    const { data, error } = await admin.from("media_assets")
+      .select("id")
+      .eq("id", assetId)
+      .eq("media_type", "VIDEO")
+      .eq("visibility_state", "PUBLIC")
+      .eq("processing_state", "READY")
+      .maybeSingle();
+    if (error || !data) redirect("/admin?error=invalid-hover-video");
+  }
+  const { error } = await admin.from("site_content_settings").upsert({
+    setting_key: "gallery_hover_video_asset_id",
+    setting_value: assetId || null,
+    updated_by: memberId,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin");
+  revalidatePath("/workspace");
+  redirect("/admin?saved=gallery-video");
+}
+
+export async function updateMemberAction(formData: FormData) {
+  const { admin, memberId } = await requireDomainAdmin();
+  const targetId = value(formData, "memberId");
+  const action = value(formData, "action");
+  const displayName = value(formData, "displayName");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId) || targetId === memberId) {
+    redirect("/admin?error=invalid-member");
+  }
+
+  const { data: target, error: lookupError } = await admin.from("profiles")
+    .select("id")
+    .eq("id", targetId)
+    .maybeSingle();
+  if (lookupError || !target) redirect("/admin?error=member-not-found");
+
+  if (action === "profile") {
+    if (displayName.length < 1 || displayName.length > 60) redirect("/admin?error=invalid-name");
+    const { error } = await admin.from("profiles")
+      .update({ display_name: displayName, updated_at: new Date().toISOString() })
+      .eq("id", targetId);
+    if (error) redirect("/admin?error=member-update-failed");
+  } else if (["ACTIVE", "SUSPENDED", "BANNED"].includes(action)) {
+    const { error } = await admin.from("profiles")
+      .update({ account_status: action, updated_at: new Date().toISOString() })
+      .eq("id", targetId);
+    if (error) redirect("/admin?error=member-update-failed");
+  } else {
+    redirect("/admin?error=invalid-action");
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/realm");
+  redirect("/admin?saved=member");
+}
+
+export async function saveHallOfFameRelatedVideoAction(formData: FormData) {
+  const { admin, memberId } = await requireDomainAdmin();
+  const itemId = value(formData, "itemId");
+  const assetId = value(formData, "assetId");
+  const { data: item, error: itemError } = await admin.from("gallery_items").select("id").eq("id", itemId).eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").maybeSingle();
+  if (!itemId || itemError || !item) redirect("/admin?error=invalid-featured-image");
+  if (assetId) {
+    const { data: video, error } = await admin.from("media_assets").select("id").eq("id", assetId).eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").maybeSingle();
+    if (error || !video) redirect("/admin?error=invalid-hover-video");
+  }
+  const { data: current } = await admin.from("site_content_settings").select("setting_value").eq("setting_key", "hall_of_fame_related_videos").maybeSingle();
+  const mapping = current?.setting_value && typeof current.setting_value === "object" && !Array.isArray(current.setting_value) ? { ...(current.setting_value as Record<string, string>) } : {};
+  if (assetId) mapping[itemId] = assetId; else delete mapping[itemId];
+  const { error } = await admin.from("site_content_settings").upsert({ setting_key: "hall_of_fame_related_videos", setting_value: mapping, updated_by: memberId, updated_at: new Date().toISOString() });
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin"); revalidatePath("/gallery/hall-of-fame");
+  redirect("/admin?saved=hall-of-fame");
+}

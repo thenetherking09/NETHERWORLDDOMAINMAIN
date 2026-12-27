@@ -58,7 +58,7 @@ export default async function AccountPage({ searchParams }: PageProps) {
             <span>Enter the Site</span>
             <span className="action-arrow" aria-hidden="true">↗</span>
           </Link> : null}
-          {active ? <div className="optional-telegram-link">
+          {active ? <div id="telegram" className="optional-telegram-link">
             <h3>Telegram connection</h3>
             <p className="auth-note">Link Telegram to connect supported bot services. This is optional.</p>
             <LinkTelegramAccount botUsername={(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "").replace(/^@/, "")} />

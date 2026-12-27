@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export async function GalleryCorridorPanel({
+export async function GalleryCollection({
   supabase,
   locationId,
 }: {
@@ -25,12 +25,21 @@ export async function GalleryCorridorPanel({
     );
   }
 
-  const { data: items, error: itemsError } = await supabase
-    .from("gallery_items")
-    .select("id, media_asset_id, title, description, visibility_state, display_order, created_at")
-    .eq("corridor_id", locationId)
-    .order("display_order", { ascending: true })
-    .order("created_at", { ascending: false });
+  const [{ data: items, error: itemsError }, { data: featureSetting }] = await Promise.all([
+    supabase.from("gallery_items")
+      .select("id, media_asset_id, title, description, visibility_state, display_order, created_at")
+      .eq("corridor_id", locationId).order("display_order", { ascending: true })
+      .order("created_at", { ascending: false }),
+    supabase.from("site_content_settings").select("setting_value")
+      .eq("setting_key", "hall_of_fame_featured_item_id").maybeSingle(),
+  ]);
+  const featuredItemId = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSetting?.setting_value === "string"
+    ? featureSetting.setting_value : null;
+  const { data: relatedVideoSetting } = locationId === "SECOND_GALLERY_HALL_OF_FAME"
+    ? await supabase.from("site_content_settings").select("setting_value").eq("setting_key", "hall_of_fame_related_videos").maybeSingle()
+    : { data: null };
+  const relatedVideoMap = relatedVideoSetting?.setting_value && typeof relatedVideoSetting.setting_value === "object" && !Array.isArray(relatedVideoSetting.setting_value)
+    ? relatedVideoSetting.setting_value as Record<string, string> : {};
 
   const assetIds = (items ?? []).map((item) => item.media_asset_id);
   const { data: assets, error: assetsError } = assetIds.length
@@ -40,6 +49,20 @@ export async function GalleryCorridorPanel({
         .in("id", assetIds)
     : { data: [], error: null };
   const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
+  const relatedVideoIds = [...new Set(Object.values(relatedVideoMap))];
+  const { data: relatedVideoAssets } = relatedVideoIds.length
+    ? await supabase.from("media_assets").select("id, storage_bucket, storage_path")
+        .in("id", relatedVideoIds).eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
+    : { data: [] };
+  const relatedVideoUrlByItemId = new Map<string, string>();
+  await Promise.all((relatedVideoAssets ?? []).map(async (asset) => {
+    const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
+    if (data?.signedUrl) {
+      for (const [itemId, videoId] of Object.entries(relatedVideoMap)) {
+        if (videoId === asset.id) relatedVideoUrlByItemId.set(itemId, data.signedUrl);
+      }
+    }
+  }));
   const signedUrlById = new Map<string, string>();
   const signedUrlErrors = new Map<string, string>();
   await Promise.all(
@@ -91,7 +114,7 @@ export async function GalleryCorridorPanel({
       ) : items && items.length > 0 ? (
         <div className="gallery-item-grid">
           {items.map((item, index) => (
-            <article className="gallery-item-card" key={item.id}>
+            <article className={item.id === featuredItemId ? "gallery-item-card gallery-item-featured" : "gallery-item-card"} key={item.id}>
               <div className="gallery-item-art">
                 {(() => {
                   const asset = assetById.get(item.media_asset_id);
@@ -131,8 +154,14 @@ export async function GalleryCorridorPanel({
                   );
                 })()}
               </div>
+              {relatedVideoUrlByItemId.get(item.id) ? (
+                <div className="gallery-related-video">
+                  <span className="gallery-item-number">RELATED FILM</span>
+                  <video src={relatedVideoUrlByItemId.get(item.id)} controls playsInline preload="metadata" aria-label={"Video related to " + item.title} />
+                </div>
+              ) : null}
               <div className="gallery-item-copy">
-                <span className="gallery-item-number">EXHIBIT {String(index + 1).padStart(2, "0")}</span>
+                <span className="gallery-item-number">{item.id === featuredItemId ? "HALL OF FAME FEATURE" : `EXHIBIT ${String(index + 1).padStart(2, "0")}`}</span>
                 <h3>{item.title}</h3>
                 {item.description ? <p>{item.description}</p> : null}
                 {item.visibility_state !== "PUBLIC" ? (

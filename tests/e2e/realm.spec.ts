@@ -7,19 +7,20 @@ test("the Signet account access page explains when Supabase is not configured", 
   await expect(page.getByText(/configure the supabase project url and publishable key/i)).toBeVisible();
 });
 
-test("an unauthenticated visitor cannot enter the castle directory", async ({ page }) => {
-  await page.goto("/castle");
-  await expect(page).toHaveURL(/\/realm$/);
-  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
+test("the old castle routes are removed", async ({ request }) => {
+  expect((await request.get("/castle")).status()).toBe(404);
+  expect((await request.get("/castle/locations/THIRD_IMPERIAL_SANCTUM")).status()).toBe(404);
 });
 
-test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ page }) => {
-  await page.goto("/castle/locations/THIRD_IMPERIAL_SANCTUM");
-  await expect(page).toHaveURL(/\/realm$/);
-  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
+test("the OGCODE-style portal shows its four entry points", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /gallery/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /oracle/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /contacts/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /telegram/i })).toBeVisible();
 });
 
-test("the retired founder bootstrap endpoint cannot be used to create an Emperor account", async ({ request }) => {
+test("the retired founder bootstrap endpoint is removed", async ({ request }) => {
   const response = await request.post("/api/bootstrap/emperor/register", {
     headers: {
       origin: "http://127.0.0.1:3174",
@@ -31,15 +32,12 @@ test("the retired founder bootstrap endpoint cannot be used to create an Emperor
     },
   });
 
-  expect(response.status()).toBe(410);
-  await expect(response.json()).resolves.toMatchObject({
-    error: "This account bootstrap endpoint has been retired. Use standard Signet registration.",
-  });
+  expect(response.status()).toBe(404);
 });
 
-test("the founder bootstrap route does not accept GET requests", async ({ request }) => {
+test("the founder bootstrap route does not exist", async ({ request }) => {
   const response = await request.get("/api/bootstrap/emperor/register");
-  expect(response.status()).toBe(405);
+  expect(response.status()).toBe(404);
 });
 
 test("the Signet account page fits a narrow mobile viewport without horizontal overflow", async ({ page }) => {
@@ -50,4 +48,9 @@ test("the Signet account page fits a narrow mobile viewport without horizontal o
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test("the admin panel requires an authenticated admin session", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/realm$/);
 });

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GalleryCorridorPanel } from "@/components/world/GalleryCorridorPanel";
+import { GalleryCollection } from "@/components/gallery/GalleryCollection";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
-import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +16,13 @@ function slugify(value: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { category } = await params;
-  const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
+  const gallery = GALLERY_COLLECTIONS.find((item) => slugify(item.name) === category);
   return { title: gallery ? `${gallery.name} | Gallery | Netherworld Domain` : "Gallery | Netherworld Domain" };
 }
 
 export default async function GalleryCollectionPage({ params }: PageProps) {
   const { category } = await params;
-  const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
+  const gallery = GALLERY_COLLECTIONS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
 
   const { supabase, profile } = await requireActiveMember();
@@ -34,7 +34,7 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
         <Link className="text-link" href="/gallery">← All collections</Link>
       </div>
       <div className="member-page-content">
-        <GalleryCorridorPanel supabase={supabase} locationId={gallery.id} />
+        <GalleryCollection supabase={supabase} locationId={gallery.id} />
       </div>
     </main>
   );

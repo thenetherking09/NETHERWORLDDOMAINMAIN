@@ -64,22 +64,16 @@ async function run() {
   assert.match(entranceHtml, /signet-account-name/);
   assert.match(entranceHtml, /Enter the Signet name and password you registered with/);
 
-  const directory = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
-  assert.equal(directory.status, 307, "A protected legacy route must redirect an unauthenticated visitor.");
-  assert.equal(redirectPath(directory), "/workspace", "The retired castle directory must route members to the new Landing page.");
-  const protectedLanding = await fetch(`${baseUrl}${redirectPath(directory)}`, { redirect: "manual" });
-  assert.equal(protectedLanding.status, 307, "The new Landing page must still require an authenticated member.");
-  assert.equal(redirectPath(protectedLanding), "/realm");
+  const home = await fetch(baseUrl);
+  assert.equal(home.status, 200, "The simple 2D portal must render.");
+  const homeHtml = await home.text();
+  assert.match(homeHtml, /GALLERY/);
+  assert.match(homeHtml, /ORACLE/);
+  assert.match(homeHtml, /CONTACTS/);
+  assert.match(homeHtml, /TELEGRAM/);
 
-  const restrictedRoute = await fetch(
-    `${baseUrl}/castle/locations/THIRD_IMPERIAL_SANCTUM`,
-    { redirect: "manual" },
-  );
-  assert.equal(restrictedRoute.status, 307, "A protected legacy URL must not bypass the Signet Portal.");
-  assert.equal(redirectPath(restrictedRoute), "/workspace", "Retired castle locations must route through the new member Landing page.");
-  const protectedLegacyDestination = await fetch(`${baseUrl}${redirectPath(restrictedRoute)}`, { redirect: "manual" });
-  assert.equal(protectedLegacyDestination.status, 307, "A legacy destination must not bypass member authentication.");
-  assert.equal(redirectPath(protectedLegacyDestination), "/realm");
+  const retiredCastleRoute = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
+  assert.equal(retiredCastleRoute.status, 404, "Castle routes must be removed.");
 
   const invalidConfirmation = await fetch(
     `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
@@ -116,23 +110,13 @@ async function run() {
     "Telegram linking must reject unauthenticated requests and fail closed if the Signet session service is unavailable.",
   );
 
-  const unsupportedBootstrapMethod = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
-    method: "GET",
-    redirect: "manual",
-  });
-  assert.equal(unsupportedBootstrapMethod.status, 405, "The retired bootstrap endpoint must not expose a GET route.");
-
   const retiredBootstrap = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "POST",
-    headers: {
-      origin: baseUrl,
-      "content-type": "application/json",
-    },
+    headers: { origin: baseUrl, "content-type": "application/json" },
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
-  assert.equal(retiredBootstrap.status, 410, "The retired founder bootstrap endpoint must permanently reject account creation.");
-
-  process.stdout.write("HTTP smoke tests passed: Signet page, protected legacy routes, callback redirect guard, Telegram account linking, retired Telegram sign-in and permanently retired founder bootstrap.\n");
+  assert.equal(retiredBootstrap.status, 404, "The founder bootstrap endpoint must be removed.");
+  process.stdout.write("HTTP smoke tests passed: portal, Signet page, removed castle routes, callback guard and Telegram account linking.\\n");
 }
 
 try {
