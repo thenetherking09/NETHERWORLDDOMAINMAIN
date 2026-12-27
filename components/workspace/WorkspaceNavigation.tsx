@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { signOutAction } from "@/app/realm/actions";
 import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
 
@@ -20,14 +21,14 @@ export function WorkspaceNavigation({
       <AdminTitleTrigger />
       <nav className="member-main-nav" aria-label="Main navigation">
         {LINKS.map((link) => (
-          <a
-            key={link.key}
+          <Link
+            key={link.key
             href={link.href}
             aria-current={active === link.key ? "page" : undefined}
             className={active === link.key ? "is-active" : ""}
           >
             {link.label}
-          </a>
+          </Link>
         ))}
       </nav>
       <div className="workspace-account">
