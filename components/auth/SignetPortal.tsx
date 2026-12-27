@@ -39,7 +39,7 @@ export function SignetPortal() {
       router.push("/signet?message=welcome");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account authentication failed.");
-    } finally { setBusy(false); }
+    } finally { setBootstrapKey(""); setBusy(false); }
   };
 
   const copyRecoveryKey = async () => {
