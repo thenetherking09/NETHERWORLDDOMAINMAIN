@@ -15,7 +15,7 @@ function slugify(value: string) {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const [{ category }, query] = await Promise.all([params, searchParams]);
+  const { category } = await params;
   const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
   return { title: gallery ? `${gallery.name} | Gallery | Netherworld Domain` : "Gallery | Netherworld Domain" };
 }
