@@ -1,58 +1,89 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
-import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
 import { requireActiveMember } from "@/lib/workspace/member";
+import { loadMemberContext, canEnterStaticLocation } from "@/lib/world/server-access";
+import { WORLD_LOCATIONS, type CastleFloor } from "@/lib/world/locations";
+import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Landing | Netherworld Domain" };
+export const metadata: Metadata = { title: "The Castle | Netherworld Domain" };
+
+const FLOORS: { code: CastleFloor; title: string; subtitle: string }[] = [
+  { code: "BASEMENT", title: "The Basement", subtitle: "Chamber of Souls · Private identity and personal records" },
+  { code: "FIRST", title: "The First Floor", subtitle: "Grand Hall · Oracle · Envoy Walkway · Community" },
+  { code: "SECOND", title: "The Second Floor", subtitle: "Gallery Wing · Upper Nobility" },
+  { code: "THIRD", title: "The Third Floor", subtitle: "Imperial Sanctum · Authorized Administration" },
+];
+
+const GALLERY_SLUGS: Record<string, string> = {
+  SECOND_GALLERY_OTM: "otm",
+  SECOND_GALLERY_OTN: "otn",
+  SECOND_GALLERY_CLEAVE: "cleave",
+  SECOND_GALLERY_TAPE: "tape",
+  SECOND_GALLERY_STUFF: "stuff",
+  SECOND_GALLERY_MIX: "mix",
+  SECOND_GALLERY_HANDGAG: "handgag",
+  SECOND_GALLERY_BLINDFOLD: "blindfold",
+  SECOND_GALLERY_OTHER: "other",
+  SECOND_GALLERY_HALL_OF_FAME: "hall-of-fame",
+};
+
+function destination(id: string) {
+  if (id === "BASEMENT_CONNECTION_CHAMBER") return "/contacts";
+  if (id === "FIRST_ORACLE_CHAMBER" || id === "FIRST_ORACLE_ARCHIVE") return "/oracle";
+  if (GALLERY_SLUGS[id]) return `/gallery/${GALLERY_SLUGS[id]}`;
+  return `/castle/locations/${id}`;
+}
 
 export default async function WorkspacePage() {
-  const { supabase, profile } = await requireActiveMember();
-  const displayName = profile.display_name ?? profile.signet ?? "Member";
+  const { supabase, memberId, profile } = await requireActiveMember();
+  const member = await loadMemberContext(supabase, memberId);
+  if (!member || !member.accountActive) return null;
 
-  const { data: featuredVideos } = await supabase
-    .from("media_assets")
-    .select("storage_bucket, storage_path")
-    .eq("media_type", "VIDEO")
-    .eq("visibility_state", "PUBLIC")
-    .eq("processing_state", "READY")
-    .order("created_at", { ascending: false })
-    .limit(1);
-
-  let galleryPreviewUrl: string | null = null;
-  const featuredVideo = featuredVideos?.[0];
-  if (featuredVideo) {
-    const { data: signedVideo } = await supabase.storage
-      .from(featuredVideo.storage_bucket)
-      .createSignedUrl(featuredVideo.storage_path, 3600);
-    galleryPreviewUrl = signedVideo?.signedUrl ?? null;
-  }
+  const doorsByFloor = FLOORS.map((floor) => ({
+    ...floor,
+    doors: WORLD_LOCATIONS.filter((location) =>
+      location.floor === floor.code &&
+      canEnterStaticLocation(member, location.id) &&
+      !["ENTRANCE", "BASEMENT"].includes(location.floor) ? true :
+      location.floor === floor.code && canEnterStaticLocation(member, location.id)
+    ),
+  }));
 
   return (
-    <main className="workspace-page member-area-page">
-      <WorkspaceNavigation displayName={displayName} active="landing" />
-      <section className="workspace-intro">
-        <p className="eyebrow">YOUR PRIVATE SPACE</p>
-        <h1>Welcome<br /><em>{profile.display_name ?? "back"}.</em></h1>
-        <p>Your home for contacts, curated gallery collections and private Oracle reflections.</p>
+    <main className="castle-shell castle-directory-page">
+      <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Resident"} active="landing" />
+      <section className="castle-directory-hero">
+        <p className="eyebrow">NETHERWORLD CASTLE · THE RESIDENTIAL DOMAIN</p>
+        <h1>The Castle.</h1>
+        <p>The castle is the world. Choose a floor and enter a room available to your signet. Restricted doors remain sealed unless your title or explicit permissions allow entry.</p>
+        <div className="castle-resident-insignia">
+          <span>RESIDENT</span><strong>{member.titleDisplay}</strong><small>{member.signet ?? "SIGNET VERIFIED"}</small>
+        </div>
       </section>
-
-      <section className="member-landing-grid" aria-label="Main pages">
-        <Link className="workspace-feature-card" href="/contacts">
-          <span className="eyebrow">PEOPLE</span>
-          <h2>Contacts</h2>
-          <p>Find members, manage requests and maintain your connections.</p>
-          <span className="workspace-card-link">Open Contacts ↗</span>
-        </Link>
-        <GalleryPortalCard previewSrc={galleryPreviewUrl} />
-        <Link className="workspace-feature-card" href="/oracle">
-          <span className="eyebrow">REFLECTIONS</span>
-          <h2>Oracle</h2>
-          <p>Write private reflections and revisit your preserved entries.</p>
-          <span className="workspace-card-link">Open Oracle ↗</span>
-        </Link>
-      </section>
+      <nav className="castle-floor-navigation" aria-label="Castle floors">
+        {FLOORS.map((floor) => <a key={floor.code} href={`#floor-${floor.code.toLowerCase()}`}>{floor.title}</a>)}
+      </nav>
+      <div className="castle-floor-stack">
+        {doorsByFloor.map((floor) => (
+          <section className={`castle-floor castle-floor-${floor.code.toLowerCase()}`} id={`floor-${floor.code.toLowerCase()}`} key={floor.code}>
+            <div className="castle-floor-heading">
+              <div><p className="eyebrow">{floor.code} · CASTLE LEVEL</p><h2>{floor.title}</h2><p>{floor.subtitle}</p></div>
+              <span>{floor.doors.length} OPEN DOORS</span>
+            </div>
+            <div className="castle-door-grid">
+              {floor.doors.map((door) => (
+                <Link className={`castle-door-card castle-door-${door.kind}`} href={destination(door.id)} key={door.id}>
+                  <span>{door.kind.toUpperCase()} · {door.access.replace("_", " ")}</span>
+                  <strong>{door.name}</strong>
+                  <small>Enter chamber ↗</small>
+                </Link>
+              ))}
+              {!floor.doors.length ? <p className="castle-floor-sealed">No rooms are available to this signet on this floor.</p> : null}
+            </div>
+          </section>
+        ))}
+      </div>
     </main>
   );
 }
