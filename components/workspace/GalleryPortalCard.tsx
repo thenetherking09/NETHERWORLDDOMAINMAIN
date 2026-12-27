@@ -3,15 +3,25 @@
 import Link from "next/link";
 import { useRef } from "react";
 
-export function GalleryPortalCard({ previewSrc }: { previewSrc: string | null }) {
+export function GalleryPortalCard({ previewSources }: { previewSources: string[] }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lastIndexRef = useRef<number>(-1);
 
   function playPreview() {
-    if (!previewSrc || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!previewSources.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const video = videoRef.current;
     if (!video) return;
+
+    let nextIndex = Math.floor(Math.random() * previewSources.length);
+    if (previewSources.length > 1 && nextIndex === lastIndexRef.current) {
+      nextIndex = (nextIndex + 1 + Math.floor(Math.random() * (previewSources.length - 1))) % previewSources.length;
+    }
+    lastIndexRef.current = nextIndex;
+    video.pause();
+    video.src = previewSources[nextIndex];
+    video.load();
     void video.play().catch(() => {
-      // Browsers may decline playback; the still Gallery artwork remains visible.
+      // The still Gallery artwork remains visible if playback is unavailable.
     });
   }
 
@@ -19,7 +29,8 @@ export function GalleryPortalCard({ previewSrc }: { previewSrc: string | null })
     const video = videoRef.current;
     if (!video) return;
     video.pause();
-    video.currentTime = 0;
+    video.removeAttribute("src");
+    video.load();
   }
 
   return (
@@ -31,11 +42,10 @@ export function GalleryPortalCard({ previewSrc }: { previewSrc: string | null })
       onFocus={playPreview}
       onBlur={stopPreview}
     >
-      {previewSrc ? (
+      {previewSources.length ? (
         <video
           ref={videoRef}
           className="gallery-portal-video"
-          src={previewSrc}
           muted
           loop
           playsInline
@@ -50,7 +60,7 @@ export function GalleryPortalCard({ previewSrc }: { previewSrc: string | null })
       <h2>Gallery</h2>
       <p>Enter the collections and browse the images and films preserved in each.</p>
       <span className="workspace-card-link">Open Gallery ↗</span>
-      {previewSrc ? <span className="gallery-portal-hint">HOVER TO PREVIEW</span> : null}
+      {previewSources.length ? <span className="gallery-portal-hint">HOVER TO PREVIEW</span> : null}
     </Link>
   );
 }
