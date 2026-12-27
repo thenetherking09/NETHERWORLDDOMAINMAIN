@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
 import { requireActiveMember } from "@/lib/workspace/member";
@@ -10,10 +9,6 @@ export const metadata: Metadata = { title: "Landing | Netherworld Domain" };
 export default async function WorkspacePage() {
   const { supabase, profile } = await requireActiveMember();
   const displayName = profile.display_name ?? profile.signet ?? "Member";
-  const claims = await supabase.auth.getClaims();
-  const currentMemberId = claims.data?.claims?.sub ?? "";
-  const isDomainAdmin = (process.env.DOMAIN_ADMIN_USER_IDS ?? "").split(",").map((value) => value.trim()).includes(currentMemberId);
-
   const [{ data: featuredVideos }, { data: contentSetting }] = await Promise.all([
     supabase.from("media_assets").select("id, storage_bucket, storage_path")
       .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
@@ -42,7 +37,6 @@ export default async function WorkspacePage() {
   return (
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={displayName} active="landing" />
-      {isDomainAdmin ? <div className="workspace-admin-entry"><Link href="/admin">Open separate admin panel ↗</Link></div> : null}
       <section className="workspace-intro">
         <p className="eyebrow">YOUR PRIVATE SPACE</p>
         <h1>Welcome<br /><em>{profile.display_name ?? "back"}.</em></h1>
