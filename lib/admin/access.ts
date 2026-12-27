@@ -18,11 +18,11 @@ const ADMIN_PERMISSION_CODES = [
 ] as const;
 
 export async function requireDomainAdmin() {
-  if (!hasSupabasePublicConfig()) redirect("/realm");
+  if (!hasSupabasePublicConfig()) redirect("/signet");
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const memberId = data?.claims?.sub;
-  if (!memberId) redirect("/realm");
+  if (!memberId) redirect("/signet");
 
   const allowedIds = (process.env.DOMAIN_ADMIN_USER_IDS ?? "")
     .split(",")
