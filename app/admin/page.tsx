@@ -5,6 +5,7 @@ import { requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
+import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
@@ -18,8 +19,8 @@ const notices: Record<string, string> = {
 };
 const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
-  "invalid-hover-video": "Choose at least 20 ready, public videos.",
-  "need-20-hover-videos": "Select at least 20 videos for random Gallery hover previews.",
+  "invalid-hover-video": "Choose valid public Gallery clips.",
+  "invalid-hover-pool": "Choose between 1 and 100 clips for this portal.",
   "invalid-gallery-portal": "Choose a valid Gallery collection.",
   "save-failed": "The change could not be saved. Check the admin settings migration.",
   "invalid-member": "That member action is not allowed.",
@@ -35,14 +36,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(500),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.map((gallery) => `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`)]),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
   ]);
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
   const hoverVideoIds = Array.isArray(hoverVideoSetting) ? hoverVideoSetting.filter((id): id is string => typeof id === "string") : [];
   const legacyHoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
-  const collectionHoverIds = new Map(GALLERY_COLLECTIONS.map((gallery) => [gallery.id, settingsMap.get(`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`) ?? ""]));
+  const collectionHoverPools = new Map(GALLERY_COLLECTIONS.map((gallery) => {
+    const slug = gallery.name.toLowerCase().replace(/\\s+/g, "_");
+    const poolSetting = (settings ?? []).find((setting) => setting.setting_key === `gallery_hover_video_${slug}_asset_ids`)?.setting_value;
+    const legacy = settingsMap.get(`gallery_hover_video_${slug}_asset_id`);
+    const pool = Array.isArray(poolSetting)
+      ? poolSetting.filter((value): value is string => typeof value === "string")
+      : typeof legacy === "string" && legacy ? [legacy] : [];
+    return [gallery.id, pool] as const;
+  }));
   const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
   const relatedVideos = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
 
@@ -116,48 +125,54 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section id="gallery" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">RANDOMIZED INTERACTION PREVIEW</p><h2>Gallery hover video pool</h2><p>Select at least 20 clips from the repository Gallery. Every time someone hovers or focuses the main Gallery portal, one selected clip is chosen randomly.</p></div><span className="admin-count">{hoverVideoIds.length} selected</span></div>
-        <form action={saveGalleryHoverVideoAction} className="admin-form admin-hover-video-pool-form">
-          <label htmlFor="hover-videos">Choose 20 or more clips (use Ctrl/Cmd to select multiple)</label>
-          <select id="hover-videos" name="assetIds" multiple size={14} defaultValue={hoverVideoIds} required>
-            {OTM_VIDEO_PATHS.map((videoPath) => {
-              const filename = videoPath.split("/").pop() ?? videoPath;
-              const title = filename.replace(/\\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\\s+/g, " ").trim();
-              return <option key={videoPath} value={videoPath}>{title}</option>;
-            })}
-          </select>
-          <p className="admin-current">Selected: {hoverVideoIds.length} · Minimum required: 20 · Available repository clips: {OTM_VIDEO_PATHS.length}</p>
-          <button className="auth-button" type="submit">Save random hover video pool</button>
-        </form>
-        {hoverVideoIds.length ? (
-          <div className="admin-hover-pool-preview">
-            <p className="admin-current">Preview of one selected clip. The member-facing portal will randomly choose from the full selected pool on each hover.</p>
-            <video className="admin-video-preview" src={"/api/gallery/repository-media/" + hoverVideoIds[0].split("/").map(encodeURIComponent).join("/")} controls muted playsInline preload="metadata" />
-          </div>
-        ) : <p className="admin-empty">No hover clips selected yet. Select at least 20 repository clips and save the pool.</p>}
+        <div className="admin-section-heading"><div><p className="eyebrow">MAIN GALLERY PORTAL</p><h2>Gallery hover video pool</h2><p>Choose 1–100 OTM repository clips for the main Gallery portal. Preview each clip before adding it to the pool.</p></div></div>
+        <GalleryHoverPoolEditor
+          title="Main Gallery"
+          description="Randomly plays one selected clip whenever a member hovers or focuses the Gallery portal on their landing page."
+          name="assetIds"
+          options={OTM_VIDEO_PATHS.map((videoPath) => {
+            const filename = videoPath.split("/").pop() ?? videoPath;
+            const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+            return { value: videoPath, label: title, src: "/api/gallery/repository-media/" + videoPath.split("/").map(encodeURIComponent).join("/") };
+          })}
+          selectedValues={hoverVideoIds}
+          action={saveGalleryHoverVideoAction}
+        />
       </section>
 
       <section id="collection-portals" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Collection hover videos</h2><p>Choose a separate public video for each collection portal. The selected video plays silently while a member hovers or focuses that portal.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Subfolder hover previews</h2><p>Configure each collection independently. OTM uses its repository clips; the other collections use ready, public video assets. Preview first, then add 1–100 clips to each portal.</p></div></div>
         <div className="admin-portal-video-grid">
           {GALLERY_COLLECTIONS.map((gallery) => {
-            const selectedId = collectionHoverIds.get(gallery.id) ?? "";
-            const selectedVideo = (videos ?? []).find((video) => video.id === selectedId);
-            const preview = selectedId ? videoUrlById.get(selectedId) : "";
-            return <article className="admin-portal-video-card" key={gallery.id}>
-              <div><span className="eyebrow">{gallery.prestige === "HIGHEST" ? "PRESTIGE COLLECTION" : "COLLECTION PORTAL"}</span><h3>{gallery.name}</h3></div>
-              {preview ? <video src={preview} controls muted playsInline preload="metadata" /> : <div className="admin-video-empty">No hover video selected</div>}
-              <form action={saveGalleryCollectionHoverVideoAction} className="admin-form">
-                <input type="hidden" name="locationId" value={gallery.id} />
-                <label htmlFor={"portal-video-" + gallery.id}>Hover preview video</label>
-                <select id={"portal-video-" + gallery.id} name="assetId" defaultValue={selectedId}>
-                  <option value="">No video preview</option>
-                  {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
-                </select>
-                <button type="submit">Save {gallery.name} video</button>
-              </form>
-              {selectedVideo ? <p className="admin-current">Selected: {selectedVideo.title || selectedVideo.id}</p> : null}
-            </article>;
+            const selectedValues = collectionHoverPools.get(gallery.id) ?? [];
+            const isOtm = gallery.id === "SECOND_GALLERY_OTM";
+            const options = isOtm
+              ? OTM_VIDEO_PATHS.map((videoPath) => {
+                  const filename = videoPath.split("/").pop() ?? videoPath;
+                  const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+                  return { value: videoPath, label: title, src: "/api/gallery/repository-media/" + videoPath.split("/").map(encodeURIComponent).join("/") };
+                })
+              : (videos ?? []).map((video) => ({
+                  value: video.id,
+                  label: video.title || video.id,
+                  src: videoUrlById.get(video.id) ?? "",
+                })).filter((video) => video.src);
+            return (
+              <article className="admin-portal-video-card" key={gallery.id}>
+                <div><span className="eyebrow">{gallery.prestige === "HIGHEST" ? "PRESTIGE COLLECTION" : "COLLECTION PORTAL"}</span><h3>{gallery.name}</h3></div>
+                {videosError && !isOtm ? <p className="admin-error">Video assets could not be loaded.</p> : (
+                  <GalleryHoverPoolEditor
+                    title={gallery.name}
+                    description={"Random hover preview pool for the " + gallery.name + " collection portal."}
+                    name="assetIds"
+                    locationId={gallery.id}
+                    options={options}
+                    selectedValues={selectedValues}
+                    action={saveGalleryCollectionHoverVideoAction}
+                  />
+                )}
+              </article>
+            );
           })}
         </div>
       </section>
