@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Gallery | Netherworld Domain" };
 
 function slugify(value: string) {
-  return value.toLowerCase().replace(/\\s+/g, "-");
+  return value.toLowerCase().replace(/\s+/g, "-");
 }
 function repositoryMediaUrl(path: string) {
   return "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/");
