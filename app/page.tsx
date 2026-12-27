@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
+import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
 
 const portals = [
   { href: "/gallery", title: "GALLERY", subtitle: "Images and video collections", mark: "✧" },
@@ -25,7 +26,7 @@ export default async function HomePage() {
     <main className="og-home">
       <div className="og-home-glow" aria-hidden="true" />
       <header className="og-header">
-        <Link href="/" className="og-wordmark">NETHERWORLD</Link>
+        <AdminTitleTrigger label="NETHERWORLD" />
         <Link href="/signet" className="og-account-link">ACCOUNT / SIGN OUT</Link>
       </header>
       <section className="og-center">
