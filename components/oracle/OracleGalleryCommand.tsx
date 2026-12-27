@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type GalleryItem = { id: string; type: "IMAGE" | "VIDEO"; title: string; src: string };
 
@@ -33,7 +33,7 @@ export function OracleGalleryCommand() {
     };
   }, [activeItem, closeViewer, next, previous]);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError("");
