@@ -111,6 +111,7 @@ values
 insert into auth.sessions(id,user_id,user_agent,ip,aal)
 values
   ('00000000-0000-4000-8000-000000000211','00000000-0000-4000-8000-000000000001','Test Browser A','127.0.0.1','aal1'),
+  ('00000000-0000-4000-8000-000000000213','00000000-0000-4000-8000-000000000001','Test Browser A mobile','127.0.0.3','aal1'),
   ('00000000-0000-4000-8000-000000000212','00000000-0000-4000-8000-000000000002','Test Browser B','127.0.0.2','aal1');
 
 insert into auth.mfa_factors(id,user_id,status)
@@ -137,6 +138,37 @@ end;
 $mfa_aal2$;
 reset role;
 delete from auth.mfa_factors where id = '00000000-0000-4000-8000-000000000201';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000211","aal":"aal1"}',false);
+do $session_inventory$
+declare
+  v_session_count integer;
+  v_revoked boolean;
+begin
+  select count(*) into v_session_count from public.list_my_sessions();
+  if v_session_count <> 2 then
+    raise exception 'The session inventory must list both of the member\'s devices.';
+  end if;
+  select public.revoke_my_session('00000000-0000-4000-8000-000000000213') into v_revoked;
+  if not v_revoked then
+    raise exception 'The selected secondary device session was not revoked.';
+  end if;
+end;
+$session_inventory$;
+
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000213","aal":"aal1"}',false);
+do $revoked_session_assertion$
+begin
+  if private.is_active_member() then
+    raise exception 'A revoked device session must immediately lose protected RLS access.';
+  end if;
+end;
+$revoked_session_assertion$;
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000211","aal":"aal1"}',false);
+reset role;
+
 
 update public.profiles
 set account_status = 'SUSPENDED'
