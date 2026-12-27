@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { signOutAction } from "@/app/realm/actions";
+import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
 
 const LINKS = [
   { href: "/workspace", label: "Landing", key: "landing" },
@@ -17,17 +17,17 @@ export function WorkspaceNavigation({
 }) {
   return (
     <header className="workspace-header member-area-header">
-      <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
+      <AdminTitleTrigger />
       <nav className="member-main-nav" aria-label="Main navigation">
         {LINKS.map((link) => (
-          <Link
+          <a
             key={link.key}
             href={link.href}
             aria-current={active === link.key ? "page" : undefined}
             className={active === link.key ? "is-active" : ""}
           >
             {link.label}
-          </Link>
+          </a>
         ))}
       </nav>
       <div className="workspace-account">
