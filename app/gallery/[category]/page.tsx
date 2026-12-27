@@ -41,7 +41,7 @@ export default async function GalleryCollectionPage({ params, searchParams }: Pa
       </div>
       <div className="member-page-content">
         {gallery.id === "SECOND_GALLERY_OTM" ? (
-          <RepositoryGalleryCollection page={page} />
+          <RepositoryGalleryCollection page={page} supabase={supabase} />
         ) : (
           <GalleryCollection supabase={supabase} locationId={gallery.id} />
         )}
