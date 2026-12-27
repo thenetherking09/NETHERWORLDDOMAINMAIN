@@ -16,6 +16,9 @@ type MessageRow = {
   attachment_mime_type: string | null;
   created_at: string;
   read_at: string | null;
+  edited_at: string | null;
+  pinned_at: string | null;
+  expires_at: string | null;
   signedUrl?: string;
 };
 
@@ -58,6 +61,7 @@ export function ContactConversation({
   const supabase = createClient();
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [body, setBody] = useState("");
+  const [expiryDays, setExpiryDays] = useState("0");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -98,7 +102,7 @@ export function ContactConversation({
   const loadLatestMessages = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from("contact_messages")
-      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at")
+      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at,edited_at,pinned_at,expires_at")
       .or(`and(sender_id.eq.${memberId},recipient_id.eq.${contactId}),and(sender_id.eq.${contactId},recipient_id.eq.${memberId})`)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE);
@@ -173,6 +177,7 @@ export function ContactConversation({
       recipient_id: contactId,
       message_type: "TEXT",
       body: message,
+      expires_at: expiryDays === "0" ? null : new Date(Date.now() + Number(expiryDays) * 86400000).toISOString(),
     });
     setBusy(false);
     if (insertError) {
@@ -215,6 +220,7 @@ export function ContactConversation({
       attachment_name: file.name.slice(0, 255),
       attachment_mime_type: mimeType,
       attachment_size_bytes: file.size,
+      expires_at: expiryDays === "0" ? null : new Date(Date.now() + Number(expiryDays) * 86400000).toISOString(),
     });
     if (insertError) {
       await supabase.storage.from("contact-media").remove([path]);
@@ -326,11 +332,24 @@ export function ContactConversation({
                   </a>
                 ) : null}
                 {message.body ? <p>{message.body}</p> : null}
+                {message.edited_at ? <small className="contact-message-edited">Edited</small> : null}
+                {message.pinned_at ? <small className="contact-message-pinned">Pinned</small> : null}
+                {message.expires_at ? <small className="contact-message-expiry">Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.expires_at))}</small> : null}
                 <time dateTime={message.created_at}>
                   {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.created_at))}
                 </time>
                 {mine && message.read_at ? <span className="contact-message-seen">Seen</span> : null}
-                <div className="contact-message-actions" aria-label="Message reactions">
+                <div className="contact-message-actions" aria-label="Message actions">
+                  {mine && message.message_type === "TEXT" ? <button type="button" onClick={async () => {
+                    const revised = window.prompt("Edit your message", message.body ?? "");
+                    if (revised === null || !revised.trim() || revised.trim().length > 4000) return;
+                    const { error: editError } = await supabase.from("contact_messages").update({ body: revised.trim(), edited_at: new Date().toISOString() }).eq("id", message.id).eq("sender_id", memberId);
+                    if (editError) setError("Message could not be edited."); else { setNotice("Message updated."); await loadLatestMessages(); }
+                  }}>Edit</button> : null}
+                  {mine ? <button type="button" onClick={async () => {
+                    const { error: pinError } = await supabase.from("contact_messages").update({ pinned_at: message.pinned_at ? null : new Date().toISOString() }).eq("id", message.id).eq("sender_id", memberId);
+                    if (pinError) setError("Pin could not be updated."); else { setNotice(message.pinned_at ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
+                  }}>{message.pinned_at ? "Unpin" : "Pin"}</button> : null}
                   {(["LIKE", "LOVE", "LAUGH"] as const).map((reaction) => (
                     <button key={reaction} type="button" title={reaction.toLowerCase()} onClick={async () => {
                       const { error: reactionError } = await supabase.from("contact_message_reactions").insert({ message_id: message.id, member_id: memberId, reaction });
@@ -365,6 +384,7 @@ export function ContactConversation({
           aria-label="Message"
         />
         <div className="contact-composer-actions">
+          <label className="contact-expiry-control"><span>Message expiry</span><select value={expiryDays} onChange={(event) => setExpiryDays(event.target.value)} disabled={busy || recording}><option value="0">Keep forever</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
           <label className="contact-attach-button">
             <input
               type="file"
