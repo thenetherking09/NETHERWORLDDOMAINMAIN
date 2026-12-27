@@ -27,11 +27,11 @@ export function RepositoryGalleryViewer({
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const currentPage = Math.min(Math.max(1, page), pageCount);
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);\n  const [isSlideshow, setIsSlideshow] = useState(false);
   const activeItem = activeIndex === null ? null : items[activeIndex];
   const favorites = new Set(favoritePaths);
 
-  const closeViewer = useCallback(() => setActiveIndex(null), []);
+  const closeViewer = useCallback(() => { setIsSlideshow(false); setActiveIndex(null); }, []);
   const showPrevious = useCallback(() => {
     setActiveIndex((index) => index === null ? null : (index - 1 + items.length) % items.length);
   }, [items.length]);
@@ -117,7 +117,7 @@ export function RepositoryGalleryViewer({
                 {favorites.has(activeItem.repositoryPath) ? "♥ Saved" : "♡ Save"}
               </button>
             </form>
-            <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
+            <button type="button" onClick={() => setIsSlideshow((value) => !value)} aria-pressed={isSlideshow}>{isSlideshow ? "Pause slideshow" : "Slideshow"}</button>\n            <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
             <button type="button" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
           </div>
           <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={showPrevious} aria-label="Previous item">‹</button>
