@@ -24,11 +24,15 @@ export async function saveOracleReflectionAction(formData: FormData) {
 
   const promptCode = read(formData, "promptCode");
   const reflection = read(formData, "reflection");
+  const tags = [...new Set(read(formData, "tags").split(",").map((tag) => tag.trim().toLowerCase()).filter((tag) => /^[\\p{L}\\p{N} _-]{1,32}$/u.test(tag)))].slice(0, 12);
+  const moodCode = read(formData, "moodCode");
+  const intention = read(formData, "intention");
+  const allowedMoods = ["CALM", "HOPEFUL", "FOCUSED", "UNCERTAIN", "GRATEFUL", "LOW"];
   const prompt = PROMPTS[promptCode];
   const selectedIds = [...new Set(formData.getAll("galleryMediaId")
     .filter((value): value is string => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value)))].slice(0, 8);
 
-  if (!prompt || reflection.length < 1 || reflection.length > 8000) {
+  if (!prompt || reflection.length < 1 || reflection.length > 8000 || (moodCode && !allowedMoods.includes(moodCode)) || intention.length > 300) {
     redirect("/oracle?error=invalid-reflection");
   }
 
