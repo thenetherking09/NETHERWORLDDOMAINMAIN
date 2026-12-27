@@ -19,7 +19,7 @@ test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ p
   await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
 });
 
-test("the retired founder bootstrap endpoint cannot be used to create an Emperor account", async ({ request }) => {
+test("the retired founder bootstrap endpoint is removed", async ({ request }) => {
   const response = await request.post("/api/bootstrap/emperor/register", {
     headers: {
       origin: "http://127.0.0.1:3174",
@@ -31,15 +31,12 @@ test("the retired founder bootstrap endpoint cannot be used to create an Emperor
     },
   });
 
-  expect(response.status()).toBe(410);
-  await expect(response.json()).resolves.toMatchObject({
-    error: "This account bootstrap endpoint has been retired. Use standard Signet registration.",
-  });
+  expect(response.status()).toBe(404);
 });
 
-test("the founder bootstrap route does not accept GET requests", async ({ request }) => {
+test("the founder bootstrap route does not exist", async ({ request }) => {
   const response = await request.get("/api/bootstrap/emperor/register");
-  expect(response.status()).toBe(405);
+  expect(response.status()).toBe(404);
 });
 
 test("the Signet account page fits a narrow mobile viewport without horizontal overflow", async ({ page }) => {
