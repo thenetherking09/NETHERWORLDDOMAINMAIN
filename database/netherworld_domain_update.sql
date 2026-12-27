@@ -1206,3 +1206,15 @@ revoke all on function private.set_own_contact_message_pin(uuid,boolean) from pu
 grant execute on function private.set_own_contact_message_pin(uuid,boolean) to authenticated;
 
 commit;
+
+-- ============================================================================
+-- database/migrations/20261227240000_contact_oracle_policy_cleanup.sql
+-- ============================================================================
+
+-- Remove obsolete direct-update policy after Contact message edits/pins moved to scoped RPCs.
+-- Keep recipient read-receipt access through its dedicated policy and read_at column grant.
+-- Retain the existing equivalent Oracle revision index and remove the duplicate.
+begin;
+drop policy if exists contact_messages_sender_manage on public.contact_messages;
+drop index if exists public.oracle_entry_revisions_entry_saved_idx;
+commit;
