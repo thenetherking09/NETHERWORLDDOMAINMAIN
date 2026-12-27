@@ -11,6 +11,12 @@ create table auth.users (
   raw_user_meta_data jsonb not null default '{}'::jsonb
 );
 
+create table auth.mfa_factors (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null
+);
+
 create or replace function auth.uid()
 returns uuid
 language sql
