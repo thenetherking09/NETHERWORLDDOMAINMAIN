@@ -52,5 +52,5 @@ test("the Signet account page fits a narrow mobile viewport without horizontal o
 
 test("the admin panel requires an authenticated admin session", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\\/realm$/);
+  await expect(page).toHaveURL(/\/realm$/);
 });
