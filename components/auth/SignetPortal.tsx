@@ -60,6 +60,27 @@ export function SignetPortal({ forceMfa = false }: { forceMfa?: boolean }) {
     } finally { setBootstrapKey(""); setBusy(false); }
   };
 
+  const verifyMfa = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!/^\\d{6}$/.test(mfaCode)) {
+      setError("Enter the six-digit authenticator code.");
+      return;
+    }
+    setBusy(true); setError("");
+    const supabase = createClient();
+    const { error: verifyError } = await supabase.auth.mfa.verify({
+      factorId: mfaFactorId,
+      challengeId: mfaChallengeId,
+      code: mfaCode,
+    });
+    if (verifyError) {
+      setError("The authenticator code was not accepted. Check the code and try again.");
+      setBusy(false);
+      return;
+    }
+    router.replace("/");
+  };
+
   useEffect(() => {
     if (!forceMfa || mfaChallengeId) return;
     let cancelled = false;
@@ -97,7 +118,7 @@ export function SignetPortal({ forceMfa = false }: { forceMfa?: boolean }) {
     }
   };
   const changeMode = (next: Mode) => {
-    setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword(""); setBootstrapKey("");
+    setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword(""); setBootstrapKey(""); setMfaRequired(false); setMfaFactorId(""); setMfaChallengeId(""); setMfaCode("");
   };
 
   return (
@@ -130,7 +151,14 @@ export function SignetPortal({ forceMfa = false }: { forceMfa?: boolean }) {
         <input id="signet-password" className="auth-input" type="password" name="password" value={password} onChange={event => setPassword(event.target.value)} minLength={mode === "login" ? 1 : 12} maxLength={128} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 12 characters"} required disabled={busy || Boolean(newRecoveryKey)} />
         <button className="auth-button" type="submit" disabled={busy || Boolean(newRecoveryKey)}>{busy ? "Please wait…" : mode === "register" ? "Create account" : mode === "recover" ? "Reset password" : "Sign in"}</button>
       </form>
-      {mfaRequired ? <form className="signet-form signet-mfa-form" onSubmit={verifyMfa}>\n        <label className="auth-label" htmlFor="signet-mfa-code">Authenticator code</label>\n        <input id="signet-mfa-code" className="auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />\n        <button className="auth-button" type="submit" disabled={busy || mfaCode.length !== 6}>{busy ? "Verifying…" : "Verify and continue"}</button>\n      </form> : null}\n      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      {mfaRequired ? (
+        <form className="signet-form signet-mfa-form" onSubmit={verifyMfa}>
+          <label className="auth-label" htmlFor="signet-mfa-code">Authenticator code</label>
+          <input id="signet-mfa-code" className="auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+          <button className="auth-button" type="submit" disabled={busy || mfaCode.length !== 6}>{busy ? "Verifying…" : "Verify and continue"}</button>
+        </form>
+      ) : null}
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
       {status ? <p className="auth-message" role="status">{status}</p> : null}
       {newRecoveryKey ? <div className="recovery-key-panel">
         <strong>Your recovery key</strong><code>{newRecoveryKey}</code>
