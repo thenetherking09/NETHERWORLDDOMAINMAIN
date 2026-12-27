@@ -342,7 +342,7 @@ export function ContactConversation({
                 ) : null}
                 {message.body ? <p>{message.body}</p> : null}
                 {message.edited_at ? <small className="contact-message-edited">Edited</small> : null}
-                {pinnedMessageIds.has(message.id) || (mine && message.pinned_at) ? <small className="contact-message-pinned">Pinned</small> : null}
+                {pinnedMessageIds.has(message.id) ? <small className="contact-message-pinned">Pinned</small> : null}
                 {message.expires_at ? <small className="contact-message-expiry">Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.expires_at))}</small> : null}
                 <time dateTime={message.created_at}>
                   {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.created_at))}
@@ -356,7 +356,7 @@ export function ContactConversation({
                     if (editError || edited !== true) setError("Message could not be edited."); else { setNotice("Message updated."); await loadLatestMessages(); }
                   }}>Edit</button> : null}
                   <button type="button" onClick={async () => {
-                    const isPinned = pinnedMessageIds.has(message.id) || (mine && Boolean(message.pinned_at));
+                    const isPinned = pinnedMessageIds.has(message.id);
                     const { data: pinned, error: pinError } = await supabase.rpc("set_contact_message_pin", { p_message_id: message.id, p_pinned: !isPinned });
                     if (pinError || pinned !== true) setError("Pin could not be updated."); else { setNotice(isPinned ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
                   }}>{pinnedMessageIds.has(message.id) || (mine && message.pinned_at) ? "Unpin" : "Pin"}</button>
