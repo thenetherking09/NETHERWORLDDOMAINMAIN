@@ -51,3 +51,22 @@ test("the Signet account page fits a narrow mobile viewport without horizontal o
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+test("the public entrance presents Netherworld Castle rather than a generic dashboard", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /netherworld castle/i })).toBeVisible();
+  await expect(page.getByText(/the castle is the entire world/i)).toBeVisible();
+  await expect(page.getByRole("link", { name: /approach the signet portal/i })).toHaveAttribute("href", "/realm");
+});
+
+test("an unauthenticated visitor cannot open the repository-backed gallery", async ({ page }) => {
+  await page.goto("/gallery/otm");
+  await expect(page).toHaveURL(/\\/realm$/);
+  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
+});
+
+test("an unauthenticated visitor cannot open the castle floor directory directly", async ({ page }) => {
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\\/realm$/);
+  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
+});
