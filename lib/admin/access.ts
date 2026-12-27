@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const ADMIN_PERMISSION_CODES = [
+export const ADMIN_PERMISSION_CODES = [
   "ADMIN_USERS",
   "ADMIN_GALLERY",
   "ADMIN_ORACLE",
@@ -17,7 +17,9 @@ const ADMIN_PERMISSION_CODES = [
   "ADMIN_SYSTEM",
 ] as const;
 
-export async function requireDomainAdmin() {
+export type AdminPermissionCode = (typeof ADMIN_PERMISSION_CODES)[number];
+
+async function getAdminContext() {
   if (!hasSupabasePublicConfig()) redirect("/signet");
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -30,24 +32,49 @@ export async function requireDomainAdmin() {
     .filter(Boolean);
   const admin = createAdminClient();
 
-  const { data: permission, error } = await admin
+  const { data: rows, error } = await admin
     .from("member_permissions")
-    .select("id")
+    .select("permission_code")
     .eq("member_id", memberId)
     .eq("granted", true)
     .is("revoked_at", null)
     .in("permission_code", [...ADMIN_PERMISSION_CODES])
-    .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
-    .limit(1)
-    .maybeSingle();
+    .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
 
   if (error) {
     console.error("Could not verify administrator permissions:", error);
     redirect("/workspace?error=admin-verification-unavailable");
   }
-  if (!permission && !allowedIds.includes(memberId)) {
-    redirect("/workspace?error=admin-required");
+
+  const permissions = new Set<AdminPermissionCode>(
+    (rows ?? [])
+      .map((row) => row.permission_code)
+      .filter((code): code is AdminPermissionCode =>
+        ADMIN_PERMISSION_CODES.includes(code as AdminPermissionCode),
+      ),
+  );
+
+  if (allowedIds.includes(memberId)) {
+    for (const code of ADMIN_PERMISSION_CODES) permissions.add(code);
   }
 
-  return { admin, memberId };
+  return { admin, memberId, permissions };
+}
+
+/** The current admin page includes both account and gallery controls. */
+export async function requireDomainAdmin() {
+  const context = await getAdminContext();
+  if (!context.permissions.has("ADMIN_USERS") || !context.permissions.has("ADMIN_GALLERY")) {
+    redirect("/workspace?error=admin-required");
+  }
+  return context;
+}
+
+/** Server actions must request the exact permission needed for their operation. */
+export async function requireAdminPermission(permission: AdminPermissionCode) {
+  const context = await getAdminContext();
+  if (!context.permissions.has(permission)) {
+    redirect("/workspace?error=admin-permission-required");
+  }
+  return context;
 }
