@@ -97,7 +97,7 @@ export async function updateMemberAction(formData: FormData) {
   }
 
   revalidatePath("/admin");
-  revalidatePath("/realm");
+  revalidatePath("/signet");
   redirect("/admin?saved=member");
 }
 
