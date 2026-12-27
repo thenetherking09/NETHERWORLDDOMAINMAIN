@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "register" | "recover";
 
@@ -17,6 +18,10 @@ export function SignetPortal() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaChallengeId, setMfaChallengeId] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -28,12 +33,25 @@ export function SignetPortal() {
         credentials: "same-origin",
         body: JSON.stringify({ mode, signet: signet.trim(), password, ...(mode === "recover" ? { recoveryKey } : {}), ...(mode === "register" && isFounderSignet ? { bootstrapKey } : {}) }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string };
+      const result = await response.json().catch(() => ({})) as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string; mfaRequired?: boolean };
       if (!response.ok) throw new Error(result.error || "Account authentication failed.");
       if (result.recoveryKey) {
         setNewRecoveryKey(result.recoveryKey);
         setStatus(result.recoveryKeyNotice || "Save this recovery key securely.");
         setPassword(""); setRecoveryKey(""); setBootstrapKey("");
+        return;
+      }
+      if (result.mfaRequired) {
+        const supabase = createClient();
+        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+        const factor = factors?.totp.find((item) => item.status === "verified");
+        if (factorsError || !factor) throw new Error("Your account requires an authenticator, but no verified factor is available. Contact support before retrying.");
+        const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: factor.id });
+        if (challengeError || !challenge) throw new Error("A two-factor challenge could not be started. Try signing in again.");
+        setMfaFactorId(factor.id);
+        setMfaChallengeId(challenge.id);
+        setMfaRequired(true);
+        setStatus("Enter the current six-digit code from your authenticator app to finish signing in.");
         return;
       }
       router.replace("/");
@@ -86,7 +104,7 @@ export function SignetPortal() {
         <input id="signet-password" className="auth-input" type="password" name="password" value={password} onChange={event => setPassword(event.target.value)} minLength={mode === "login" ? 1 : 12} maxLength={128} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 12 characters"} required disabled={busy || Boolean(newRecoveryKey)} />
         <button className="auth-button" type="submit" disabled={busy || Boolean(newRecoveryKey)}>{busy ? "Please wait…" : mode === "register" ? "Create account" : mode === "recover" ? "Reset password" : "Sign in"}</button>
       </form>
-      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      {mfaRequired ? <form className="signet-form signet-mfa-form" onSubmit={verifyMfa}>\n        <label className="auth-label" htmlFor="signet-mfa-code">Authenticator code</label>\n        <input id="signet-mfa-code" className="auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} required />\n        <button className="auth-button" type="submit" disabled={busy || mfaCode.length !== 6}>{busy ? "Verifying…" : "Verify and continue"}</button>\n      </form> : null}\n      {error ? <p className="auth-error" role="alert">{error}</p> : null}
       {status ? <p className="auth-message" role="status">{status}</p> : null}
       {newRecoveryKey ? <div className="recovery-key-panel">
         <strong>Your recovery key</strong><code>{newRecoveryKey}</code>
