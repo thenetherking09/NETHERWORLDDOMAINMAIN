@@ -25,7 +25,7 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
   const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
 
-  const { supabase, profile } = await requireActiveMember();
+  const { profile } = await requireActiveMember();
 
   return (
     <main className="workspace-page member-area-page">
@@ -34,7 +34,7 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
         <Link className="text-link" href="/gallery">← All collections</Link>
       </div>
       <div className="member-page-content">
-        <GalleryCorridorPanel supabase={supabase} locationId={gallery.id} />
+        <GalleryCorridorPanel locationId={gallery.id} />
       </div>
     </main>
   );
