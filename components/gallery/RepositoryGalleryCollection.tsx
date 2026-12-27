@@ -39,6 +39,9 @@ export async function RepositoryGalleryCollection({ page, supabase }: { page: nu
     })),
   ];
 
+  const { data: favorites } = await supabase.from("gallery_favorites").select("repository_path").eq("collection_code", "OTM");
+  const favoritePaths = (favorites ?? []).map((favorite) => favorite.repository_path);
+
   return (
     <section className="gallery-panel gallery-repository-panel" aria-labelledby="gallery-corridor-title">
       <div className="gallery-panel-heading">
