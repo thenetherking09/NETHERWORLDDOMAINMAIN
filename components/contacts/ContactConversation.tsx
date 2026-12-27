@@ -60,6 +60,7 @@ export function ContactConversation({
 }) {
   const supabase = createClient();
   const [messages, setMessages] = useState<MessageRow[]>([]);
+  const [pinnedMessageIds, setPinnedMessageIds] = useState<Set<string>>(() => new Set());
   const [body, setBody] = useState("");
   const [expiryDays, setExpiryDays] = useState("0");
   const [busy, setBusy] = useState(false);
@@ -114,6 +115,10 @@ export function ContactConversation({
     }
 
     const latest = ((data ?? []) as MessageRow[]).reverse();
+    const { data: pins, error: pinsError } = await supabase.from("contact_message_pins")
+      .select("message_id").eq("member_id", memberId);
+    if (pinsError) setNotice("Messages loaded, but pinned-message state could not be refreshed.");
+    else setPinnedMessageIds(new Set((pins ?? []).map((pin) => pin.message_id)));
     await markIncomingAsRead(latest);
     const withUrls = await signAttachments(latest);
     setMessages((current) => mergeMessages(current, withUrls));
@@ -155,6 +160,8 @@ export function ContactConversation({
     const channel = supabase
       .channel(`contacts-${memberId}-${contactId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "contact_messages" }, () => {
+        void loadLatestMessages();
+      }).on("postgres_changes", { event: "*", schema: "public", table: "contact_message_pins", filter: `member_id=eq.${memberId}` }, () => {
         void loadLatestMessages();
       })
       .subscribe();
@@ -335,7 +342,7 @@ export function ContactConversation({
                 ) : null}
                 {message.body ? <p>{message.body}</p> : null}
                 {message.edited_at ? <small className="contact-message-edited">Edited</small> : null}
-                {message.pinned_at ? <small className="contact-message-pinned">Pinned</small> : null}
+                {pinnedMessageIds.has(message.id) || (mine && message.pinned_at) ? <small className="contact-message-pinned">Pinned</small> : null}
                 {message.expires_at ? <small className="contact-message-expiry">Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.expires_at))}</small> : null}
                 <time dateTime={message.created_at}>
                   {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.created_at))}
@@ -348,10 +355,11 @@ export function ContactConversation({
                     const { data: edited, error: editError } = await supabase.rpc("edit_contact_message", { p_message_id: message.id, p_body: revised.trim() });
                     if (editError || edited !== true) setError("Message could not be edited."); else { setNotice("Message updated."); await loadLatestMessages(); }
                   }}>Edit</button> : null}
-                  {mine ? <button type="button" onClick={async () => {
-                    const { data: pinned, error: pinError } = await supabase.rpc("set_contact_message_pin", { p_message_id: message.id, p_pinned: !message.pinned_at });
-                    if (pinError || pinned !== true) setError("Pin could not be updated."); else { setNotice(message.pinned_at ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
-                  }}>{message.pinned_at ? "Unpin" : "Pin"}</button> : null}
+                  <button type="button" onClick={async () => {
+                    const isPinned = pinnedMessageIds.has(message.id) || (mine && Boolean(message.pinned_at));
+                    const { data: pinned, error: pinError } = await supabase.rpc("set_contact_message_pin", { p_message_id: message.id, p_pinned: !isPinned });
+                    if (pinError || pinned !== true) setError("Pin could not be updated."); else { setNotice(isPinned ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
+                  }}>{pinnedMessageIds.has(message.id) || (mine && message.pinned_at) ? "Unpin" : "Pin"}</button>
                   {(["LIKE", "LOVE", "LAUGH"] as const).map((reaction) => (
                     <button key={reaction} type="button" title={reaction.toLowerCase()} onClick={async () => {
                       const { error: reactionError } = await supabase.from("contact_message_reactions").insert({ message_id: message.id, member_id: memberId, reaction });
