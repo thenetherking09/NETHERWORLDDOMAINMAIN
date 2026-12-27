@@ -1632,3 +1632,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .oracle-entry-media-item img,.oracle-entry-media-item video { width:100%; max-height:180px; aspect-ratio:4/3; object-fit:contain; background:#080709; }
 .oracle-entry-media-item span { color:#b89b73; font:10px/1.4 Georgia,serif; overflow-wrap:anywhere; }
 @media (max-width:620px) { .oracle-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .oracle-gallery-picker-heading { align-items:flex-start; flex-direction:column; } }
+
+
+/* Oracle command-driven fullscreen Gallery viewer */
+.oracle-gallery-command {
+  margin: 24px 0 30px;
+  padding: 22px clamp(16px,3vw,28px);
+  border: 1px solid rgba(190,160,120,.24);
+  background: linear-gradient(145deg,rgba(27,20,20,.78),rgba(8,8,10,.9));
+}
+.oracle-gallery-command h3 { margin: 5px 0 8px; color:#e6d9c7; font:500 23px Georgia,serif; }
+.oracle-gallery-command > div > p:not(.eyebrow) { max-width:720px; color:#a99f94; font:13px/1.7 Georgia,serif; }
+.oracle-gallery-command > div > p strong { color:#d7b77e; font-family:"Courier New",monospace; }
+.oracle-gallery-command-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px 12px; align-items:end; max-width:700px; }
+.oracle-gallery-command-form label { grid-column:1/-1; color:#c6a879; font:10px "Courier New",monospace; letter-spacing:.13em; text-transform:uppercase; }
+.oracle-gallery-command-form input { width:100%; min-width:0; min-height:46px; padding:11px 13px; border:1px solid rgba(190,160,120,.32); border-radius:0; background:#09090a; color:#eee7dc; font:14px "Courier New",monospace; }
+.oracle-gallery-command-form input:focus { border-color:#c6a879; outline:2px solid rgba(198,168,121,.15); }
+.oracle-gallery-command-form .auth-button { min-height:46px; margin:0; white-space:nowrap; }
+.oracle-gallery-command-result { color:#d4b27f; font:10px "Courier New",monospace; letter-spacing:.08em; }
+.oracle-gallery-command .gallery-fullscreen-viewer { z-index:1000; }
+.oracle-gallery-command .gallery-viewer-stage img { display:block; width:100%; height:100%; object-fit:contain; }
+.oracle-gallery-command .gallery-viewer-stage video { display:block; width:100%; height:100%; object-fit:contain; }
+@media(max-width:560px) {
+  .oracle-gallery-command-form { grid-template-columns:1fr; }
+  .oracle-gallery-command-form label { grid-column:auto; }
+  .oracle-gallery-command-form .auth-button { width:100%; }
+}
