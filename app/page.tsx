@@ -1,19 +1,32 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 
 const portals = [
   { href: "/gallery", title: "GALLERY", subtitle: "Images and video collections", mark: "✧" },
   { href: "/oracle", title: "ORACLE", subtitle: "Private notes and reflections", mark: "◈" },
   { href: "/contacts", title: "CONTACTS", subtitle: "People and conversations", mark: "⌘" },
-  { href: "/realm#telegram", title: "TELEGRAM", subtitle: "Connect your Telegram account", mark: "➤" },
+  { href: "/signet#telegram", title: "TELEGRAM", subtitle: "Connect your Telegram account", mark: "➤" },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  if (!hasSupabasePublicConfig()) redirect("/signet");
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const memberId = claimsData?.claims?.sub;
+  if (!memberId) redirect("/signet");
+
+  const { data: profile } = await supabase.from("profiles")
+    .select("account_status").eq("id", memberId).maybeSingle();
+  if (profile?.account_status !== "ACTIVE") redirect("/signet");
+
   return (
     <main className="og-home">
       <div className="og-home-glow" aria-hidden="true" />
       <header className="og-header">
         <Link href="/" className="og-wordmark">NETHERWORLD</Link>
-        <Link href="/realm" className="og-account-link">SIGN IN / ACCOUNT</Link>
+        <Link href="/signet" className="og-account-link">ACCOUNT / SIGN OUT</Link>
       </header>
       <section className="og-center">
         <p className="og-kicker">WELCOME TO THE NETHERWORLD</p>
@@ -29,10 +42,9 @@ export default function HomePage() {
             </Link>
           ))}
         </nav>
-        <p className="og-signin-note">Some sections require your Signet account.</p>
       </section>
       <footer className="og-footer">
-        <span>NETherworld DOMAIN</span>
+        <span>NETHERWORLD DOMAIN</span>
         <span>2D EXPERIENCE</span>
       </footer>
     </main>

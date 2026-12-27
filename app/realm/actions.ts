@@ -1,15 +1,11 @@
 "use server";
-
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 
 export async function signOutAction() {
-  if (!hasSupabasePublicConfig()) {
-    redirect("/");
-  }
-
+  if (!hasSupabasePublicConfig()) redirect("/signet");
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/realm?message=signed-out");
+  redirect("/signet?message=signed-out");
 }
