@@ -1608,3 +1608,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .contact-record-cancel { flex: 1 1 auto; }
   .contact-recording-timer { width: 100%; }
 }
+
+
+/* Oracle Gallery references */
+.oracle-gallery-picker { margin-top: 8px; padding-top: 22px; border-top: 1px solid rgba(190,160,120,.16); }
+.oracle-gallery-picker-heading { display:flex; align-items:end; justify-content:space-between; gap:14px; }
+.oracle-gallery-picker-heading h3 { margin:4px 0 0; color:#e6d9c7; font:500 22px Georgia,serif; }
+.oracle-gallery-picker-heading > span { color:#b89b73; font:9px Arial,sans-serif; letter-spacing:.13em; }
+.oracle-gallery-note { color:#9f968d; font:12px/1.7 Georgia,serif; }
+.oracle-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:11px; max-height:560px; overflow:auto; padding:2px 2px 12px; }
+.oracle-gallery-choice { display:grid; grid-template-rows:auto 1fr; gap:7px; min-width:0; padding:8px; border:1px solid rgba(190,160,120,.18); background:rgba(0,0,0,.2); cursor:pointer; }
+.oracle-gallery-choice:has(input:checked) { border-color:#c6a879; background:rgba(100,72,42,.2); }
+.oracle-gallery-choice > input { accent-color:#c6a879; }
+.oracle-gallery-thumb { position:relative; display:block; aspect-ratio:4/3; overflow:hidden; background:#080709; }
+.oracle-gallery-thumb img,.oracle-gallery-thumb video { width:100%; height:100%; object-fit:cover; }
+.oracle-gallery-kind { position:absolute; right:6px; bottom:6px; padding:4px 6px; background:rgba(0,0,0,.8); color:#e5d5bc; font:8px Arial,sans-serif; letter-spacing:.1em; }
+.oracle-gallery-choice-copy { display:grid; gap:4px; min-width:0; }
+.oracle-gallery-choice-copy strong { overflow:hidden; color:#ddd2c3; font:12px Georgia,serif; text-overflow:ellipsis; white-space:nowrap; }
+.oracle-gallery-choice-copy small { color:#9f8d79; font:9px Arial,sans-serif; letter-spacing:.08em; }
+.oracle-entry-body { min-width:0; display:grid; gap:12px; }
+.oracle-entry-media { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+.oracle-entry-media-item { display:grid; gap:6px; min-width:0; }
+.oracle-entry-media-item img,.oracle-entry-media-item video { width:100%; max-height:180px; aspect-ratio:4/3; object-fit:contain; background:#080709; }
+.oracle-entry-media-item span { color:#b89b73; font:10px/1.4 Georgia,serif; overflow-wrap:anywhere; }
+@media (max-width:620px) { .oracle-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .oracle-gallery-picker-heading { align-items:flex-start; flex-direction:column; } }
