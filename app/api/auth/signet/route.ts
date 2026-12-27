@@ -32,6 +32,12 @@ function safeEqualHex(left: string, right: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+function safeEqualSecret(supplied: string, expected: string): boolean {
+  const a = Buffer.from(supplied, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+}
+
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status, headers: NO_STORE_HEADERS });
 }
@@ -118,6 +124,9 @@ export async function POST(request: NextRequest) {
   const suppliedRecoveryKey = typeof body.recoveryKey === "string"
     ? body.recoveryKey.trim()
     : "";
+  const suppliedBootstrapKey = typeof body.bootstrapKey === "string"
+    ? body.bootstrapKey
+    : "";
 
   if (!SIGNET_PATTERN.test(signet)) {
     return jsonError("Signet names must be 2–40 characters and use letters, numbers, spaces, dots, underscores or hyphens.");
@@ -145,8 +154,18 @@ export async function POST(request: NextRequest) {
   }
 
   const normalized = signet.toLocaleLowerCase("en-US");
-  if (mode === "register" && normalized === "netherworld domain emperor") {
-    return jsonError("That Signet is reserved for the one-time founder setup.", 403);
+  const isFounderSignet = normalized === "netherworld domain emperor";
+  if (mode === "register" && isFounderSignet) {
+    const bootstrapSecret = process.env.NETHER_EMPEROR_BOOTSTRAP_KEY;
+    if (!bootstrapSecret || bootstrapSecret.length < 32) {
+      console.error("Founder bootstrap is not configured with a sufficiently strong server secret.");
+      return jsonError("Founder setup is temporarily unavailable. Contact the domain operator.", 503);
+    }
+    if (!safeEqualSecret(suppliedBootstrapKey, bootstrapSecret)) {
+      return jsonError("Founder bootstrap verification failed.", 403);
+    }
+  } else if (suppliedBootstrapKey) {
+    return jsonError("A bootstrap key is only accepted for the reserved founder Signet.", 400);
   }
 
   const rateSecret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -228,11 +247,29 @@ export async function POST(request: NextRequest) {
         throw profileError;
       }
 
+      if (isFounderSignet) {
+        const { data: bootstrapped, error: bootstrapError } = await admin.rpc(
+          "bootstrap_netherworld_emperor",
+          { p_member_id: created.user.id },
+        );
+        if (bootstrapError || bootstrapped !== true) {
+          await admin.auth.admin.deleteUser(created.user.id);
+          if (bootstrapError) console.error("Founder bootstrap transaction failed:", bootstrapError);
+          return jsonError(
+            bootstrapError?.message?.includes("already established")
+              ? "The one-time founder position has already been claimed."
+              : "Founder verification could not complete. No account was retained; check the database bootstrap migration.",
+            bootstrapError?.message?.includes("already established") ? 409 : 503,
+          );
+        }
+      }
+
       const sessionOpened = await openMemberSession(email, password);
       await notifyAccountOwner(signet, "NEW MEMBER");
 
       return jsonResponse({
         ok: true,
+        founder: isFounderSignet,
         recoveryKey,
         recoveryKeyNotice: sessionOpened
           ? "Save this recovery key now. It will not be shown again."
