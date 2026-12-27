@@ -62,7 +62,7 @@ export function SignetPortal({ forceMfa = false }: { forceMfa?: boolean }) {
 
   const verifyMfa = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!/^\\d{6}$/.test(mfaCode)) {
+    if (!/^\d{6}$/.test(mfaCode)) {
       setError("Enter the six-digit authenticator code.");
       return;
     }
