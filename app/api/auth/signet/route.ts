@@ -339,8 +339,13 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient();
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) return jsonError("Signet or password is incorrect.", 401);
+    const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assuranceError) {
+      console.error("Could not determine Signet MFA assurance level:", assuranceError);
+      return jsonError("Sign-in security verification is temporarily unavailable. Try again.", 503);
+    }
     await notifyAccountOwner(signet, "SIGN-IN");
-    return jsonResponse({ ok: true });
+    return jsonResponse({ ok: true, mfaRequired: assurance.currentLevel !== "aal2" && assurance.nextLevel === "aal2" });
   } catch (error) {
     console.error("Signet authentication failed:", error);
     return jsonError("Signet account service could not complete the request. Please try again.", 500);
