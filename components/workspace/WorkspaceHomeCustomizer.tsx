@@ -71,7 +71,7 @@ export function WorkspaceHomeCustomizer({
       {status ? <p className="workspace-preference-status" role="status">{status}</p> : null}
 
       <section className="workspace-featured-collection">
-        <p className="eyebrow">TODAY'S FEATURED COLLECTION</p>
+        <p className="eyebrow">TODAY&apos;S FEATURED COLLECTION</p>
         <Link href={featuredHref}>{featuredName} <span>Explore collection ↗</span></Link>
       </section>
 
