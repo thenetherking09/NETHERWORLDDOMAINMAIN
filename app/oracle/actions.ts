@@ -64,6 +64,9 @@ export async function saveOracleReflectionAction(formData: FormData) {
     entry_type: "NOTE",
     title: prompt,
     content: { prompt_code: promptCode, prompt, reflection, gallery_media: galleryMedia },
+    tags,
+    mood_code: moodCode || null,
+    intention: intention || null,
   });
 
   if (error) redirect("/oracle?error=oracle-save-failed");
