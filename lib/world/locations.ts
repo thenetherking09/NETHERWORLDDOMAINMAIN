@@ -66,7 +66,7 @@ const entries = [
   ["FIRST_ANNOUNCEMENT_HALL", "Announcement Hall", "FIRST", "PUBLIC", "hall"],
   ["FIRST_ORACLE_WALKWAY", "Oracle Walkway", "FIRST", "AUTHENTICATED", "corridor"],
   ["FIRST_ORACLE_CHAMBER", "Oracle Chamber", "FIRST", "AUTHENTICATED", "chamber"],
-  ["FIRST_ORACLE_ARCHIVE", "Oracle Archive", "FIRST", "PERMISSION", "chamber"],
+  ["FIRST_ORACLE_ARCHIVE", "Oracle Archive", "FIRST", "AUTHENTICATED", "chamber"],
   ["FIRST_ENVOY_WALKWAY", "Envoy Walkway", "FIRST", "AUTHENTICATED", "corridor"],
   ["FIRST_ENVOY_RECEPTION", "Envoy Reception", "FIRST", "AUTHENTICATED", "hall"],
   ["FIRST_ENVOY_NOTICE_ROOM", "Envoy Notice Room", "FIRST", "AUTHENTICATED", "hall"],
