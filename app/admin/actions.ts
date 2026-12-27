@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminPermission } from "@/lib/admin/access";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
 function value(formData: FormData, key: string) {
   const entry = formData.get(key);
@@ -43,27 +44,20 @@ export async function saveFeaturedHallOfFameAction(formData: FormData) {
 
 export async function saveGalleryHoverVideoAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
-  const assetIds = [...new Set(formData.getAll("assetIds")
+  const selectedPaths = [...new Set(formData.getAll("assetIds")
     .filter((entry): entry is string => typeof entry === "string")
     .map((entry) => entry.trim())
     .filter(Boolean))];
+  const allowedPaths = new Set<string>(OTM_VIDEO_PATHS);
 
-  if (assetIds.length < 20) redirect("/admin?error=need-20-hover-videos");
-
-  const { data: validVideos, error: validationError } = await admin.from("media_assets")
-    .select("id")
-    .in("id", assetIds)
-    .eq("media_type", "VIDEO")
-    .eq("visibility_state", "PUBLIC")
-    .eq("processing_state", "READY");
-
-  if (validationError || (validVideos ?? []).length !== assetIds.length) {
+  if (selectedPaths.length < 20) redirect("/admin?error=need-20-hover-videos");
+  if (selectedPaths.some((path) => !allowedPaths.has(path))) {
     redirect("/admin?error=invalid-hover-video");
   }
 
   const { error } = await admin.from("site_content_settings").upsert({
     setting_key: "gallery_hover_video_asset_ids",
-    setting_value: assetIds,
+    setting_value: selectedPaths,
     updated_by: memberId,
     updated_at: new Date().toISOString(),
   });
