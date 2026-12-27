@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { saveOracleReflectionAction } from "@/app/oracle/actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
+import { OracleGalleryCommand } from "@/components/oracle/OracleGalleryCommand";
 
 const PROMPTS = [
   ["CONSIDER_A_CHOICE", "A question of patience", "What decision deserves patience rather than urgency?"],
@@ -96,6 +97,8 @@ export async function OraclePanel({
       {message === "reflection-saved" ? <p className="auth-message" role="status">Your reflection and selected Gallery references have been preserved in your private archive.</p> : null}
       {error === "invalid-reflection" ? <p className="auth-error" role="alert">Choose a prompt and write a reflection of no more than 8,000 characters.</p> : null}
       {error === "oracle-save-failed" ? <p className="auth-error" role="alert">The reflection could not be preserved. Confirm the database installation.</p> : null}
+
+      <OracleGalleryCommand />
 
       <div className="oracle-writing-desk">
         <p className="eyebrow">A QUESTION FOR CONSIDERATION</p>
