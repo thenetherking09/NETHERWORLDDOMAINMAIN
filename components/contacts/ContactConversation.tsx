@@ -345,12 +345,12 @@ export function ContactConversation({
                   {mine && message.message_type === "TEXT" ? <button type="button" onClick={async () => {
                     const revised = window.prompt("Edit your message", message.body ?? "");
                     if (revised === null || !revised.trim() || revised.trim().length > 4000) return;
-                    const { error: editError } = await supabase.from("contact_messages").update({ body: revised.trim(), edited_at: new Date().toISOString() }).eq("id", message.id).eq("sender_id", memberId);
-                    if (editError) setError("Message could not be edited."); else { setNotice("Message updated."); await loadLatestMessages(); }
+                    const { data: edited, error: editError } = await supabase.rpc("edit_contact_message", { p_message_id: message.id, p_body: revised.trim() });
+                    if (editError || edited !== true) setError("Message could not be edited."); else { setNotice("Message updated."); await loadLatestMessages(); }
                   }}>Edit</button> : null}
                   {mine ? <button type="button" onClick={async () => {
-                    const { error: pinError } = await supabase.from("contact_messages").update({ pinned_at: message.pinned_at ? null : new Date().toISOString() }).eq("id", message.id).eq("sender_id", memberId);
-                    if (pinError) setError("Pin could not be updated."); else { setNotice(message.pinned_at ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
+                    const { data: pinned, error: pinError } = await supabase.rpc("set_contact_message_pin", { p_message_id: message.id, p_pinned: !message.pinned_at });
+                    if (pinError || pinned !== true) setError("Pin could not be updated."); else { setNotice(message.pinned_at ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
                   }}>{message.pinned_at ? "Unpin" : "Pin"}</button> : null}
                   {(["LIKE", "LOVE", "LAUGH"] as const).map((reaction) => (
                     <button key={reaction} type="button" title={reaction.toLowerCase()} onClick={async () => {
