@@ -12,6 +12,11 @@ export async function requireActiveMember() {
   const memberId = claimsData?.claims?.sub;
   if (!memberId) redirect("/signet");
 
+  const { data: sessions, error: sessionError } = await supabase.rpc("list_my_sessions");
+  if (sessionError || !sessions?.some((session) => session.is_current)) {
+    redirect("/signet?error=session-revoked");
+  }
+
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
     redirect("/signet?mfa=required");
