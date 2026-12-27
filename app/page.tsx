@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { hasSupabasePublicConfig } from "@/lib/supabase/env";
+import { requireActiveMember } from "@/lib/workspace/member";
+import { AccountSecurityPanel } from "@/components/security/AccountSecurityPanel";
 import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
 import { HoverVideoPortal } from "@/components/portal/HoverVideoPortal";
 
@@ -13,15 +13,7 @@ const portals = [
 ];
 
 export default async function HomePage() {
-  if (!hasSupabasePublicConfig()) redirect("/signet");
-  const supabase = await createClient();
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const memberId = claimsData?.claims?.sub;
-  if (!memberId) redirect("/signet");
-
-  const { data: profile } = await supabase.from("profiles")
-    .select("account_status").eq("id", memberId).maybeSingle();
-  if (profile?.account_status !== "ACTIVE") redirect("/signet");
+  const { supabase } = await requireActiveMember();
 
   const { data: hoverSetting } = await supabase.from("site_content_settings")
     .select("setting_value").eq("setting_key", "gallery_hover_video_asset_ids").maybeSingle();
@@ -60,6 +52,7 @@ export default async function HomePage() {
         <span>NETHERWORLD DOMAIN</span>
         <span>2D EXPERIENCE</span>
       </footer>
+      <AccountSecurityPanel />
     </main>
   );
 }
