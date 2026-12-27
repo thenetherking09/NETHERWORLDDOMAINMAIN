@@ -72,6 +72,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const imageUrlById = new Map(imagePreviews);
   const videoUrlById = new Map(videoPreviews);
 
+  const [{ count: activeMembers }, { count: openReports }, { data: auditRows }] = await Promise.all([
+    admin.from("profiles").select("id", { count: "exact", head: true }).eq("account_status", "ACTIVE"),
+    admin.from("gallery_media_reports").select("id", { count: "exact", head: true }).in("status", ["OPEN", "REVIEWING"]),
+    admin.from("admin_action_audit").select("id, action_code, target_type, target_id, created_at").order("created_at", { ascending: false }).limit(12),
+  ]);
+
   return (
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
@@ -87,6 +93,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {query.saved && notices[query.saved] ? <p className="admin-notice" role="status">{notices[query.saved]}</p> : null}
       {query.error && errors[query.error] ? <p className="admin-error" role="alert">{errors[query.error]}</p> : null}
 
+      <section className="admin-section admin-live-overview" aria-label="Live site dashboard">
+        <div className="admin-section-heading"><div><p className="eyebrow">LIVE SITE STATUS</p><h2>Overview</h2></div></div>
+        <div className="admin-overview-grid">
+          <article><span>Active members</span><strong>{activeMembers ?? 0}</strong></article>
+          <article><span>Open media reports</span><strong>{openReports ?? 0}</strong></article>
+          <article><span>Repository media index</span><strong>{OTM_VIDEO_PATHS.length} OTM clips</strong></article>
+        </div>
+      </section>
+      <section id="audit" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">ACCOUNTABILITY</p><h2>Recent admin actions</h2></div></div>
+        {auditRows?.length ? <div className="admin-audit-list">{auditRows.map((row) => <article key={row.id}><strong>{row.action_code}</strong><span>{row.target_type ?? "SITE"} {row.target_id ?? ""}</span><time>{new Date(row.created_at).toLocaleString()}</time></article>)}</div> : <p>No administrative actions have been recorded yet.</p>}
+      </section>
       <section id="featured" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose one existing image from the Hall of Fame collection.</p></div></div>
         {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
