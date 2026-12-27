@@ -33,8 +33,10 @@ export default async function GalleryPage() {
     const values = Array.isArray(poolValue)
       ? poolValue.filter((value): value is string => typeof value === "string")
       : typeof legacyValue === "string" && legacyValue ? [legacyValue] : [];
-    pools.set(gallery.id, values.slice(0, 100));
-    if (gallery.id !== "SECOND_GALLERY_OTM") allAssetIds.push(...values);
+    // The landing page needs only a couple of hover choices per corridor.
+    // Signing every configured clip made the whole page wait on hundreds of Storage calls.
+    pools.set(gallery.id, values.slice(0, 2));
+    if (gallery.id !== "SECOND_GALLERY_OTM") allAssetIds.push(...values.slice(0, 2));
   }
 
   const uniqueAssetIds = [...new Set(allAssetIds)];
@@ -53,7 +55,7 @@ export default async function GalleryPage() {
   for (const gallery of GALLERY_COLLECTIONS) {
     const values = pools.get(gallery.id) ?? [];
     const urls = gallery.id === "SECOND_GALLERY_OTM"
-      ? values.filter((path) => OTM_VIDEO_PATHS.includes(path as typeof OTM_VIDEO_PATHS[number])).map(repositoryMediaUrl)
+      ? values.filter((path) => OTM_VIDEO_PATHS.includes(path as typeof OTM_VIDEO_PATHS[number])).slice(0, 2).map(repositoryMediaUrl)
       : values.map((id) => signedById.get(id) ?? "").filter(Boolean);
     previewSources.set(gallery.id, urls);
   }
