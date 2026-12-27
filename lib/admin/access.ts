@@ -16,7 +16,26 @@ export async function requireDomainAdmin() {
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  if (!allowedIds.includes(memberId)) redirect("/workspace?error=admin-required");
+  const admin = createAdminClient();
 
-  return { admin: createAdminClient(), memberId };
+  // The permanent sovereign assignment grants the founder access without
+  // relying on a manually maintained user-ID allowlist.
+  const { data: sovereign, error } = await admin
+    .from("authority_assignments")
+    .select("id")
+    .eq("member_id", memberId)
+    .eq("authority_code", "SOVEREIGN")
+    .is("revoked_at", null)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Could not verify domain administrator authority:", error);
+    redirect("/workspace?error=admin-verification-unavailable");
+  }
+  if (!sovereign && !allowedIds.includes(memberId)) {
+    redirect("/workspace?error=admin-required");
+  }
+
+  return { admin, memberId };
 }
