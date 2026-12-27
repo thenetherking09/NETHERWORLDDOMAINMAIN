@@ -43,20 +43,27 @@ export async function saveFeaturedHallOfFameAction(formData: FormData) {
 
 export async function saveGalleryHoverVideoAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
-  const assetId = value(formData, "assetId");
-  if (assetId) {
-    const { data, error } = await admin.from("media_assets")
-      .select("id")
-      .eq("id", assetId)
-      .eq("media_type", "VIDEO")
-      .eq("visibility_state", "PUBLIC")
-      .eq("processing_state", "READY")
-      .maybeSingle();
-    if (error || !data) redirect("/admin?error=invalid-hover-video");
+  const assetIds = [...new Set(formData.getAll("assetIds")
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .filter(Boolean))];
+
+  if (assetIds.length < 20) redirect("/admin?error=need-20-hover-videos");
+
+  const { data: validVideos, error: validationError } = await admin.from("media_assets")
+    .select("id")
+    .in("id", assetIds)
+    .eq("media_type", "VIDEO")
+    .eq("visibility_state", "PUBLIC")
+    .eq("processing_state", "READY");
+
+  if (validationError || (validVideos ?? []).length !== assetIds.length) {
+    redirect("/admin?error=invalid-hover-video");
   }
+
   const { error } = await admin.from("site_content_settings").upsert({
-    setting_key: "gallery_hover_video_asset_id",
-    setting_value: assetId || null,
+    setting_key: "gallery_hover_video_asset_ids",
+    setting_value: assetIds,
     updated_by: memberId,
     updated_at: new Date().toISOString(),
   });
