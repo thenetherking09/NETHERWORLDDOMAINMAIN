@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireDomainAdmin } from "@/lib/admin/access";
+import { requireAdminPermission } from "@/lib/admin/access";
 
 function value(formData: FormData, key: string) {
   const entry = formData.get(key);
@@ -10,7 +10,7 @@ function value(formData: FormData, key: string) {
 }
 
 export async function saveFeaturedHallOfFameAction(formData: FormData) {
-  const { admin, memberId } = await requireDomainAdmin();
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
   const itemId = value(formData, "itemId");
   if (itemId) {
     const { data, error } = await admin.from("gallery_items")
@@ -42,7 +42,7 @@ export async function saveFeaturedHallOfFameAction(formData: FormData) {
 }
 
 export async function saveGalleryHoverVideoAction(formData: FormData) {
-  const { admin, memberId } = await requireDomainAdmin();
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
   const assetId = value(formData, "assetId");
   if (assetId) {
     const { data, error } = await admin.from("media_assets")
@@ -67,7 +67,7 @@ export async function saveGalleryHoverVideoAction(formData: FormData) {
 }
 
 export async function updateMemberAction(formData: FormData) {
-  const { admin, memberId } = await requireDomainAdmin();
+  const { admin, memberId } = await requireAdminPermission("ADMIN_USERS");
   const targetId = value(formData, "memberId");
   const action = value(formData, "action");
   const displayName = value(formData, "displayName");
@@ -102,7 +102,7 @@ export async function updateMemberAction(formData: FormData) {
 }
 
 export async function saveHallOfFameRelatedVideoAction(formData: FormData) {
-  const { admin, memberId } = await requireDomainAdmin();
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
   const itemId = value(formData, "itemId");
   const assetId = value(formData, "assetId");
   const { data: item, error: itemError } = await admin.from("gallery_items").select("id").eq("id", itemId).eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").maybeSingle();
