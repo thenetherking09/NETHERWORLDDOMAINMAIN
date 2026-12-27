@@ -95,6 +95,14 @@ export async function updateMemberAction(formData: FormData) {
     redirect("/admin?error=invalid-action");
   }
 
+  await admin.from("admin_action_audit").insert({
+    actor_id: memberId,
+    action_code: action === "profile" ? "MEMBER_PROFILE_UPDATED" : `MEMBER_STATUS_${action}`,
+    target_member_id: targetId,
+    target_type: "MEMBER",
+    target_id: targetId,
+    details: { action },
+  });
   revalidatePath("/admin");
   revalidatePath("/signet");
   redirect("/admin?saved=member");
