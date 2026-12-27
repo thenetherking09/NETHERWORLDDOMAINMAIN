@@ -314,6 +314,19 @@ export async function POST(request: NextRequest) {
         throw passwordError;
       }
 
+      const { error: mfaResetError } = await admin.rpc("reset_member_mfa_factors", {
+        p_member_id: profile.id,
+      });
+      if (mfaResetError) {
+        console.error("Signet password changed but MFA recovery could not be completed:", mfaResetError);
+        const { error: cancelError } = await admin.rpc("cancel_signet_recovery", {
+          p_member_id: profile.id,
+          p_claim_id: claimId,
+        });
+        if (cancelError) console.error("Could not release Signet recovery claim after MFA reset failure:", cancelError);
+        return jsonError("Your password was updated, but authenticator recovery could not finish. Retry with your recovery key and new password.", 503);
+      }
+
       const { data: completed, error: completeError } = await admin.rpc("complete_signet_recovery", {
         p_member_id: profile.id,
         p_claim_id: claimId,
@@ -331,7 +344,7 @@ export async function POST(request: NextRequest) {
       return jsonResponse({
         ok: true,
         recoveryKey: nextRecoveryKey,
-        recoveryKeyNotice: "Your password was reset. Save your newly rotated recovery key, then sign in with your new password and complete any enabled authenticator challenge.",
+        recoveryKeyNotice: "Your password was reset and old authenticator factors were cleared. Save your newly rotated recovery key, sign in with your new password, then set up an authenticator again in Account Security.",
       });
     }
 
