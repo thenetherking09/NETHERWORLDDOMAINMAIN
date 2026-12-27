@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
 
 export type GalleryMediaItem = {
   id: string;
@@ -24,7 +25,7 @@ export function RepositoryGalleryViewer({
   const currentPage = Math.min(Math.max(1, page), pageCount);
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const activeItem = activeIndex === null ? null : items[activeIndex];
+  const activeItem = activeIndex === null ? null : items[activeIndex];\n  const favorites = new Set(favoritePaths);
 
   const closeViewer = useCallback(() => setActiveIndex(null), []);
   const showPrevious = useCallback(() => {
