@@ -138,3 +138,5 @@
   .admin-form label { grid-column:auto; }
   .admin-form .auth-button { width:100%; }
 }
+
+.admin-related-video-form{display:grid;gap:7px;margin-top:8px}.admin-related-video-form label{color:#b9aa96;font:10px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}.admin-related-video-form select{width:100%;min-width:0;padding:9px;border:1px solid rgba(190,160,120,.3);background:#121012;color:#eee5d8}.admin-related-video-form button{padding:9px 12px;border:1px solid rgba(190,160,120,.35);background:#211a19;color:#e9e2d5;cursor:pointer}.gallery-related-video{padding:12px;border:1px solid rgba(190,160,120,.2);background:rgba(10,9,10,.8)}.gallery-related-video video{display:block;width:100%;max-height:340px;margin-top:8px;background:#050505}.workspace-admin-entry{width:min(100% - 36px,1100px);margin:18px auto 0;text-align:right}.workspace-admin-entry a{color:#c6a879;font:11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}.workspace-admin-entry a:hover{color:#f0d7ad}

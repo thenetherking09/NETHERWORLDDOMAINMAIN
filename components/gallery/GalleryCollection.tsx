@@ -35,6 +35,11 @@ export async function GalleryCollection({
   ]);
   const featuredItemId = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSetting?.setting_value === "string"
     ? featureSetting.setting_value : null;
+  const { data: relatedVideoSetting } = locationId === "SECOND_GALLERY_HALL_OF_FAME"
+    ? await supabase.from("site_content_settings").select("setting_value").eq("setting_key", "hall_of_fame_related_videos").maybeSingle()
+    : { data: null };
+  const relatedVideoMap = relatedVideoSetting?.setting_value && typeof relatedVideoSetting.setting_value === "object" && !Array.isArray(relatedVideoSetting.setting_value)
+    ? relatedVideoSetting.setting_value as Record<string, string> : {};
 
   const assetIds = (items ?? []).map((item) => item.media_asset_id);
   const { data: assets, error: assetsError } = assetIds.length
@@ -44,6 +49,20 @@ export async function GalleryCollection({
         .in("id", assetIds)
     : { data: [], error: null };
   const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
+  const relatedVideoIds = [...new Set(Object.values(relatedVideoMap))];
+  const { data: relatedVideoAssets } = relatedVideoIds.length
+    ? await supabase.from("media_assets").select("id, storage_bucket, storage_path")
+        .in("id", relatedVideoIds).eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
+    : { data: [] };
+  const relatedVideoUrlByItemId = new Map<string, string>();
+  await Promise.all((relatedVideoAssets ?? []).map(async (asset) => {
+    const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
+    if (data?.signedUrl) {
+      for (const [itemId, videoId] of Object.entries(relatedVideoMap)) {
+        if (videoId === asset.id) relatedVideoUrlByItemId.set(itemId, data.signedUrl);
+      }
+    }
+  }));
   const signedUrlById = new Map<string, string>();
   const signedUrlErrors = new Map<string, string>();
   await Promise.all(
@@ -135,6 +154,12 @@ export async function GalleryCollection({
                   );
                 })()}
               </div>
+              {item.id === featuredItemId && relatedVideoUrlByItemId.get(item.id) ? (
+                <div className="gallery-related-video">
+                  <span className="gallery-item-number">RELATED FILM</span>
+                  <video src={relatedVideoUrlByItemId.get(item.id)} controls playsInline preload="metadata" aria-label={"Video related to " + item.title} />
+                </div>
+              ) : null}
               <div className="gallery-item-copy">
                 <span className="gallery-item-number">{item.id === featuredItemId ? "HALL OF FAME FEATURE" : `EXHIBIT ${String(index + 1).padStart(2, "0")}`}</span>
                 <h3>{item.title}</h3>

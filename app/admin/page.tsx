@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, updateMemberAction } from "./actions";
+import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
@@ -30,11 +30,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(200),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id"]),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id", "hall_of_fame_related_videos"]),
   ]);
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
+  const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
+  const relatedVideos = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
 
   const imageAssetIds = (hofItems ?? []).map((item) => item.media_asset_id);
   const { data: imageAssets } = imageAssetIds.length
@@ -88,7 +90,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             const src = imageUrlById.get(asset.id);
             return <article className={item.id === featuredItemId ? "admin-media-card is-selected" : "admin-media-card"} key={item.id}>
               {src ? <Image src={src} alt="" width={480} height={320} unoptimized /> : <div className="admin-media-placeholder">Preview unavailable</div>}
-              <strong>{item.title}</strong>{item.id === featuredItemId ? <span className="admin-selected-label">CURRENT FEATURE</span> : null}
+              <strong>{item.title}</strong>
+              {item.id === featuredItemId ? <span className="admin-selected-label">CURRENT FEATURE</span> : null}
+              <form action={saveHallOfFameRelatedVideoAction} className="admin-related-video-form">
+                <input type="hidden" name="itemId" value={item.id} />
+                <label htmlFor={"related-video-" + item.id}>Related video</label>
+                <select id={"related-video-" + item.id} name="assetId" defaultValue={relatedVideos[item.id] ?? ""}>
+                  <option value="">No linked video</option>
+                  {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
+                </select>
+                <button type="submit">Save pairing</button>
+              </form>
             </article>;
           })}
         </div>
