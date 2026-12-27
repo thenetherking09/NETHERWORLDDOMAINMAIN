@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";
+import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";\nimport { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
@@ -10,12 +10,12 @@ export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
 type Search = { saved?: string; error?: string };
 const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
-  "gallery-video": "Gallery hover video updated.",
+  "gallery-video": "Gallery hover video updated.",\n  "gallery-portal": "Collection portal hover video updated.",
   member: "Member record updated.",
 };
 const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
-  "invalid-hover-video": "Choose a ready, public video.",
+  "invalid-hover-video": "Choose a ready, public video.",\n  "invalid-gallery-portal": "Choose a valid Gallery collection.",
   "save-failed": "The change could not be saved. Check the admin settings migration.",
   "invalid-member": "That member action is not allowed.",
   "member-not-found": "Member not found.",
@@ -30,11 +30,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(200),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id", "hall_of_fame_related_videos"]),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.map((gallery) => `gallery_hover_video_${gallery.name.toLowerCase().replace(/\\s+/g, "_")}_asset_id`)]),
   ]);
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
-  const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
+  const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";\n  const collectionHoverIds = new Map(GALLERY_COLLECTIONS.map((gallery) => [gallery.id, settingsMap.get(`gallery_hover_video_${gallery.name.toLowerCase().replace(/\\s+/g, "_")}_asset_id`) ?? ""]));
   const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
   const relatedVideos = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
 
@@ -60,7 +60,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
         <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
-        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#members">Members</a></nav>
+        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a><a href="#members">Members</a></nav>
         <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
       </header>
       <section className="member-page-intro admin-intro">
@@ -121,6 +121,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
         {hoverVideoId && videoUrlById.get(hoverVideoId) ? <video className="admin-video-preview" src={videoUrlById.get(hoverVideoId)} controls muted playsInline preload="metadata" /> : null}
         {(videos ?? []).length === 0 ? <p className="admin-empty">No ready public videos are available.</p> : null}
+      </section>
+
+      <section id="collection-portals" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Collection hover videos</h2><p>Choose a separate public video for each collection portal. The selected video plays silently while a member hovers or focuses that portal.</p></div></div>
+        <div className="admin-portal-video-grid">
+          {GALLERY_COLLECTIONS.map((gallery) => {
+            const selectedId = collectionHoverIds.get(gallery.id) ?? "";
+            const selectedVideo = (videos ?? []).find((video) => video.id === selectedId);
+            const preview = selectedId ? videoUrlById.get(selectedId) : "";
+            return <article className="admin-portal-video-card" key={gallery.id}>
+              <div><span className="eyebrow">{gallery.prestige === "HIGHEST" ? "PRESTIGE COLLECTION" : "COLLECTION PORTAL"}</span><h3>{gallery.name}</h3></div>
+              {preview ? <video src={preview} controls muted playsInline preload="metadata" /> : <div className="admin-video-empty">No hover video selected</div>}
+              <form action={saveGalleryCollectionHoverVideoAction} className="admin-form">
+                <input type="hidden" name="locationId" value={gallery.id} />
+                <label htmlFor={"portal-video-" + gallery.id}>Hover preview video</label>
+                <select id={"portal-video-" + gallery.id} name="assetId" defaultValue={selectedId}>
+                  <option value="">No video preview</option>
+                  {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
+                </select>
+                <button type="submit">Save {gallery.name} video</button>
+              </form>
+              {selectedVideo ? <p className="admin-current">Selected: {selectedVideo.title || selectedVideo.id}</p> : null}
+            </article>;
+          })}
+        </div>
       </section>
 
       <section id="members" className="admin-section">
