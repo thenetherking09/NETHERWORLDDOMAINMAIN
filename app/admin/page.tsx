@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";\nimport { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
+import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
@@ -10,12 +11,14 @@ export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
 type Search = { saved?: string; error?: string };
 const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
-  "gallery-video": "Gallery hover video updated.",\n  "gallery-portal": "Collection portal hover video updated.",
+  "gallery-video": "Gallery hover video updated.",
+  "gallery-portal": "Collection portal hover video updated.",
   member: "Member record updated.",
 };
 const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
-  "invalid-hover-video": "Choose a ready, public video.",\n  "invalid-gallery-portal": "Choose a valid Gallery collection.",
+  "invalid-hover-video": "Choose a ready, public video.",
+  "invalid-gallery-portal": "Choose a valid Gallery collection.",
   "save-failed": "The change could not be saved. Check the admin settings migration.",
   "invalid-member": "That member action is not allowed.",
   "member-not-found": "Member not found.",
@@ -34,7 +37,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   ]);
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
-  const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";\n  const collectionHoverIds = new Map(GALLERY_COLLECTIONS.map((gallery) => [gallery.id, settingsMap.get(`gallery_hover_video_${gallery.name.toLowerCase().replace(/\\s+/g, "_")}_asset_id`) ?? ""]));
+  const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
+  const collectionHoverIds = new Map(GALLERY_COLLECTIONS.map((gallery) => [gallery.id, settingsMap.get(`gallery_hover_video_${gallery.name.toLowerCase().replace(/\\s+/g, "_")}_asset_id`) ?? ""]));
   const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
   const relatedVideos = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
 
