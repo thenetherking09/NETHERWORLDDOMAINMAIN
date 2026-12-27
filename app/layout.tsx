@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Netherworld Domain", template: "%s | Netherworld Domain" },
-  description: "Your private space for galleries, contacts, Oracle stories, and Telegram services.",
+  description: "Netherworld Domain — a simple portal to Gallery, Oracle, Contacts and Telegram.",
   applicationName: "Netherworld Domain",
   robots: { index: false, follow: false },
 };
