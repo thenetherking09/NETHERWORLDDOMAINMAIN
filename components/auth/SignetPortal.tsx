@@ -34,7 +34,7 @@ export function SignetPortal() {
         setPassword(""); setRecoveryKey("");
         return;
       }
-      router.push("/realm?message=welcome");
+      router.push("/signet?message=welcome");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account authentication failed.");
     } finally { setBusy(false); }
@@ -85,7 +85,7 @@ export function SignetPortal() {
         <strong>Your recovery key</strong><code>{newRecoveryKey}</code>
         <p>Copy and store this key privately. It will not be shown again.</p>
         <button type="button" className="auth-button auth-button-secondary" onClick={copyRecoveryKey}>Copy recovery key</button>
-        <button type="button" className="auth-button" onClick={() => window.location.assign("/realm?message=welcome")}>I have saved it — continue</button>
+        <button type="button" className="auth-button" onClick={() => window.location.assign("/signet?message=welcome")}>I have saved it — continue</button>
       </div> : null}
     </section>
   );

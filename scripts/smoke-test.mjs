@@ -4,130 +4,86 @@ import { spawn } from "node:child_process";
 const port = 3173;
 const host = "127.0.0.1";
 const baseUrl = `http://${host}:${port}`;
-
-const server = spawn(
-  process.execPath,
-  ["node_modules/next/dist/bin/next", "start", "--hostname", host, "--port", String(port)],
-  {
-    cwd: process.cwd(),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      HOSTNAME: host,
-      NEXT_PUBLIC_SITE_URL: baseUrl,
-      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "ci-only-anon-key",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
-      SUPABASE_SECRET_KEY: "",
-      SUPABASE_SERVICE_ROLE_KEY: "",
-      TELEGRAM_TOKEN: "ci-only-telegram-bot-token",
-      NEXT_TELEMETRY_DISABLED: "1",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", host, "--port", String(port)], {
+  cwd: process.cwd(),
+  env: {
+    ...process.env, PORT: String(port), HOSTNAME: host, NEXT_PUBLIC_SITE_URL: baseUrl,
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "ci-only-anon-key",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "", SUPABASE_SECRET_KEY: "", SUPABASE_SERVICE_ROLE_KEY: "",
+    TELEGRAM_TOKEN: "ci-only-telegram-bot-token", NEXT_TELEMETRY_DISABLED: "1",
   },
-);
-
+  stdio: ["ignore", "pipe", "pipe"],
+});
 let serverOutput = "";
-server.stdout.on("data", (chunk) => { serverOutput += chunk.toString(); });
-server.stderr.on("data", (chunk) => { serverOutput += chunk.toString(); });
+server.stdout.on("data", chunk => { serverOutput += chunk.toString(); });
+server.stderr.on("data", chunk => { serverOutput += chunk.toString(); });
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (server.exitCode !== null) {
-      throw new Error(`Next.js server exited early.\n${serverOutput}`);
-    }
-    try {
-      const response = await fetch(`${baseUrl}/realm`);
-      if (response.status === 200) return;
-    } catch {
-      // The production server is still starting.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (server.exitCode !== null) throw new Error(`Next.js server exited early.\n${serverOutput}`);
+    try { const response = await fetch(`${baseUrl}/signet`); if (response.status === 200) return; } catch {}
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
   throw new Error(`Next.js server did not become ready.\n${serverOutput}`);
 }
-
 function redirectPath(response) {
   const location = response.headers.get("location");
   assert.ok(location, "Expected a redirect Location header.");
   return new URL(location, baseUrl).pathname;
 }
-
 async function run() {
   await waitForServer();
+  const signet = await fetch(`${baseUrl}/signet`);
+  assert.equal(signet.status, 200, "The Signet account page must render.");
+  const signetHtml = await signet.text();
+  assert.match(signetHtml, /Your account\./);
+  assert.match(signetHtml, /Signet name/);
+  assert.match(signetHtml, /signet-account-name/);
+  assert.match(signetHtml, /Enter the Signet name and password you registered with/);
 
-  const entrance = await fetch(`${baseUrl}/realm`);
-  assert.equal(entrance.status, 200, "The Signet account page must render before Supabase is connected.");
-  const entranceHtml = await entrance.text();
-  assert.match(entranceHtml, /Your account\./);
-  assert.match(entranceHtml, /Signet name/);
-  assert.match(entranceHtml, /signet-account-name/);
-  assert.match(entranceHtml, /Enter the Signet name and password you registered with/);
+  const home = await fetch(baseUrl, { redirect: "manual" });
+  assert.equal(home.status, 307, "Unauthenticated visitors must be redirected to Signet.");
+  assert.equal(redirectPath(home), "/signet");
 
-  const home = await fetch(baseUrl);
-  assert.equal(home.status, 200, "The simple 2D portal must render.");
-  const homeHtml = await home.text();
-  assert.match(homeHtml, /GALLERY/);
-  assert.match(homeHtml, /ORACLE/);
-  assert.match(homeHtml, /CONTACTS/);
-  assert.match(homeHtml, /TELEGRAM/);
+  const legacyRealm = await fetch(`${baseUrl}/realm`, { redirect: "manual" });
+  assert.equal(legacyRealm.status, 307, "The legacy realm URL must redirect to Signet.");
+  assert.equal(redirectPath(legacyRealm), "/signet");
 
   const retiredCastleRoute = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
   assert.equal(retiredCastleRoute.status, 404, "Castle routes must be removed.");
 
   const invalidConfirmation = await fetch(
-    `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
-    { redirect: "manual" },
+    `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`, { redirect: "manual" },
   );
-  assert.equal(invalidConfirmation.status, 307, "An invalid auth confirmation must return to the Signet account page.");
-  assert.equal(redirectPath(invalidConfirmation), "/realm", "The auth callback must never redirect to an external next URL.");
+  assert.equal(invalidConfirmation.status, 307, "An invalid auth confirmation must return to Signet.");
+  assert.equal(redirectPath(invalidConfirmation), "/signet", "The auth callback must never redirect to an external next URL.");
 
   const retiredTelegramSignIn = await fetch(`${baseUrl}/api/auth/telegram`, {
-    method: "POST",
-    headers: {
-      origin: baseUrl,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      id: 12345,
-      first_name: "CI Visitor",
-      auth_date: Math.floor(Date.now() / 1000),
-      hash: "a".repeat(64),
-    }),
+    method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
+    body: JSON.stringify({ id: 12345, first_name: "CI Visitor", auth_date: Math.floor(Date.now()/1000), hash: "a".repeat(64) }),
   });
-  assert.equal(retiredTelegramSignIn.status, 404, "Telegram must not be a standalone sign-in method; only optional authenticated account linking is supported.");
+  assert.equal(retiredTelegramSignIn.status, 404, "Telegram must not be a standalone sign-in method.");
 
   const optionalTelegramLink = await fetch(`${baseUrl}/api/auth/telegram/link`, {
-    method: "POST",
-    headers: {
-      origin: baseUrl,
-      "content-type": "application/json",
-    },
+    method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
     body: JSON.stringify({ id: 12345, first_name: "CI Visitor" }),
   });
-  assert.ok(
-    [401, 503].includes(optionalTelegramLink.status),
-    "Telegram linking must reject unauthenticated requests and fail closed if the Signet session service is unavailable.",
-  );
+  assert.ok([401, 503].includes(optionalTelegramLink.status), "Telegram linking must reject unauthenticated requests.");
 
   const retiredBootstrap = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
-    method: "POST",
-    headers: { origin: baseUrl, "content-type": "application/json" },
+    method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
   assert.equal(retiredBootstrap.status, 404, "The founder bootstrap endpoint must be removed.");
-  process.stdout.write("HTTP smoke tests passed: portal, Signet page, removed castle routes, callback guard and Telegram account linking.\\n");
+  process.stdout.write("HTTP smoke tests passed: Signet-first routing, removed castle routes, callback guard and Telegram account linking.\n");
 }
-
-try {
-  await run();
-} finally {
+try { await run(); }
+finally {
   server.kill("SIGTERM");
-  if (server.exitCode === null) {
-    await Promise.race([
-      new Promise((resolve) => server.once("exit", resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-  }
+  if (server.exitCode === null) await Promise.race([
+    new Promise(resolve => server.once("exit", resolve)),
+    new Promise(resolve => setTimeout(resolve, 5000)),
+  ]);
   if (server.exitCode === null) server.kill("SIGKILL");
 }
