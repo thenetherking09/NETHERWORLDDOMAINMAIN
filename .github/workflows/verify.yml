@@ -82,19 +82,5 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/netherworld_castle_completion.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261220_unique_signet_names.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261220_telegram_signet_auth.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261221_contact_messaging.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261221_signet_recovery_keys.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227_founder_bootstrap.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227_member_home_layout_and_themes.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227_admin_content_settings.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227160000_member_feature_foundations.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227170000_contact_message_controls.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227180000_oracle_calendar_and_revisions.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227190000_enforce_mfa_for_members.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227200000_device_session_management.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227210000_recovery_mfa_reset.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227220000_contact_message_rpc_controls.sql
-          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227230000_contact_per_member_pins.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/netherworld_domain_update.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/assertions.sql
