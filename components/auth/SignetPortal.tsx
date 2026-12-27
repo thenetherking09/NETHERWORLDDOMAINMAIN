@@ -11,7 +11,9 @@ export function SignetPortal() {
   const [signet, setSignet] = useState("");
   const [password, setPassword] = useState("");
   const [recoveryKey, setRecoveryKey] = useState("");
+  const [bootstrapKey, setBootstrapKey] = useState("");
   const [newRecoveryKey, setNewRecoveryKey] = useState("");
+  const isFounderSignet = signet.trim().toLocaleLowerCase("en-US") === "netherworld domain emperor";
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,14 +26,14 @@ export function SignetPortal() {
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ mode, signet: signet.trim(), password, ...(mode === "recover" ? { recoveryKey } : {}) }),
+        body: JSON.stringify({ mode, signet: signet.trim(), password, ...(mode === "recover" ? { recoveryKey } : {}), ...(mode === "register" && isFounderSignet ? { bootstrapKey } : {}) }),
       });
       const result = await response.json().catch(() => ({})) as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string };
       if (!response.ok) throw new Error(result.error || "Account authentication failed.");
       if (result.recoveryKey) {
         setNewRecoveryKey(result.recoveryKey);
         setStatus(result.recoveryKeyNotice || "Save this recovery key securely.");
-        setPassword(""); setRecoveryKey("");
+        setPassword(""); setRecoveryKey(""); setBootstrapKey("");
         return;
       }
       router.push("/signet?message=welcome");
@@ -51,7 +53,7 @@ export function SignetPortal() {
     }
   };
   const changeMode = (next: Mode) => {
-    setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword("");
+    setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword(""); setBootstrapKey("");
   };
 
   return (
@@ -74,6 +76,11 @@ export function SignetPortal() {
         {mode === "recover" ? <>
           <label className="auth-label" htmlFor="signet-recovery-key">Recovery key</label>
           <input id="signet-recovery-key" className="auth-input" name="recoveryKey" value={recoveryKey} onChange={event => setRecoveryKey(event.target.value)} autoComplete="off" placeholder="Your saved recovery key" required disabled={busy} />
+        </> : null}
+        {mode === "register" && isFounderSignet ? <>
+          <label className="auth-label" htmlFor="signet-bootstrap-key">Founder bootstrap key</label>
+          <input id="signet-bootstrap-key" className="auth-input" type="password" name="bootstrapKey" value={bootstrapKey} onChange={event => setBootstrapKey(event.target.value)} autoComplete="off" placeholder="Server-issued one-time founder key" required disabled={busy || Boolean(newRecoveryKey)} />
+          <p className="auth-note">This key is verified by the server and is never stored in your account.</p>
         </> : null}
         <label className="auth-label" htmlFor="signet-password">{mode === "recover" ? "New password" : "Password"}</label>
         <input id="signet-password" className="auth-input" type="password" name="password" value={password} onChange={event => setPassword(event.target.value)} minLength={mode === "login" ? 1 : 12} maxLength={128} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 12 characters"} required disabled={busy || Boolean(newRecoveryKey)} />
