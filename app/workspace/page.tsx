@@ -7,6 +7,10 @@ import { requireActiveMember } from "@/lib/workspace/member";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Landing | Netherworld Domain" };
 
+function repositoryMediaUrl(path: string) {
+  return "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/");
+}
+
 export default async function WorkspacePage() {
   const { supabase, profile } = await requireActiveMember();
   const displayName = profile.display_name ?? profile.signet ?? "Member";
@@ -16,25 +20,25 @@ export default async function WorkspacePage() {
 
   const settings = new Map((contentSettings ?? []).map((entry) => [entry.setting_key, entry.setting_value]));
   const poolSetting = settings.get("gallery_hover_video_asset_ids");
-  const selectedIds = Array.isArray(poolSetting)
-    ? poolSetting.filter((id): id is string => typeof id === "string")
-    : typeof settings.get("gallery_hover_video_asset_id") === "string"
-      ? [settings.get("gallery_hover_video_asset_id") as string]
-      : [];
+  const selectedPaths = Array.isArray(poolSetting)
+    ? poolSetting.filter((path): path is string => typeof path === "string")
+    : [];
 
-  const { data: selectedVideos } = selectedIds.length
-    ? await supabase.from("media_assets").select("id, storage_bucket, storage_path")
-      .in("id", selectedIds).eq("media_type", "VIDEO")
-      .eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
-    : { data: [] };
+  const galleryPreviewUrls = selectedPaths.map(repositoryMediaUrl);
 
-  const previewUrls = await Promise.all((selectedVideos ?? []).map(async (video) => {
-    const { data } = await supabase.storage.from(video.storage_bucket)
-      .createSignedUrl(video.storage_path, 3600);
-    return data?.signedUrl ?? null;
-  }));
-
-  const galleryPreviewUrls = previewUrls.filter((url): url is string => Boolean(url));
+  // Keep older single Supabase-selected previews working until an admin saves a repository clip pool.
+  const legacyVideoId = settings.get("gallery_hover_video_asset_id");
+  if (galleryPreviewUrls.length === 0 && typeof legacyVideoId === "string") {
+    const { data: legacyVideo } = await supabase.from("media_assets")
+      .select("storage_bucket, storage_path").eq("id", legacyVideoId)
+      .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
+      .eq("processing_state", "READY").maybeSingle();
+    if (legacyVideo) {
+      const { data } = await supabase.storage.from(legacyVideo.storage_bucket)
+        .createSignedUrl(legacyVideo.storage_path, 3600);
+      if (data?.signedUrl) galleryPreviewUrls.push(data.signedUrl);
+    }
+  }
 
   return (
     <main className="workspace-page member-area-page">
