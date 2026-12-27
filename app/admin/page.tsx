@@ -33,12 +33,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(200),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.map((gallery) => `gallery_hover_video_${gallery.name.toLowerCase().replace(/\\s+/g, "_")}_asset_id`)]),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.map((gallery) => `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`)]),
   ]);
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
-  const collectionHoverIds = new Map(GALLERY_COLLECTIONS.map((gallery) => [gallery.id, settingsMap.get(`gallery_hover_video_${gallery.name.toLowerCase().replace(/\\s+/g, "_")}_asset_id`) ?? ""]));
+  const collectionHoverIds = new Map(GALLERY_COLLECTIONS.map((gallery) => [gallery.id, settingsMap.get(`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`) ?? ""]));
   const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
   const relatedVideos = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
 
