@@ -85,6 +85,7 @@ export function AccountSecurityPanel() {
     setQrCode(""); setSecret(""); setFactorId(""); setChallengeId(""); setCode("");
     setMessage("Two-factor authentication is enabled. Other active sessions may need to sign in again.");
     await refreshFactors();
+    await refreshSessions();
     setBusy(false);
   }
 
@@ -95,6 +96,7 @@ export function AccountSecurityPanel() {
     if (disableError) setError("The authenticator could not be removed. Verify your current session and try again.");
     else setMessage("Authenticator factor removed.");
     await refreshFactors();
+    await refreshSessions();
     setBusy(false);
   }
 
