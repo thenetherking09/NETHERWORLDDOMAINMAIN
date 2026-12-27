@@ -150,6 +150,8 @@ as $fn$
   select private.revoke_member_session(p_session_id);
 $fn$;
 
+revoke all on function private.list_member_sessions() from public, anon;
+revoke all on function private.revoke_member_session(uuid) from public, anon;
 grant usage on schema private to authenticated;
 grant execute on function private.list_member_sessions() to authenticated;
 grant execute on function private.revoke_member_session(uuid) to authenticated;
