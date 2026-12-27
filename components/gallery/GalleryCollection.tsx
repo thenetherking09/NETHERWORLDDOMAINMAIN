@@ -154,7 +154,7 @@ export async function GalleryCollection({
                   );
                 })()}
               </div>
-              {item.id === featuredItemId && relatedVideoUrlByItemId.get(item.id) ? (
+              {relatedVideoUrlByItemId.get(item.id) ? (
                 <div className="gallery-related-video">
                   <span className="gallery-item-number">RELATED FILM</span>
                   <video src={relatedVideoUrlByItemId.get(item.id)} controls playsInline preload="metadata" aria-label={"Video related to " + item.title} />
