@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { canEnterLocation, loadMemberContext } from "@/lib/world/server-access";
-import { getWorldLocation } from "@/lib/world/locations";
+import { createMemberChamberLocation, getWorldLocation } from "@/lib/world/locations";
 import { getGalleryCorridor } from "@/lib/world/galleries";
 import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
@@ -57,10 +57,10 @@ const GALLERY_SLUGS: Record<string, string> = {
 
 export default async function CastleLocationPage({ params, searchParams }: PageProps) {
   const [{ locationId }, query] = await Promise.all([params, searchParams]);
-  const location = getWorldLocation(locationId);
-  if (!location) notFound();
-
   const { supabase, memberId, profile } = await requireActiveMember();
+  const location = getWorldLocation(locationId) ??
+    (locationId.startsWith("MEMBER_CHAMBER:") ? createMemberChamberLocation(locationId.slice("MEMBER_CHAMBER:".length)) : undefined);
+  if (!location) notFound();
   const member = await loadMemberContext(supabase, memberId);
   if (!member || !member.accountActive) redirect("/realm?error=account-restricted");
   if (!(await canEnterLocation(supabase, member, locationId))) notFound();
@@ -108,6 +108,22 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
       break;
     case "BASEMENT_SECURITY_CHAMBER":
       panel = await SecurityChamberPanel({ supabase, ...common });
+      break;
+    case "FIRST_COMMONS_CHAMBERS":
+    case "FIRST_BARON_CHAMBERS":
+    case "FIRST_VISCOUNT_CHAMBERS":
+    case "FIRST_COUNT_CHAMBERS":
+    case "SECOND_MARQUIS_CHAMBERS":
+    case "SECOND_DUCAL_CHAMBERS":
+    case "SECOND_ROYAL_CHAMBERS":
+      panel = (
+        <section className="noble-chamber-panel">
+          <p className="eyebrow">{floorLabel} FLOOR · RESIDENTIAL NOBILITY</p>
+          <h2>{location.name}</h2>
+          <p>This chamber wing is reserved for its configured title tier. Your verified title is <strong>{member.titleDisplay}</strong>. Entry is granted by rank policy only; it does not grant administrative permissions, sovereign authority or ownership of another member&apos;s private chamber.</p>
+          <span>RANK AND TITLE ARE SEPARATE FROM ADMINISTRATIVE AUTHORITY</span>
+        </section>
+      );
       break;
     case "FIRST_GRAND_HALL":
       panel = <><AnnouncementHallPanel supabase={supabase} /><RoyalRegistryPanel supabase={supabase} /></>;
