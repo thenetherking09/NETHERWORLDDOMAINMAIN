@@ -108,6 +108,31 @@ values
   ('00000000-0000-4000-8000-000000000001','first@example.test','{"display_name":"First Member"}'::jsonb),
   ('00000000-0000-4000-8000-000000000002','second@example.test','{"display_name":"Second Member"}'::jsonb);
 
+insert into auth.mfa_factors(id,user_id,status)
+values ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000001','verified');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"aal":"aal1"}',false);
+do $mfa_aal1$
+begin
+  if private.is_active_member() then
+    raise exception 'A member with verified MFA must not access protected data at AAL1.';
+  end if;
+end;
+$mfa_aal1$;
+
+select set_config('request.jwt.claims','{"aal":"aal2"}',false);
+do $mfa_aal2$
+begin
+  if not private.is_active_member() then
+    raise exception 'A member with verified MFA must regain protected access at AAL2.';
+  end if;
+end;
+$mfa_aal2$;
+reset role;
+delete from auth.mfa_factors where id = '00000000-0000-4000-8000-000000000201';
+
 update public.profiles
 set account_status = 'SUSPENDED'
 where id = '00000000-0000-4000-8000-000000000002';
