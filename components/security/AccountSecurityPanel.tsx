@@ -38,8 +38,11 @@ export function AccountSecurityPanel() {
   }, [supabase]);
 
   useEffect(() => {
-    void refreshFactors();
-    void refreshSessions();
+    const timer = window.setTimeout(() => {
+      void refreshFactors();
+      void refreshSessions();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [refreshFactors, refreshSessions]);
 
   async function beginEnrollment() {
