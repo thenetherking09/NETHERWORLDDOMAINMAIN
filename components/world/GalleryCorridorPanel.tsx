@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
 import { listRepositoryGalleryAssets } from "@/lib/gallery/repository-archive";
 
-export async function GalleryCorridorPanel({ locationId, page = 1 }: { locationId: string; page?: number }) {
+export async function GalleryCorridorPanel({ locationId, page = 1, supabase }: { locationId: string; page?: number; supabase: SupabaseClient }) {
   const corridor = GALLERY_CORRIDORS.find((item) => item.id === locationId);
   if (!corridor) {
     return (
@@ -17,6 +18,29 @@ export async function GalleryCorridorPanel({ locationId, page = 1 }: { locationI
   }
 
   const assets = await listRepositoryGalleryAssets(locationId);
+  const { data: curatedItems } = await supabase
+    .from("gallery_items")
+    .select("id, media_asset_id, title, description, visibility_state, display_order")
+    .eq("corridor_id", locationId)
+    .eq("visibility_state", "PUBLIC")
+    .order("display_order", { ascending: true })
+    .limit(100);
+  const curatedAssetIds = (curatedItems ?? []).map((item) => item.media_asset_id);
+  const { data: curatedAssets } = curatedAssetIds.length
+    ? await supabase
+        .from("media_assets")
+        .select("id, storage_bucket, storage_path, media_type, processing_state")
+        .in("id", curatedAssetIds)
+    : { data: [] };
+  const curatedById = new Map((curatedAssets ?? []).map((asset) => [asset.id, asset]));
+  const curatedPreviews = await Promise.all((curatedItems ?? []).map(async (item) => {
+    const asset = curatedById.get(item.media_asset_id);
+    if (!asset || asset.processing_state !== "READY") return null;
+    const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
+    if (!data?.signedUrl) return null;
+    return { ...item, src: data.signedUrl, mediaType: asset.media_type === "VIDEO" ? "VIDEO" as const : "IMAGE" as const };
+  }));
+  const visibleCurated = curatedPreviews.filter((item): item is NonNullable<typeof item> => Boolean(item));
   const pageSize = 48;
   const pageCount = Math.max(1, Math.ceil(assets.length / pageSize));
   const currentPage = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
@@ -77,13 +101,36 @@ export async function GalleryCorridorPanel({ locationId, page = 1 }: { locationI
             </nav>
           ) : null}
         </>
-      ) : (
+      ) : assets.length === 0 && visibleCurated.length === 0 ? (
         <div className="gallery-empty-state">
           <span className="gallery-empty-mark" aria-hidden="true">✧</span>
           <h3>This corridor awaits its first exhibition.</h3>
           <p>No repository works are currently assigned to this corridor. Its collection remains empty until its own media is added.</p>
         </div>
-      )}
+      ) : null}
+      {visibleCurated.length > 0 ? (
+        <section className="gallery-curated-section" aria-label="Curated gallery additions">
+          <div className="gallery-curated-heading">
+            <p className="eyebrow">CURATED ADDITIONS</p>
+            <h3>Selected Exhibits</h3>
+            <p>Additional works registered by the authorized Gallery Office. The repository archive above remains the primary collection.</p>
+          </div>
+          <div className="gallery-item-grid">
+            {visibleCurated.map((item, index) => (
+              <article className="gallery-item-card" key={item.id}>
+                <div className="gallery-item-art">
+                  <GalleryAssetPreview src={item.src} alt={item.title} mediaType={item.mediaType} />
+                </div>
+                <div className="gallery-item-copy">
+                  <span className="gallery-item-number">CURATED {String(index + 1).padStart(3, "0")}</span>
+                  <h3>{item.title}</h3>
+                  {item.description ? <p>{item.description}</p> : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </section>
   );
 }
