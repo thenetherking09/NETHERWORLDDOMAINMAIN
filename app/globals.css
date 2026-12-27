@@ -1325,3 +1325,114 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: #51352d linear-gradient(0deg,#51352d,#51352d);
   color: #fff0d9;
 }
+
+/* Preview-first multi-clip controls for every Gallery portal */
+.admin-hover-editor {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(190,160,120,.2);
+  background: rgba(5,5,6,.34);
+}
+.admin-hover-editor-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.admin-hover-editor-heading h3 {
+  margin: 0;
+  color: #e8dfd1;
+  font: 20px Georgia,serif;
+}
+.admin-hover-editor-heading p, .admin-hover-editor-preview p {
+  margin: 7px 0 0;
+  color: #a99e91;
+  font: 12px/1.6 Georgia,serif;
+}
+.admin-hover-editor-preview {
+  display: grid;
+  grid-template-columns: minmax(150px,.7fr) minmax(0,1.3fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(198,168,121,.25);
+  background: rgba(0,0,0,.35);
+}
+.admin-hover-editor-preview > div:first-child { display: grid; gap: 6px; }
+.admin-hover-editor-preview strong { color: #e8dfd1; font: 15px Georgia,serif; overflow-wrap: anywhere; }
+.admin-hover-editor-preview video {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #000;
+}
+.admin-hover-editor-form { display: grid; gap: 12px; }
+.admin-hover-editor-list {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  max-height: 420px;
+  overflow: auto;
+  padding-right: 4px;
+}
+.admin-hover-option {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(190,160,120,.16);
+  background: rgba(0,0,0,.2);
+}
+.admin-hover-option.is-selected {
+  border-color: rgba(198,168,121,.62);
+  background: rgba(92,58,43,.2);
+}
+.admin-hover-option-copy { display: grid; gap: 5px; min-width: 0; }
+.admin-hover-option-copy strong {
+  overflow: hidden;
+  color: #d9cdbd;
+  font: 11px/1.4 Arial,sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-hover-option-copy span {
+  color: #a88a67;
+  font: 8px Arial,sans-serif;
+  letter-spacing: .12em;
+}
+.admin-preview-button, .admin-hover-select-label {
+  padding: 8px 9px;
+  border: 1px solid rgba(190,160,120,.3);
+  background: rgba(255,255,255,.035);
+  color: #e5d5be;
+  font: 9px Arial,sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.admin-hover-select-label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.admin-hover-select-label input { accent-color: #c6a879; }
+.admin-preview-button:hover, .admin-hover-select-label:hover { border-color: #d0ad7c; }
+.admin-hover-select-label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.admin-hover-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(190,160,120,.18);
+}
+.admin-hover-editor-footer > span { color: #a99e91; font: 11px/1.5 Georgia,serif; }
+.admin-hover-editor-footer button:disabled { opacity: .45; cursor: not-allowed; }
+.admin-portal-video-card > .admin-hover-editor { margin: 0 -4px -4px; }
+@media (max-width: 720px) {
+  .admin-hover-editor-preview { grid-template-columns: 1fr; }
+  .admin-hover-editor-list { grid-template-columns: 1fr; max-height: 360px; }
+  .admin-hover-editor-footer { align-items: flex-start; flex-direction: column; }
+}
