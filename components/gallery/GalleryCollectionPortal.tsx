@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 
 export function GalleryCollectionPortal({
   href,
@@ -31,7 +31,7 @@ export function GalleryCollectionPortal({
     <Link
       className="workspace-gallery-card gallery-collection-portal"
       href={href}
-      style={{ "--gallery-accent": accent, "--gallery-highlight": highlight } as React.CSSProperties}
+      style={{ "--gallery-accent": accent, "--gallery-highlight": highlight } as CSSProperties}
       onMouseEnter={play}
       onMouseLeave={stop}
       onFocus={play}
