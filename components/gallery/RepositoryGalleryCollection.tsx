@@ -16,7 +16,7 @@ function displayName(path: string) {
   return filename.replace(/\\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\\s+/g, " ").trim();
 }
 
-export function RepositoryGalleryCollection({ page }: { page: number }) {
+export async function RepositoryGalleryCollection({ page, supabase }: { page: number; supabase: import("@supabase/supabase-js").SupabaseClient }) {
   const items: GalleryMediaItem[] = [
     ...Array.from({ length: IMAGE_COUNT }, (_, index) => {
       const number = index + 1;
@@ -24,6 +24,7 @@ export function RepositoryGalleryCollection({ page }: { page: number }) {
       const path = `gallery/Images/${folder}/${number}.jpg`;
       return {
         id: `image-${number}`,
+        repositoryPath: path,
         src: repositoryMediaUrl(path),
         title: `OTM Image ${String(number).padStart(4, "0")}`,
         type: "IMAGE" as const,
@@ -31,6 +32,7 @@ export function RepositoryGalleryCollection({ page }: { page: number }) {
     }),
     ...OTM_VIDEO_PATHS.map((path, index) => ({
       id: `video-${index + 1}`,
+      repositoryPath: path,
       src: repositoryMediaUrl(path),
       title: displayName(path),
       type: "VIDEO" as const,
@@ -47,7 +49,7 @@ export function RepositoryGalleryCollection({ page }: { page: number }) {
         </div>
         <span className="gallery-repository-count">{items.length.toLocaleString("en-IN")} ITEMS</span>
       </div>
-      <RepositoryGalleryViewer items={items} page={page} />
+      <RepositoryGalleryViewer items={items} page={page} favoritePaths={favoritePaths} />
     </section>
   );
 }
