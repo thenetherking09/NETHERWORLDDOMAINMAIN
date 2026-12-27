@@ -46,7 +46,7 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Emperor-only title appointments, separate Empress appointment, rank capacities and administrative permission delegation
 - [x] Sovereign-only rank challenge mode configuration, default OFF
 - [x] Audited account status controls with permanent Emperor account protection
-- [x] One-time secret-protected sovereign bootstrap endpoint
+- [x] Retired public Emperor bootstrap endpoint; founder appointment remains operator-controlled
 - [x] Build a resumable, dry-run-first importer for the legacy OTM image and Git LFS video archive (actual transfer remains an operator-run step)
 - [x] Canonical 39-table PostgreSQL schema installed in the configured Supabase project
 - [x] All 39 public tables protected by RLS; security and performance advisors clean at last check
