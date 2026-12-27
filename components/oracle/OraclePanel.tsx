@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { saveOracleReflectionAction } from "@/app/oracle/actions";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 const PROMPTS = [
   ["CONSIDER_A_CHOICE", "A question of patience", "What decision deserves patience rather than urgency?"],
@@ -8,6 +9,10 @@ const PROMPTS = [
   ["DEFINE_BOUNDARY", "A clearer boundary", "Which boundary would make your next step clearer?"],
   ["PRESERVE_LESSON", "A lesson to preserve", "What lesson from recent events should be preserved?"],
 ] as const;
+
+function slugify(value: string) {
+  return value.toLowerCase().replace(/\\s+/g, "-");
+}
 
 export async function OraclePanel({
   supabase,
@@ -20,14 +25,13 @@ export async function OraclePanel({
   message?: string;
   error?: string;
 }) {
-  const [{ data: configuration }, { data: entries, error: entriesError }] = await Promise.all([
+  const [{ data: configuration }, { data: entries, error: entriesError }, { data: galleryItems, error: galleryError }] = await Promise.all([
     supabase.from("oracle_configuration").select("enabled, configuration").eq("singleton", true).maybeSingle(),
-    supabase
-      .from("oracle_entries")
-      .select("id, entry_type, title, content, created_at")
-      .eq("owner_id", memberId)
-      .order("created_at", { ascending: false })
-      .limit(30),
+    supabase.from("oracle_entries").select("id, entry_type, title, content, created_at")
+      .eq("owner_id", memberId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("gallery_items")
+      .select("id, media_asset_id, title, description, corridor_id")
+      .eq("visibility_state", "PUBLIC").order("created_at", { ascending: false }).limit(48),
   ]);
 
   if (!configuration?.enabled) {
@@ -40,73 +44,130 @@ export async function OraclePanel({
     );
   }
 
-  const isArchive = false;
+  const assetIds = [...new Set((galleryItems ?? []).map((item) => item.media_asset_id))];
+  const { data: assets } = assetIds.length
+    ? await supabase.from("media_assets")
+        .select("id, storage_bucket, storage_path, media_type, processing_state, visibility_state")
+        .in("id", assetIds).eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
+    : { data: [] };
+  const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
+  const signedUrlById = new Map<string, string>();
+  await Promise.all((assets ?? []).map(async (asset) => {
+    const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
+    if (data?.signedUrl) signedUrlById.set(asset.id, data.signedUrl);
+  }));
+
+  const galleryMedia = (galleryItems ?? []).flatMap((item) => {
+    const asset = assetById.get(item.media_asset_id);
+    const src = signedUrlById.get(item.media_asset_id);
+    if (!asset || !src || !["IMAGE", "VIDEO"].includes(asset.media_type)) return [];
+    const corridor = GALLERY_COLLECTIONS.find((collection) => collection.id === item.corridor_id);
+    return [{ ...item, media_type: asset.media_type, src, corridorName: corridor?.name ?? "Gallery" }];
+  });
+  const archivedAssetIds = [...new Set((entries ?? []).flatMap((entry) => {
+    const content = entry.content && typeof entry.content === "object" && !Array.isArray(entry.content)
+      ? entry.content as Record<string, unknown> : {};
+    const media = Array.isArray(content.gallery_media) ? content.gallery_media : [];
+    return media.flatMap((item) => item && typeof item === "object" && "asset_id" in item && typeof item.asset_id === "string" ? [item.asset_id] : []);
+  }))];
+  const { data: archivedAssets } = archivedAssetIds.length
+    ? await supabase.from("media_assets").select("id, storage_bucket, storage_path, media_type, visibility_state, processing_state")
+        .in("id", archivedAssetIds).eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
+    : { data: [] };
+  const archivedUrlById = new Map<string, string>();
+  await Promise.all((archivedAssets ?? []).map(async (asset) => {
+    const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
+    if (data?.signedUrl) archivedUrlById.set(asset.id, data.signedUrl);
+  }));
 
   return (
     <section className="oracle-panel" aria-labelledby="oracle-title">
       <div className="castle-section-heading">
         <div>
           <p className="eyebrow">ORACLE · REFLECTION AND RECORD</p>
-          <h2 id="oracle-title">{isArchive ? "Oracle Archive" : "The Oracle"}</h2>
+          <h2 id="oracle-title">The Oracle</h2>
         </div>
         <span className="directory-count">PRIVATE REFLECTIONS</span>
       </div>
-
       <p className="oracle-introduction">
-        The Oracle is a quiet place for reflection, perspective and preserving personal thoughts.
-        Your entries remain private to your account.
+        Reflect, preserve your thoughts, and draw directly from public works in the Gallery.
+        Selected Gallery images and videos are saved as references with your private Oracle entry.
       </p>
-
-      {message === "reflection-saved" ? <p className="auth-message" role="status">Your reflection has been preserved in your private archive.</p> : null}
+      {message === "reflection-saved" ? <p className="auth-message" role="status">Your reflection and selected Gallery references have been preserved in your private archive.</p> : null}
       {error === "invalid-reflection" ? <p className="auth-error" role="alert">Choose a prompt and write a reflection of no more than 8,000 characters.</p> : null}
       {error === "oracle-save-failed" ? <p className="auth-error" role="alert">The reflection could not be preserved. Confirm the database installation.</p> : null}
 
-      {!isArchive ? (
-        <div className="oracle-writing-desk">
-          <p className="eyebrow">A QUESTION FOR CONSIDERATION</p>
-          <form action={saveOracleReflectionAction}>
-            <label className="oracle-prompt-field">
-              <span>Select a reflection prompt</span>
-              <select name="promptCode" defaultValue="CONSIDER_A_CHOICE">
-                {PROMPTS.map(([code, label]) => <option value={code} key={code}>{label}</option>)}
-              </select>
-            </label>
-            <label className="oracle-reflection-field">
-              <span>Your reflection</span>
-              <textarea name="reflection" rows={5} maxLength={8000} required placeholder="Write privately. This entry belongs to your signet alone." />
-            </label>
-            <button className="auth-button" type="submit">Preserve Reflection</button>
-          </form>
-        </div>
-      ) : null}
+      <div className="oracle-writing-desk">
+        <p className="eyebrow">A QUESTION FOR CONSIDERATION</p>
+        <form action={saveOracleReflectionAction}>
+          <label className="oracle-prompt-field">
+            <span>Select a reflection prompt</span>
+            <select name="promptCode" defaultValue="CONSIDER_A_CHOICE">
+              {PROMPTS.map(([code, label]) => <option value={code} key={code}>{label}</option>)}
+            </select>
+          </label>
+          <label className="oracle-reflection-field">
+            <span>Your reflection</span>
+            <textarea name="reflection" rows={5} maxLength={8000} required placeholder="Write privately. This entry belongs to your signet alone." />
+          </label>
+
+          <div className="oracle-gallery-picker">
+            <div className="oracle-gallery-picker-heading">
+              <div><p className="eyebrow">DRAW FROM THE GALLERY</p><h3>Gallery references</h3></div>
+              <span>{galleryMedia.length} AVAILABLE</span>
+            </div>
+            <p className="oracle-gallery-note">Choose up to eight public Gallery works to attach to this reflection. Images and videos remain in their original Gallery collection; the Oracle stores private references, not duplicate files.</p>
+            {galleryError ? <p className="auth-error" role="alert">Gallery references could not be loaded.</p> : galleryMedia.length ? (
+              <div className="oracle-gallery-grid">
+                {galleryMedia.map((item) => (
+                  <label className="oracle-gallery-choice" key={item.id}>
+                    <input type="checkbox" name="galleryMediaId" value={item.id} />
+                    <span className="oracle-gallery-thumb">
+                      {item.media_type === "VIDEO"
+                        ? <video src={item.src} muted playsInline preload="metadata" />
+                        : <img src={item.src} alt="" loading="lazy" />}
+                      <span className="oracle-gallery-kind">{item.media_type}</span>
+                    </span>
+                    <span className="oracle-gallery-choice-copy"><strong>{item.title}</strong><small>{item.corridorName}</small></span>
+                  </label>
+                ))}
+              </div>
+            ) : <p className="oracle-entry-empty">No public, ready Gallery works are available to reference yet.</p>}
+          </div>
+          <button className="auth-button" type="submit">Preserve Reflection</button>
+        </form>
+      </div>
 
       <div className="oracle-archive-list">
         <div className="oracle-archive-heading">
-          <h3>{isArchive ? "Preserved Entries" : "Your Recent Reflections"}</h3>
-          <span>{entries?.length ?? 0} RECORDS</span>
+          <h3>Your Recent Reflections</h3><span>{entries?.length ?? 0} RECORDS</span>
         </div>
-        {entriesError ? (
-          <p className="auth-error" role="alert">Your Oracle archive could not be loaded.</p>
-        ) : entries && entries.length ? entries.map((entry) => {
-          const content = entry.content && typeof entry.content === "object" && !Array.isArray(entry.content)
-            ? entry.content as Record<string, unknown>
-            : {};
-          const reflection = typeof content.reflection === "string" ? content.reflection : "";
-          return (
-            <article className="oracle-entry" key={entry.id}>
-              <div>
-                <span className="oracle-entry-type">{entry.entry_type} · {new Date(entry.created_at).toLocaleDateString()}</span>
-                <h4>{entry.title ?? "Preserved Reflection"}</h4>
-              </div>
-              {reflection ? <p>{reflection}</p> : <p className="oracle-entry-empty">This entry has no reflection text.</p>}
-            </article>
-          );
-        }) : (
-          <div className="oracle-empty-state">
-            <span aria-hidden="true">✧</span>
-            <p>No reflections have yet been preserved here.</p>
-          </div>
-        )}
+        {entriesError ? <p className="auth-error" role="alert">Your Oracle archive could not be loaded.</p> :
+          entries && entries.length ? entries.map((entry) => {
+            const content = entry.content && typeof entry.content === "object" && !Array.isArray(entry.content)
+              ? entry.content as Record<string, unknown> : {};
+            const reflection = typeof content.reflection === "string" ? content.reflection : "";
+            const media = Array.isArray(content.gallery_media) ? content.gallery_media : [];
+            return (
+              <article className="oracle-entry" key={entry.id}>
+                <div><span className="oracle-entry-type">{entry.entry_type} · {new Date(entry.created_at).toLocaleDateString()}</span><h4>{entry.title ?? "Preserved Reflection"}</h4></div>
+                <div className="oracle-entry-body">
+                  {reflection ? <p>{reflection}</p> : <p className="oracle-entry-empty">This entry has no reflection text.</p>}
+                  {media.length ? <div className="oracle-entry-media">{media.map((item, index) => {
+                    if (!item || typeof item !== "object") return null;
+                    const record = item as Record<string, unknown>;
+                    const assetId = typeof record.asset_id === "string" ? record.asset_id : "";
+                    const src = archivedUrlById.get(assetId);
+                    if (!src) return null;
+                    return <div className="oracle-entry-media-item" key={assetId || index}>
+                      {record.media_type === "VIDEO" ? <video src={src} controls playsInline preload="metadata" /> : <img src={src} alt={typeof record.title === "string" ? record.title : "Gallery reference"} loading="lazy" />}
+                      <span>{typeof record.title === "string" ? record.title : "Gallery reference"}</span>
+                    </div>;
+                  })}</div> : null}
+                </div>
+              </article>
+            );
+          }) : <div className="oracle-empty-state"><span aria-hidden="true">✧</span><p>No reflections have yet been preserved here.</p></div>}
       </div>
     </section>
   );
