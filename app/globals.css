@@ -1309,3 +1309,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   .gallery-collection-portal-video, .gallery-collection-portal::after { transition: none !important; }
 }
+
+.admin-hover-video-pool-form select[multiple] {
+  min-height: 280px;
+  padding: 10px;
+  border: 1px solid rgba(190,160,120,.32);
+  background: rgba(7,7,8,.88);
+  color: #e8dfd1;
+  line-height: 1.8;
+}
+.admin-hover-video-pool-form select[multiple] option {
+  padding: 5px 8px;
+}
+.admin-hover-video-pool-form select[multiple] option:checked {
+  background: #51352d linear-gradient(0deg,#51352d,#51352d);
+  color: #fff0d9;
+}
