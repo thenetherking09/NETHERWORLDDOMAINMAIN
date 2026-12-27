@@ -95,4 +95,5 @@ jobs:
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227190000_enforce_mfa_for_members.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227200000_device_session_management.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227210000_recovery_mfa_reset.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227220000_contact_message_rpc_controls.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/assertions.sql
