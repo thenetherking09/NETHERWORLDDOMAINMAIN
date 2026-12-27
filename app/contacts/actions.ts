@@ -14,7 +14,7 @@ export async function requestConnectionAction(formData: FormData) {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const requesterId = claimsData?.claims?.sub;
-  if (!requesterId) redirect("/realm");
+  if (!requesterId) redirect("/signet");
 
   const targetMemberId = read(formData, "targetMemberId");
   const relationshipType = read(formData, "relationshipType");
@@ -41,7 +41,7 @@ export async function respondToConnectionAction(formData: FormData) {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const memberId = claimsData?.claims?.sub;
-  if (!memberId) redirect("/realm");
+  if (!memberId) redirect("/signet");
 
   const connectionId = read(formData, "connectionId");
   const decision = read(formData, "decision");
