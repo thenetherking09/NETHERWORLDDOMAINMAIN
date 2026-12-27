@@ -139,7 +139,7 @@ export async function restoreOracleRevisionAction(formData: FormData) {
   const [{ data: revision }, { data: current }] = await Promise.all([
     supabase.from("oracle_entry_revisions").select("id,entry_id,title,content")
       .eq("id", revisionId).eq("entry_id", entryId).eq("owner_id", memberId).maybeSingle(),
-    supabase.from("oracle_entries").select("id,title,content")
+    supabase.from("oracle_entries").select("id,title,content,tags,mood_code,intention,scheduled_for")
       .eq("id", entryId).eq("owner_id", memberId).maybeSingle(),
   ]);
   if (!revision || !current) redirect("/oracle?error=oracle-save-failed");
