@@ -23,7 +23,7 @@ This audit distinguishes code that exists from code that is actually reachable a
 - `/` is a cinematic Dark Castle Gate leading to the Signet Portal.
 - `/workspace` is now a four-level authenticated castle directory (Basement, First, Second, Third), filtered by active registered locations and the member's rank/permissions.
 - `/castle/locations/[locationId]` now verifies active Signet membership and server-side location access before rendering a room.
-- Existing panels are reconnected for the Chamber of Souls, personal archive/collections/chronicle/preferences/security, Grand Hall, announcements, Registry, Community Hall, Imperial rooms and the granular Third Floor offices.
+- Existing panels are reconnected for the owner-checked personal chamber, Chamber of Souls, personal archive/collections/chronicle/preferences/security, Contacts, Oracle and its archive, Grand Hall, announcements, Registry, Community Hall, rank-tier noble chambers, Imperial rooms and the granular Third Floor offices.
 - Resident guides and opt-in ambience are mounted in room visits.
 - The navigation label now identifies the Castle rather than a generic landing page.
 
