@@ -55,7 +55,7 @@ export function AccountSecurityPanel() {
   }
 
   async function verifyEnrollment() {
-    if (!factorId || !challengeId || !/^\\d{6}$/.test(code.trim())) {
+    if (!factorId || !challengeId || !/^\d{6}$/.test(code.trim())) {
       setError("Enter the six-digit code from your authenticator app.");
       return;
     }
@@ -122,7 +122,7 @@ export function AccountSecurityPanel() {
             <img src={qrCode} alt="Authenticator enrollment QR code" />
             <p>Can’t scan? Enter this setup key manually:</p>
             <code>{secret}</code>
-            <label>Six-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} /></label>
+            <label>Six-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
             <button type="button" disabled={busy || code.length !== 6} onClick={() => void verifyEnrollment()}>Verify and enable</button>
           </div> : null}
         </div>
