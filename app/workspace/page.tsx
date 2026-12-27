@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { WorkspaceHomeCustomizer } from "@/components/workspace/WorkspaceHomeCustomizer";
-import { AccountSecurityPanel } from "@/components/security/AccountSecurityPanel";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { requireActiveMember } from "@/lib/workspace/member";
 
@@ -77,7 +76,6 @@ export default async function WorkspacePage() {
           id: entry.id, title: entry.title ?? "", updatedAt: entry.updated_at,
         }))}
       />
-      <AccountSecurityPanel />
     </main>
   );
 }
