@@ -32,7 +32,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(200),
     admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id"]),
   ]);
-  const userById = new Map((usersResult.data?.users ?? []).map((user) => [user.id, user]));
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";

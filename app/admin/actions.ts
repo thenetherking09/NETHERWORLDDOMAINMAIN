@@ -17,8 +17,16 @@ export async function saveFeaturedHallOfFameAction(formData: FormData) {
       .select("id, media_asset_id")
       .eq("id", itemId)
       .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+      .eq("visibility_state", "PUBLIC")
       .maybeSingle();
     if (error || !data) redirect("/admin?error=invalid-featured-image");
+    const { data: image, error: imageError } = await admin.from("media_assets")
+      .select("id")
+      .eq("id", data.media_asset_id)
+      .eq("media_type", "IMAGE")
+      .eq("processing_state", "READY")
+      .maybeSingle();
+    if (imageError || !image) redirect("/admin?error=invalid-featured-image");
   }
   const { error } = await admin.from("site_content_settings").upsert({
     setting_key: "hall_of_fame_featured_item_id",
