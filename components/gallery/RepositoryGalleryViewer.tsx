@@ -1,0 +1,116 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+export type GalleryMediaItem = {
+  id: string;
+  src: string;
+  title: string;
+  type: "IMAGE" | "VIDEO";
+};
+
+const PAGE_SIZE = 48;
+
+export function RepositoryGalleryViewer({
+  items,
+  page,
+}: {
+  items: GalleryMediaItem[];
+  page: number;
+}) {
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, page), pageCount);
+  const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const activeItem = activeIndex === null ? null : items[activeIndex];
+
+  const closeViewer = useCallback(() => setActiveIndex(null), []);
+  const showPrevious = useCallback(() => {
+    setActiveIndex((index) => index === null ? null : (index - 1 + items.length) % items.length);
+  }, [items.length]);
+  const showNext = useCallback(() => {
+    setActiveIndex((index) => index === null ? null : (index + 1) % items.length);
+  }, [items.length]);
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeViewer();
+      if (event.key === "ArrowLeft") showPrevious();
+      if (event.key === "ArrowRight") showNext();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [activeIndex, closeViewer, showNext, showPrevious]);
+
+  return (
+    <>
+      <div className="gallery-unified-grid" aria-label="All OTM gallery media">
+        {pageItems.map((item) => {
+          const index = items.findIndex((candidate) => candidate.id === item.id);
+          return (
+            <button
+              className="gallery-unified-card"
+              type="button"
+              key={item.id}
+              onClick={() => setActiveIndex(index)}
+              aria-label={`Open ${item.type.toLowerCase()}: ${item.title}`}
+            >
+              <span className="gallery-unified-thumb">
+                {item.type === "VIDEO" ? (
+                  <>
+                    <video src={item.src} muted playsInline preload="metadata" aria-hidden="true" />
+                    <span className="gallery-video-mark" aria-hidden="true">▶</span>
+                  </>
+                ) : (
+                  <Image src={item.src} alt="" fill sizes="(max-width: 620px) 50vw, (max-width: 1000px) 33vw, 25vw" unoptimized />
+                )}
+              </span>
+              <span className="gallery-unified-caption">
+                <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
+                <strong>{item.title}</strong>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="gallery-repository-pagination">
+        <span>{items.length.toLocaleString("en-IN")} ITEMS · PAGE {currentPage} OF {pageCount}</span>
+        <div>
+          {currentPage > 1 ? <Link href={`/gallery/otm?page=${currentPage - 1}`}>← Previous</Link> : <span />}
+          {currentPage < pageCount ? <Link href={`/gallery/otm?page=${currentPage + 1}`}>Next →</Link> : <span />}
+        </div>
+      </div>
+
+      {activeItem ? (
+        <div className="gallery-fullscreen-viewer" role="dialog" aria-modal="true" aria-label="Gallery media viewer" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeViewer();
+        }}>
+          <div className="gallery-viewer-topbar">
+            <div><span>{activeItem.type === "VIDEO" ? "FILM" : "IMAGE"}</span><strong>{activeItem.title}</strong></div>
+            <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
+            <button type="button" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
+          </div>
+          <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={showPrevious} aria-label="Previous item">‹</button>
+          <div className="gallery-viewer-stage" key={activeItem.id}>
+            {activeItem.type === "VIDEO" ? (
+              <video src={activeItem.src} controls autoPlay playsInline preload="auto" />
+            ) : (
+              <Image src={activeItem.src} alt={activeItem.title} fill priority unoptimized sizes="100vw" />
+            )}
+          </div>
+          <button className="gallery-viewer-arrow gallery-viewer-next" type="button" onClick={showNext} aria-label="Next item">›</button>
+          <div className="gallery-viewer-bottom"><span>← → TO NAVIGATE</span><span>ESC TO CLOSE</span></div>
+        </div>
+      ) : null}
+    </>
+  );
+}
