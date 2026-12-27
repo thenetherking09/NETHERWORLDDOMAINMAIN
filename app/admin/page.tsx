@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction } from "./actions";
+import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
+import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction } from "./actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -16,6 +16,7 @@ const notices: Record<string, string> = {
   "gallery-video": "Gallery hover video pool updated.",
   "gallery-portal": "Collection portal hover video updated.",
   member: "Member record updated.",
+  permission: "Administrative permission updated and audited.",
 };
 const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
@@ -28,6 +29,8 @@ const errors: Record<string, string> = {
   "invalid-name": "Display names must be 1–60 characters.",
   "member-update-failed": "The member change could not be saved.",
   "invalid-action": "Unknown member action.",
+  "invalid-permission": "Choose a valid administrative permission and a future UTC expiry.",
+  "permission-update-failed": "Permission delegation was rejected. Only the sovereign founder can grant or revoke administrative roles.",
 };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -38,6 +41,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(500),
     admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
   ]);
+  const memberIds = (profiles ?? []).map((profile) => profile.id);
+  const [{ data: permissionRows }, { data: permissionCatalog }] = await Promise.all([
+    memberIds.length ? admin.from("member_permissions").select("member_id,permission_code,granted,expires_at,revoked_at")
+      .in("member_id", memberIds).eq("granted", true).is("revoked_at", null)
+      .or("expires_at.is.null,expires_at.gt." + new Date().toISOString()) : Promise.resolve({ data: [] }),
+    admin.from("permission_catalog").select("permission_code,description").eq("is_admin_permission", true).order("permission_code"),
+  ]);
+  const activePermissions = new Map<string, string[]>();
+  for (const row of permissionRows ?? []) activePermissions.set(row.member_id, [...(activePermissions.get(row.member_id) ?? []), row.permission_code]);
+  const permissionOptions = (permissionCatalog ?? []).length ? permissionCatalog ?? [] : ADMIN_PERMISSION_CODES.map((permission_code) => ({ permission_code, description: "" }));
+  const isSovereignFounder = (profiles ?? []).some((profile) => profile.id === memberId && profile.signet?.toLocaleLowerCase("en-US") === "netherworld domain");
+
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
@@ -204,6 +219,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <strong>{profile.display_name || profile.signet || "Unnamed member"}</strong>
                   <span>{profile.signet || "No Signet"} · {profile.account_status}</span>
                   <small>Joined {new Date(profile.joined_at).toLocaleDateString("en-IN")} · {profile.id === memberId ? "You" : "Member"}</small>
+                </div>
+                <div className="admin-member-permissions">
+                  <span>Active admin roles: {(activePermissions.get(profile.id) ?? []).join(", ") || "None"}</span>
+                  {isSovereignFounder && profile.id !== memberId ? <form action={setMemberPermissionAction} className="admin-member-permission-form">
+                    <input type="hidden" name="memberId" value={profile.id} />
+                    <label>Permission<select name="permissionCode" required>{permissionOptions.map((permission) => <option key={permission.permission_code} value={permission.permission_code}>{permission.permission_code}</option>)}</select></label>
+                    <label>Action<select name="granted" defaultValue="true"><option value="true">Grant</option><option value="false">Revoke</option></select></label>
+                    <label>Expiry (UTC; optional)<input type="datetime-local" name="expiresAt" /></label>
+                    <label>Reason<input name="reason" maxLength={500} placeholder="Why this role is needed" /></label>
+                    <button type="submit">Apply role change</button>
+                  </form> : null}
                 </div>
                 {profile.id !== memberId ? <div className="admin-member-actions">
                   <form action={updateMemberAction}>
