@@ -14,7 +14,7 @@ export async function requireActiveMember() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("display_name, signet, account_status")
+    .select("id, display_name, signet, account_status")
     .eq("id", memberId)
     .maybeSingle();
 
