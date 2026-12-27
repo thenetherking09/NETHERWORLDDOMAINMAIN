@@ -10,30 +10,31 @@ export const metadata: Metadata = { title: "Landing | Netherworld Domain" };
 export default async function WorkspacePage() {
   const { supabase, profile } = await requireActiveMember();
   const displayName = profile.display_name ?? profile.signet ?? "Member";
-  const [{ data: featuredVideos }, { data: contentSetting }] = await Promise.all([
-    supabase.from("media_assets").select("id, storage_bucket, storage_path")
-      .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
-      .eq("processing_state", "READY").order("created_at", { ascending: false }).limit(1),
-    supabase.from("site_content_settings").select("setting_value")
-      .eq("setting_key", "gallery_hover_video_asset_id").maybeSingle(),
-  ]);
+  const { data: contentSettings } = await supabase.from("site_content_settings")
+    .select("setting_key, setting_value")
+    .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id"]);
 
-  let galleryPreviewUrl: string | null = null;
-  const selectedVideoId = typeof contentSetting?.setting_value === "string" ? contentSetting.setting_value : null;
-  let featuredVideo = featuredVideos?.[0];
-  if (selectedVideoId) {
-    const { data: selectedVideo } = await supabase.from("media_assets")
-      .select("id, storage_bucket, storage_path").eq("id", selectedVideoId)
-      .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
-      .eq("processing_state", "READY").maybeSingle();
-    if (selectedVideo) featuredVideo = selectedVideo;
-  }
-  if (featuredVideo) {
-    const { data: signedVideo } = await supabase.storage
-      .from(featuredVideo.storage_bucket)
-      .createSignedUrl(featuredVideo.storage_path, 3600);
-    galleryPreviewUrl = signedVideo?.signedUrl ?? null;
-  }
+  const settings = new Map((contentSettings ?? []).map((entry) => [entry.setting_key, entry.setting_value]));
+  const poolSetting = settings.get("gallery_hover_video_asset_ids");
+  const selectedIds = Array.isArray(poolSetting)
+    ? poolSetting.filter((id): id is string => typeof id === "string")
+    : typeof settings.get("gallery_hover_video_asset_id") === "string"
+      ? [settings.get("gallery_hover_video_asset_id") as string]
+      : [];
+
+  const { data: selectedVideos } = selectedIds.length
+    ? await supabase.from("media_assets").select("id, storage_bucket, storage_path")
+      .in("id", selectedIds).eq("media_type", "VIDEO")
+      .eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
+    : { data: [] };
+
+  const previewUrls = await Promise.all((selectedVideos ?? []).map(async (video) => {
+    const { data } = await supabase.storage.from(video.storage_bucket)
+      .createSignedUrl(video.storage_path, 3600);
+    return data?.signedUrl ?? null;
+  }));
+
+  const galleryPreviewUrls = previewUrls.filter((url): url is string => Boolean(url));
 
   return (
     <main className="workspace-page member-area-page">
@@ -51,7 +52,7 @@ export default async function WorkspacePage() {
           <p>Find members, manage requests and maintain your connections.</p>
           <span className="workspace-card-link">Open Contacts ↗</span>
         </Link>
-        <GalleryPortalCard previewSrc={galleryPreviewUrl} />
+        <GalleryPortalCard previewSources={galleryPreviewUrls} />
         <Link className="workspace-feature-card" href="/oracle">
           <span className="eyebrow">REFLECTIONS</span>
           <h2>Oracle</h2>
