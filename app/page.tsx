@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
+import { HoverVideoPortal } from "@/components/portal/HoverVideoPortal";
 
 const portals = [
   { href: "/gallery", title: "GALLERY", subtitle: "Images and video collections", mark: "✧" },
@@ -22,6 +23,15 @@ export default async function HomePage() {
     .select("account_status").eq("id", memberId).maybeSingle();
   if (profile?.account_status !== "ACTIVE") redirect("/signet");
 
+  const { data: hoverSetting } = await supabase.from("site_content_settings")
+    .select("setting_value").eq("setting_key", "gallery_hover_video_asset_ids").maybeSingle();
+  const hoverPaths = Array.isArray(hoverSetting?.setting_value)
+    ? hoverSetting.setting_value.filter((path): path is string => typeof path === "string").slice(0, 100)
+    : [];
+  const galleryPreviewSources = hoverPaths.map((path) =>
+    "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/"),
+  );
+
   return (
     <main className="og-home">
       <div className="og-home-glow" aria-hidden="true" />
@@ -34,7 +44,9 @@ export default async function HomePage() {
         <h1>THE NETHERWORLD<br /><span>DOMAIN</span></h1>
         <p className="og-intro">Choose where you want to go.</p>
         <nav className="og-portals" aria-label="Main sections">
-          {portals.map((portal) => (
+          {portals.map((portal) => portal.title === "GALLERY" ? (
+            <HoverVideoPortal key={portal.title} href={portal.href} title={portal.title} subtitle={portal.subtitle} mark={portal.mark} previewSources={galleryPreviewSources} />
+          ) : (
             <Link className="og-portal" href={portal.href} key={portal.title}>
               <span className="og-portal-mark" aria-hidden="true">{portal.mark}</span>
               <span className="og-portal-title">{portal.title}</span>
