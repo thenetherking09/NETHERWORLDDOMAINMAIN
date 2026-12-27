@@ -4726,3 +4726,8 @@ a.doorway-link:hover {
 .castle-personal-chamber-entry span,.castle-personal-chamber-entry small { color:#b19b78; font:.62rem Arial,Helvetica,sans-serif; letter-spacing:.12em; }
 .castle-personal-chamber-entry strong { font:400 1.25rem Georgia,serif; }
 .castle-personal-chamber-entry small { letter-spacing:normal; line-height:1.6; }
+
+.gallery-curated-section { margin-top:42px; padding-top:28px; border-top:1px solid rgba(205,177,137,.2); }
+.gallery-curated-heading { margin-bottom:18px; }
+.gallery-curated-heading h3 { margin:5px 0; color:#e5d9c5; font:400 clamp(1.5rem,3vw,2rem) Georgia,serif; }
+.gallery-curated-heading p:last-child { max-width:700px; color:#a99f91; font-size:.84rem; line-height:1.7; }
