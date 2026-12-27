@@ -5,12 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 
 export async function requireActiveMember() {
-  if (!hasSupabasePublicConfig()) redirect("/realm");
+  if (!hasSupabasePublicConfig()) redirect("/signet");
 
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const memberId = claimsData?.claims?.sub;
-  if (!memberId) redirect("/realm");
+  if (!memberId) redirect("/signet");
 
   const { data: profile, error } = await supabase
     .from("profiles")
@@ -19,7 +19,7 @@ export async function requireActiveMember() {
     .maybeSingle();
 
   if (error || !profile || profile.account_status !== "ACTIVE") {
-    redirect("/realm?error=account-restricted");
+    redirect("/signet?error=account-restricted");
   }
 
   return { supabase, memberId, profile };
