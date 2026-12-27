@@ -50,6 +50,11 @@ begin
     raise exception using errcode = 'P0001', message = 'The Emperor title seed is missing.';
   end if;
 
+  -- Retire the default Commoner title created by the auth.users trigger.
+  update public.member_titles
+  set is_current = false
+  where member_id = p_member_id and is_current = true;
+
   insert into public.member_titles
     (member_id, rank_code, title_code, title_gender, is_current, granted_by, reason)
   values
