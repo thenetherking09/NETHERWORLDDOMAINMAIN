@@ -8,19 +8,19 @@ import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: Promise<{ category: string }> };
+type PageProps = { params: Promise<{ category: string }>; searchParams: Promise<{ page?: string }> };
 
 function slugify(value: string) {
   return value.toLowerCase().replace(/\s+/g, "-");
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { category } = await params;
+  const [{ category }, query] = await Promise.all([params, searchParams]);
   const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
   return { title: gallery ? `${gallery.name} | Gallery | Netherworld Domain` : "Gallery | Netherworld Domain" };
 }
 
-export default async function GalleryCollectionPage({ params }: PageProps) {
+export default async function GalleryCollectionPage({ params, searchParams }: PageProps) {
   const { category } = await params;
   const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
@@ -34,7 +34,7 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
         <Link className="text-link" href="/gallery">← All collections</Link>
       </div>
       <div className="member-page-content">
-        <GalleryCorridorPanel locationId={gallery.id} />
+        <GalleryCorridorPanel locationId={gallery.id} page={Number(query.page ?? "1")} />
       </div>
     </main>
   );
