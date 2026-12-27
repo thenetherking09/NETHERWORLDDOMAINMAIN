@@ -39,6 +39,8 @@ export default async function WorkspacePage() {
   const { supabase, memberId, profile } = await requireActiveMember();
   const member = await loadMemberContext(supabase, memberId);
   if (!member || !member.accountActive) return null;
+  const { data: activeLocations } = await supabase.from("world_locations").select("location_id").eq("is_active", true);
+  const activeLocationIds = new Set((activeLocations ?? []).map((item) => item.location_id));
 
   const doorsByFloor = FLOORS.map((floor) => ({
     ...floor,
@@ -46,7 +48,7 @@ export default async function WorkspacePage() {
       location.floor === floor.code &&
       canEnterStaticLocation(member, location.id) &&
       !["ENTRANCE", "BASEMENT"].includes(location.floor) ? true :
-      location.floor === floor.code && canEnterStaticLocation(member, location.id)
+      location.floor === floor.code && activeLocationIds.has(location.id) && canEnterStaticLocation(member, location.id)
     ),
   }));
 
