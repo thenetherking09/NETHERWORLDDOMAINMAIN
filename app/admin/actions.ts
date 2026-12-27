@@ -50,10 +50,8 @@ export async function saveGalleryHoverVideoAction(formData: FormData) {
     .filter(Boolean))];
   const allowedPaths = new Set<string>(OTM_VIDEO_PATHS);
 
-  if (selectedPaths.length < 20) redirect("/admin?error=need-20-hover-videos");
-  if (selectedPaths.some((path) => !allowedPaths.has(path))) {
-    redirect("/admin?error=invalid-hover-video");
-  }
+  if (selectedPaths.length < 1 || selectedPaths.length > 100) redirect("/admin?error=invalid-hover-pool");
+  if (selectedPaths.some((path) => !allowedPaths.has(path))) redirect("/admin?error=invalid-hover-video");
 
   const { error } = await admin.from("site_content_settings").upsert({
     setting_key: "gallery_hover_video_asset_ids",
@@ -123,19 +121,28 @@ export async function saveHallOfFameRelatedVideoAction(formData: FormData) {
 export async function saveGalleryCollectionHoverVideoAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
   const locationId = value(formData, "locationId");
-  const assetId = value(formData, "assetId");
+  const selected = [...new Set(formData.getAll("assetIds")
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .filter(Boolean))];
   const allowed = ["SECOND_GALLERY_OTM", "SECOND_GALLERY_OTN", "SECOND_GALLERY_CLEAVE", "SECOND_GALLERY_TAPE", "SECOND_GALLERY_STUFF", "SECOND_GALLERY_MIX", "SECOND_GALLERY_HANDGAG", "SECOND_GALLERY_BLINDFOLD", "SECOND_GALLERY_OTHER", "SECOND_GALLERY_HALL_OF_FAME"];
   if (!allowed.includes(locationId)) redirect("/admin?error=invalid-gallery-portal");
-  if (assetId) {
+  if (selected.length < 1 || selected.length > 100) redirect("/admin?error=invalid-hover-pool");
+
+  if (locationId === "SECOND_GALLERY_OTM") {
+    const allowedPaths = new Set<string>(OTM_VIDEO_PATHS);
+    if (selected.some((path) => !allowedPaths.has(path))) redirect("/admin?error=invalid-hover-video");
+  } else {
     const { data, error } = await admin.from("media_assets").select("id")
-      .eq("id", assetId).eq("media_type", "VIDEO")
-      .eq("visibility_state", "PUBLIC").eq("processing_state", "READY").maybeSingle();
-    if (error || !data) redirect("/admin?error=invalid-hover-video");
+      .in("id", selected).eq("media_type", "VIDEO")
+      .eq("visibility_state", "PUBLIC").eq("processing_state", "READY");
+    if (error || (data ?? []).length !== selected.length) redirect("/admin?error=invalid-hover-video");
   }
+
   const slug = locationId.replace("SECOND_GALLERY_", "").toLowerCase();
   const { error } = await admin.from("site_content_settings").upsert({
-    setting_key: `gallery_hover_video_${slug}_asset_id`,
-    setting_value: assetId || null,
+    setting_key: `gallery_hover_video_${slug}_asset_ids`,
+    setting_value: selected,
     updated_by: memberId,
     updated_at: new Date().toISOString(),
   });
