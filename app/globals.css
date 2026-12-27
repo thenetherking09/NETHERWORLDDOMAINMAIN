@@ -4620,3 +4620,37 @@ a.doorway-link:hover {
   font-weight:400;
   letter-spacing:-.025em;
 }
+
+
+/* Repository-backed Gallery archive */
+.gallery-archive-count {
+  margin: 0 0 18px;
+  color: #b8a17b;
+  font: .68rem Arial,Helvetica,sans-serif;
+  letter-spacing: .14em;
+}
+.gallery-pagination {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin:24px 0 12px;
+  padding:16px 0;
+  border-top:1px solid rgba(205,177,137,.2);
+  color:#b9a98f;
+  font:.68rem Arial,Helvetica,sans-serif;
+  letter-spacing:.12em;
+}
+.gallery-pagination>div { display:flex; gap:10px; }
+.gallery-pagination a,.gallery-pagination span[aria-disabled="true"] {
+  padding:10px 13px;
+  border:1px solid rgba(205,177,137,.3);
+  color:#e2d0ae;
+  text-decoration:none;
+  letter-spacing:.06em;
+}
+.gallery-pagination span[aria-disabled="true"] { opacity:.35; }
+.gallery-pagination a:hover { border-color:#d0b17c; background:rgba(125,91,48,.14); }
+@media(max-width:520px) {
+  .gallery-pagination { align-items:flex-start; flex-direction:column; }
+}
