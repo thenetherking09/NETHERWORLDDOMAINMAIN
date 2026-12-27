@@ -1,14 +1,21 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function GalleryCollection({
   supabase,
   locationId,
+  page,
 }: {
   supabase: SupabaseClient;
   locationId: string;
+  page: number;
 }) {
+  const PAGE_SIZE = 36;
+  const currentPage = Math.max(1, page);
+  const from = (currentPage - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
   const { data: corridor, error: corridorError } = await supabase
     .from("gallery_corridors")
     .select("display_name, primary_accent, secondary_accent, prestige, display_order")
@@ -25,11 +32,11 @@ export async function GalleryCollection({
     );
   }
 
-  const [{ data: items, error: itemsError }, { data: featureSetting }] = await Promise.all([
+  const [{ data: items, error: itemsError, count: itemCount }, { data: featureSetting }] = await Promise.all([
     supabase.from("gallery_items")
-      .select("id, media_asset_id, title, description, visibility_state, display_order, created_at")
+      .select("id, media_asset_id, title, description, visibility_state, display_order, created_at", { count: "exact" })
       .eq("corridor_id", locationId).order("display_order", { ascending: true })
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false }).range(from, to),
     supabase.from("site_content_settings").select("setting_value")
       .eq("setting_key", "hall_of_fame_featured_item_id").maybeSingle(),
   ]);
@@ -49,7 +56,9 @@ export async function GalleryCollection({
         .in("id", assetIds)
     : { data: [], error: null };
   const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
-  const relatedVideoIds = [...new Set(Object.values(relatedVideoMap))];
+  const visibleItemIds = new Set((items ?? []).map((item) => item.id));
+  const visibleRelatedVideoMap = Object.fromEntries(Object.entries(visibleRelatedVideoMap).filter(([itemId]) => visibleItemIds.has(itemId)));
+  const relatedVideoIds = [...new Set(Object.values(visibleRelatedVideoMap))];
   const { data: relatedVideoAssets } = relatedVideoIds.length
     ? await supabase.from("media_assets").select("id, storage_bucket, storage_path")
         .in("id", relatedVideoIds).eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
@@ -77,6 +86,7 @@ export async function GalleryCollection({
       }),
   );
 
+  const totalPages = Math.max(1, Math.ceil((itemCount ?? 0) / PAGE_SIZE));
   const style = {
     "--gallery-primary": corridor.primary_accent,
     "--gallery-secondary": corridor.secondary_accent,
@@ -161,7 +171,7 @@ export async function GalleryCollection({
                 </div>
               ) : null}
               <div className="gallery-item-copy">
-                <span className="gallery-item-number">{item.id === featuredItemId ? "HALL OF FAME FEATURE" : `EXHIBIT ${String(index + 1).padStart(2, "0")}`}</span>
+                <span className="gallery-item-number">{item.id === featuredItemId ? "HALL OF FAME FEATURE" : `EXHIBIT ${String(from + index + 1).padStart(2, "0")}`}</span>
                 <h3>{item.title}</h3>
                 {item.description ? <p>{item.description}</p> : null}
                 {item.visibility_state !== "PUBLIC" ? (
@@ -178,6 +188,15 @@ export async function GalleryCollection({
           <p>No works are currently displayed here. This collection is ready for its first works.</p>
         </div>
       )}
+      {(itemCount ?? 0) > PAGE_SIZE ? (
+        <nav className="gallery-repository-pagination" aria-label="Collection pages">
+          <span>{(itemCount ?? 0).toLocaleString("en-IN")} EXHIBITS · PAGE {currentPage} OF {totalPages}</span>
+          <div>
+            {currentPage > 1 ? <Link href={`?page=${currentPage - 1}`}>← Previous</Link> : <span />}
+            {currentPage < totalPages ? <Link href={`?page=${currentPage + 1}`}>Next →</Link> : <span />}
+          </div>
+        </nav>
+      ) : null}
     </section>
   );
 }
