@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GalleryCollection } from "@/components/gallery/GalleryCollection";
+import { RepositoryGalleryCollection } from "@/components/gallery/RepositoryGalleryCollection";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: Promise<{ category: string }> };
+type PageProps = { params: Promise<{ category: string }>; searchParams: Promise<{ view?: string; page?: string }> };
 
 function slugify(value: string) {
   return value.toLowerCase().replace(/\s+/g, "-");
@@ -34,7 +35,7 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
         <Link className="text-link" href="/gallery">← All collections</Link>
       </div>
       <div className="member-page-content">
-        <GalleryCollection supabase={supabase} locationId={gallery.id} />
+        {gallery.id === "SECOND_GALLERY_OTM" ? (\n          <RepositoryGalleryCollection\n            view={query.view === "videos" ? "videos" : "images"}\n            page={Number.isFinite(Number(query.page)) ? Math.max(1, Math.floor(Number(query.page))) : 1}\n          />\n        ) : (\n          <GalleryCollection supabase={supabase} locationId={gallery.id} />\n        )}
       </div>
     </main>
   );
