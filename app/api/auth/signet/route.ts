@@ -324,15 +324,14 @@ export async function POST(request: NextRequest) {
         return jsonError("Your password reset is being finalized. Wait five minutes, then use your previous recovery key if no new key was shown.", 503);
       }
 
-      const sessionOpened = await openMemberSession(email, password);
+      // Do not open a password-only session after recovery: an existing TOTP
+      // factor must still be completed through the normal Signet MFA challenge.
       await notifyAccountOwner(signet, "PASSWORD RECOVERED");
 
       return jsonResponse({
         ok: true,
         recoveryKey: nextRecoveryKey,
-        recoveryKeyNotice: sessionOpened
-          ? "Your password was reset. Save your newly rotated recovery key; the previous key is no longer valid."
-          : "Your password was reset. Save your newly rotated recovery key, then sign in with your new password.",
+        recoveryKeyNotice: "Your password was reset. Save your newly rotated recovery key, then sign in with your new password and complete any enabled authenticator challenge.",
       });
     }
 
