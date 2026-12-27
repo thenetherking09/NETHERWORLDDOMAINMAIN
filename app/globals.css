@@ -4654,3 +4654,49 @@ a.doorway-link:hover {
 @media(max-width:520px) {
   .gallery-pagination { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Restored castle floor directory and room route */
+.castle-directory-page { padding-bottom:70px; }
+.castle-directory-hero { max-width:1280px; margin:0 auto; padding:clamp(54px,8vw,100px) 0 42px; }
+.castle-directory-hero h1 { margin:12px 0; color:#eee5d5; font:400 clamp(3.5rem,9vw,7.5rem)/.92 Georgia,serif; letter-spacing:-.055em; }
+.castle-directory-hero>p:not(.eyebrow) { max-width:720px; color:#b8ada0; font-size:1.04rem; line-height:1.85; }
+.castle-resident-insignia { display:inline-grid; gap:5px; margin-top:22px; padding:14px 20px; border:1px solid rgba(205,177,137,.35); background:rgba(8,8,9,.72); }
+.castle-resident-insignia span,.castle-resident-insignia small { color:#a9987d; font:.62rem Arial,Helvetica,sans-serif; letter-spacing:.15em; }
+.castle-resident-insignia strong { color:#e3d1b1; font:400 1.25rem Georgia,serif; }
+.castle-floor-navigation { max-width:1280px; margin:0 auto 26px; display:flex; flex-wrap:wrap; gap:8px; }
+.castle-floor-navigation a { padding:10px 14px; border:1px solid rgba(205,177,137,.26); color:#cdb995; text-decoration:none; font:.7rem Arial,Helvetica,sans-serif; letter-spacing:.1em; }
+.castle-floor-navigation a:hover { border-color:#c7a875; background:rgba(125,91,48,.15); }
+.castle-floor-stack { max-width:1280px; margin:0 auto; display:grid; gap:34px; }
+.castle-floor { padding:25px 0 5px; border-top:1px solid rgba(205,177,137,.2); scroll-margin-top:24px; }
+.castle-floor-heading { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:18px; }
+.castle-floor-heading h2 { margin:5px 0; color:#e6d8c1; font:400 clamp(1.8rem,4vw,2.6rem) Georgia,serif; }
+.castle-floor-heading p:not(.eyebrow) { margin:0; color:#a99f91; font-size:.86rem; line-height:1.6; }
+.castle-floor-heading>span { color:#a88a58; font:.62rem Arial,Helvetica,sans-serif; letter-spacing:.13em; white-space:nowrap; }
+.castle-door-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; }
+.castle-door-card { min-height:112px; display:flex; flex-direction:column; justify-content:center; gap:9px; padding:17px; border:1px solid rgba(205,177,137,.2); background:linear-gradient(145deg,rgba(34,29,27,.9),rgba(8,8,10,.96)); color:#e7ddce; text-decoration:none; transition:border-color .2s ease,transform .2s ease; }
+.castle-door-card:hover { border-color:rgba(209,183,126,.7); transform:translateY(-2px); }
+.castle-door-card>span { color:#a88a58; font:.58rem Arial,Helvetica,sans-serif; letter-spacing:.14em; }
+.castle-door-card strong { font:400 1.1rem Georgia,serif; }
+.castle-door-card small { color:#bba27b; font:.68rem Arial,Helvetica,sans-serif; }
+.castle-door-gallery { border-color:rgba(175,145,98,.32); }
+.castle-door-office { background:linear-gradient(145deg,rgba(47,35,31,.85),rgba(8,8,10,.96)); }
+.castle-room-breadcrumb { max-width:1280px; margin:22px auto; display:flex; justify-content:space-between; color:#a99573; font:.65rem Arial,Helvetica,sans-serif; letter-spacing:.13em; }
+.castle-room-breadcrumb a { color:#d1b88f; text-decoration:none; }
+.castle-room-content { max-width:1280px; margin:0 auto; padding:32px clamp(18px,4vw,52px) 58px; }
+.castle-room-nearby { max-width:1280px; margin:0 auto; padding:18px clamp(18px,4vw,52px); display:flex; flex-wrap:wrap; gap:10px; border-top:1px solid rgba(205,177,137,.16); }
+.castle-room-nearby a { color:#c9b18b; text-decoration:none; font:.68rem Arial,Helvetica,sans-serif; }
+.castle-room-description { padding:24px; border:1px solid rgba(205,177,137,.22); background:rgba(8,8,10,.7); }
+.castle-room-description h2 { color:#e6d8c1; font:400 2rem Georgia,serif; }
+.castle-room-description p:last-child { color:#a99f91; line-height:1.7; }
+@media(max-width:900px) { .castle-door-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+ .castle-directory-page { padding:18px; }
+ .castle-directory-hero { padding:42px 0 28px; }
+ .castle-floor-heading { align-items:flex-start; flex-direction:column; }
+ .castle-door-grid { grid-template-columns:1fr 1fr; }
+ .castle-door-card { min-height:100px; padding:13px; }
+ .castle-room-breadcrumb { margin:18px; }
+ .castle-room-content { padding:18px; }
+}
+@media(prefers-reduced-motion:reduce) { .castle-door-card { transition:none; } .castle-door-card:hover { transform:none; } }
