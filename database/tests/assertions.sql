@@ -111,6 +111,13 @@ begin
     or has_function_privilege('anon', 'public.revoke_my_session(uuid)', 'EXECUTE') then
     raise exception 'Session inventory and revocation functions must not be callable anonymously.';
   end if;
+  if not has_table_privilege('authenticated', 'public.contact_message_pins', 'SELECT')
+    or not has_table_privilege('authenticated', 'public.contact_message_pins', 'INSERT')
+    or not has_table_privilege('authenticated', 'public.contact_message_pins', 'DELETE')
+    or has_table_privilege('authenticated', 'public.contact_message_pins', 'UPDATE')
+    or has_table_privilege('anon', 'public.contact_message_pins', 'SELECT') then
+    raise exception 'Per-member Contact pins must be accessible only through participant-scoped permissions.';
+  end if;
   if has_column_privilege('authenticated', 'public.contact_messages', 'body', 'UPDATE')
     or has_column_privilege('authenticated', 'public.contact_messages', 'edited_at', 'UPDATE')
     or has_column_privilege('authenticated', 'public.contact_messages', 'pinned_at', 'UPDATE')
