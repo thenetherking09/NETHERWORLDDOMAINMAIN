@@ -2,8 +2,6 @@ import Link from "next/link";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
-const REPOSITORY = "thenetherking09/NETHERWORLDDOMAINMAIN";
-const BRANCH = "main";
 const IMAGE_COUNT = 1400;
 const IMAGE_PAGE_SIZE = 48;
 const VIDEO_PAGE_SIZE = 12;
@@ -19,11 +17,8 @@ function imagePath(number: number) {
   return `gallery/Images/${folder}/${number}.jpg`;
 }
 
-function repositoryMediaUrl(path: string, lfs = false) {
-  const encoded = encodePath(path);
-  return lfs
-    ? `https://media.githubusercontent.com/media/${REPOSITORY}/${BRANCH}/${encoded}`
-    : `https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}/${encoded}`;
+function repositoryMediaUrl(path: string) {
+  return `/api/gallery/repository-media/${encodePath(path)}`;
 }
 
 function displayName(path: string) {
@@ -78,7 +73,7 @@ export function RepositoryGalleryCollection({ view, page }: { view: View; page: 
             return (
               <article className="gallery-repository-card" key={path}>
                 <div className="gallery-repository-media gallery-repository-video">
-                  <GalleryAssetPreview src={repositoryMediaUrl(path, true)} alt={displayName(path)} mediaType="VIDEO" />
+                  <GalleryAssetPreview src={repositoryMediaUrl(path)} alt={displayName(path)} mediaType="VIDEO" />
                 </div>
                 <div className="gallery-repository-caption"><span>{displayName(path)}</span></div>
               </article>
