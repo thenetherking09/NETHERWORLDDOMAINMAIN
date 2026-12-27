@@ -76,10 +76,7 @@ async function run() {
     { redirect: "manual" },
   );
   assert.equal(restrictedRoute.status, 307, "A protected legacy URL must not bypass the Signet Portal.");
-  assert.equal(redirectPath(restrictedRoute), "/workspace", "Retired castle locations must route through the new member Landing page.");
-  const protectedLegacyDestination = await fetch(`${baseUrl}${redirectPath(restrictedRoute)}`, { redirect: "manual" });
-  assert.equal(protectedLegacyDestination.status, 307, "A legacy destination must not bypass member authentication.");
-  assert.equal(redirectPath(protectedLegacyDestination), "/realm");
+  assert.equal(redirectPath(restrictedRoute), "/realm", "A direct castle room URL must fail closed at the Signet Portal.");
 
   const invalidConfirmation = await fetch(
     `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
