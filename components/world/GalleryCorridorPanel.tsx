@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
 import { listRepositoryGalleryAssets } from "@/lib/gallery/repository-archive";
 
-export async function GalleryCorridorPanel({ locationId }: { locationId: string }) {
+export async function GalleryCorridorPanel({ locationId, page = 1 }: { locationId: string; page?: number }) {
   const corridor = GALLERY_CORRIDORS.find((item) => item.id === locationId);
   if (!corridor) {
     return (
@@ -16,6 +17,10 @@ export async function GalleryCorridorPanel({ locationId }: { locationId: string 
   }
 
   const assets = await listRepositoryGalleryAssets(locationId);
+  const pageSize = 48;
+  const pageCount = Math.max(1, Math.ceil(assets.length / pageSize));
+  const currentPage = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
+  const visibleAssets = assets.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const style = {
     "--gallery-primary": corridor.primaryAccent,
     "--gallery-secondary": corridor.secondaryAccent,
@@ -46,7 +51,7 @@ export async function GalleryCorridorPanel({ locationId }: { locationId: string 
         <>
           <p className="gallery-archive-count">{assets.length.toLocaleString("en-US")} ARCHIVED WORKS · REPOSITORY COLLECTION</p>
           <div className="gallery-item-grid">
-            {assets.map((asset, index) => (
+            {visibleAssets.map((asset, index) => (
               <article className="gallery-item-card" key={asset.id}>
                 <div className="gallery-item-art">
                   <GalleryAssetPreview
@@ -56,12 +61,21 @@ export async function GalleryCorridorPanel({ locationId }: { locationId: string 
                   />
                 </div>
                 <div className="gallery-item-copy">
-                  <span className="gallery-item-number">EXHIBIT {String(index + 1).padStart(4, "0")}</span>
+                  <span className="gallery-item-number">EXHIBIT {String((currentPage - 1) * pageSize + index + 1).padStart(4, "0")}</span>
                   <h3>{asset.title}</h3>
                 </div>
               </article>
             ))}
           </div>
+          {pageCount > 1 ? (
+            <nav className="gallery-pagination" aria-label="Gallery pages">
+              <span>PAGE {currentPage} OF {pageCount}</span>
+              <div>
+                {currentPage > 1 ? <Link href={`?page=${currentPage - 1}`}>← Previous</Link> : <span aria-disabled="true">← Previous</span>}
+                {currentPage < pageCount ? <Link href={`?page=${currentPage + 1}`}>Next →</Link> : <span aria-disabled="true">Next →</span>}
+              </div>
+            </nav>
+          ) : null}
         </>
       ) : (
         <div className="gallery-empty-state">
