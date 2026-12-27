@@ -26,21 +26,39 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "OTM image numbers run from 1 to 1400." }, { status: 404 });
   }
 
-  const imageFolder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-  const imagePath = `gallery/Images/${imageFolder}/${number}.jpg`;
-  const matchingVideos = OTM_VIDEO_PATHS.filter((path) => {
+  const matchingVideo = OTM_VIDEO_PATHS.find((path) => {
     const range = path.split("/").pop()?.match(/^(\d+)-(\d+)/);
     return range ? number >= Number(range[1]) && number <= Number(range[2]) : false;
   });
 
+  // Every OTM clip is indexed to a four-image set. Prefer the exact range
+  // encoded in the matching clip filename; otherwise use the aligned set.
+  const matchedRange = matchingVideo?.split("/").pop()?.match(/^(\d+)-(\d+)/);
+  const groupStart = matchedRange
+    ? Number(matchedRange[1])
+    : Math.floor((number - 1) / 4) * 4 + 1;
+  const groupEnd = matchedRange ? Number(matchedRange[2]) : groupStart + 3;
+  const imageFolder = groupStart <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+
+  const imageItems = Array.from({ length: groupEnd - groupStart + 1 }, (_, index) => {
+    const imageNumber = groupStart + index;
+    const imagePath = `gallery/Images/${imageFolder}/${imageNumber}.jpg`;
+    return {
+      id: `otm-image-${imageNumber}`,
+      type: "IMAGE" as const,
+      title: `OTM Image ${String(imageNumber).padStart(4, "0")}`,
+      src: repositoryMediaUrl(imagePath),
+    };
+  });
+
   const items = [
-    { id: `otm-image-${number}`, type: "IMAGE", title: `OTM Image ${String(number).padStart(4, "0")}`, src: repositoryMediaUrl(imagePath) },
-    ...matchingVideos.map((path, index) => ({
-      id: `otm-video-${number}-${index}`,
-      type: "VIDEO",
-      title: path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ") ?? "OTM Video",
-      src: repositoryMediaUrl(path),
-    })),
+    ...imageItems,
+    ...(matchingVideo ? [{
+      id: `otm-video-${groupStart}-${groupEnd}`,
+      type: "VIDEO" as const,
+      title: matchingVideo.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ") ?? "OTM Video",
+      src: repositoryMediaUrl(matchingVideo),
+    }] : []),
   ];
 
   return NextResponse.json({ code: `OTM ${number}`, items });
