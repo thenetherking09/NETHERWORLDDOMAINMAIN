@@ -103,6 +103,21 @@ begin
 end;
 $$;
 
+do $session_function_privileges$
+begin
+  if has_function_privilege('anon', 'private.list_member_sessions()', 'EXECUTE')
+    or has_function_privilege('anon', 'private.revoke_member_session(uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.list_my_sessions()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.revoke_my_session(uuid)', 'EXECUTE') then
+    raise exception 'Session inventory and revocation functions must not be callable anonymously.';
+  end if;
+  if not has_function_privilege('authenticated', 'public.list_my_sessions()', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.revoke_my_session(uuid)', 'EXECUTE') then
+    raise exception 'Authenticated members must be able to manage their own sessions.';
+  end if;
+end;
+$session_function_privileges$;
+
 insert into auth.users(id,email,raw_user_meta_data)
 values
   ('00000000-0000-4000-8000-000000000001','first@example.test','{"display_name":"First Member"}'::jsonb),
