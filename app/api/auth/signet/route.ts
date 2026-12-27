@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
   const normalized = signet.toLocaleLowerCase("en-US");
   const isFounderSignet = normalized === "netherworld domain";
   if (mode === "register" && isFounderSignet) {
-    const bootstrapSecret = process.env.NETHER_EMPEROR_BOOTSTRAP_KEY;
+    const bootstrapSecret = process.env.NETHERWORLD_FOUNDER_BOOTSTRAP_KEY || process.env.NETHER_EMPEROR_BOOTSTRAP_KEY;
     if (!bootstrapSecret || bootstrapSecret.length < 32) {
       console.error("Founder bootstrap is not configured with a sufficiently strong server secret.");
       return jsonError("Founder setup is temporarily unavailable. Contact the domain operator.", 503);
