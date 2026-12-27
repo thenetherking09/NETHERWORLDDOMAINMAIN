@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -144,6 +144,40 @@ export async function POST(request: NextRequest) {
   if (mode === "register" && normalized === "netherworld domain emperor") {
     return jsonError("That Signet is reserved for the one-time founder setup.", 403);
   }
+
+  const rateSecret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!rateSecret) return jsonError("Account service unavailable. Please try again later.", 503);
+  const clientIp = request.headers.get("x-real-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()
+    || "unknown";
+  try {
+    const [ipLimit, signetLimit] = await Promise.all([
+      admin.rpc("consume_signet_rate_limit", {
+        p_key_hash: rateLimitDigest(rateSecret, "ip", clientIp),
+        p_limit: 30,
+        p_window_seconds: 900,
+      }),
+      admin.rpc("consume_signet_rate_limit", {
+        p_key_hash: rateLimitDigest(rateSecret, "signet", normalized),
+        p_limit: 10,
+        p_window_seconds: 900,
+      }),
+    ]);
+    if (ipLimit.error || signetLimit.error) {
+      console.error("Signet rate limiter unavailable:", ipLimit.error ?? signetLimit.error);
+      return jsonError("Account service temporarily unavailable. Please try again later.", 503);
+    }
+    if (ipLimit.data !== true || signetLimit.data !== true) {
+      return NextResponse.json(
+        { error: "Too many Signet attempts. Wait 15 minutes before trying again." },
+        { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": "900" } },
+      );
+    }
+  } catch (error) {
+    console.error("Signet rate limiter failed:", error);
+    return jsonError("Account service temporarily unavailable. Please try again later.", 503);
+  }
+
   const email = accountEmail(normalized);
   // Escape SQL LIKE's underscore wildcard while preserving case-insensitive Signet names.
   const signetPattern = signet.replaceAll("_", "\\_");
@@ -217,22 +251,36 @@ export async function POST(request: NextRequest) {
         return jsonError("The Signet or recovery key is incorrect.", 401);
       }
 
+      // Claim the key atomically before changing the password. A lease makes
+      // concurrent requests serialize and permits retry if a server crashes.
+      const { data: claimId, error: claimError } = await admin.rpc("claim_signet_recovery", {
+        p_member_id: profile.id,
+        p_expected_hash: profile.recovery_key_hash,
+      });
+      if (claimError) throw claimError;
+      if (typeof claimId !== "string" || !claimId) {
+        return jsonError("This recovery key is already in use or has expired. Wait briefly and try again.", 409);
+      }
+
       const nextRecoveryKey = randomBytes(24).toString("base64url");
       const { error: passwordError } = await admin.auth.admin.updateUserById(profile.id, { password });
-      if (passwordError) throw passwordError;
+      if (passwordError) {
+        const { error: cancelError } = await admin.rpc("cancel_signet_recovery", {
+          p_member_id: profile.id,
+          p_claim_id: claimId,
+        });
+        if (cancelError) console.error("Could not release Signet recovery claim:", cancelError);
+        throw passwordError;
+      }
 
-      // Compare-and-rotate makes a recovery key single-use, including when
-      // two recovery requests arrive close together.
-      const { data: rotated, error: rotateError } = await admin
-        .from("profiles")
-        .update({ recovery_key_hash: digest(nextRecoveryKey) })
-        .eq("id", profile.id)
-        .eq("recovery_key_hash", profile.recovery_key_hash)
-        .select("id")
-        .maybeSingle();
-      if (rotateError) throw rotateError;
-      if (!rotated) {
-        return jsonError("This recovery key has already been used. Sign in with your new password and use the latest recovery key.", 409);
+      const { data: completed, error: completeError } = await admin.rpc("complete_signet_recovery", {
+        p_member_id: profile.id,
+        p_claim_id: claimId,
+        p_new_hash: digest(nextRecoveryKey),
+      });
+      if (completeError || completed !== true) {
+        console.error("Signet password changed but recovery-key rotation needs recovery:", completeError);
+        return jsonError("Your password reset is being finalized. Wait five minutes, then use your previous recovery key if no new key was shown.", 503);
       }
 
       const sessionOpened = await openMemberSession(email, password);
