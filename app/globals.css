@@ -1658,3 +1658,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .oracle-gallery-command-form label { grid-column:auto; }
   .oracle-gallery-command-form .auth-button { width:100%; }
 }
+
+
+.og-portal-video { overflow: hidden; isolation: isolate; }
+.og-portal-preview { position:absolute; z-index:-1; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .24s ease; pointer-events:none; }
+.og-portal-video:hover .og-portal-preview, .og-portal-video:focus-visible .og-portal-preview { opacity:.42; }
+.og-portal-content { position:relative; z-index:1; display:flex; flex-direction:column; align-items:flex-start; gap:9px; }
+.og-portal-video .og-portal-arrow { z-index:1; }
+@media (prefers-reduced-motion: reduce) { .og-portal-preview { transition:none; } }
