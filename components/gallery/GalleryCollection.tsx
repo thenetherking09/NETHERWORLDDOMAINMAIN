@@ -57,7 +57,7 @@ export async function GalleryCollection({
     : { data: [], error: null };
   const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
   const visibleItemIds = new Set((items ?? []).map((item) => item.id));
-  const visibleRelatedVideoMap = Object.fromEntries(Object.entries(visibleRelatedVideoMap).filter(([itemId]) => visibleItemIds.has(itemId)));
+  const visibleRelatedVideoMap = Object.fromEntries(Object.entries(relatedVideoMap).filter(([itemId]) => visibleItemIds.has(itemId)));
   const relatedVideoIds = [...new Set(Object.values(visibleRelatedVideoMap))];
   const { data: relatedVideoAssets } = relatedVideoIds.length
     ? await supabase.from("media_assets").select("id, storage_bucket, storage_path")
@@ -67,7 +67,7 @@ export async function GalleryCollection({
   await Promise.all((relatedVideoAssets ?? []).map(async (asset) => {
     const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
     if (data?.signedUrl) {
-      for (const [itemId, videoId] of Object.entries(relatedVideoMap)) {
+      for (const [itemId, videoId] of Object.entries(visibleRelatedVideoMap)) {
         if (videoId === asset.id) relatedVideoUrlByItemId.set(itemId, data.signedUrl);
       }
     }
