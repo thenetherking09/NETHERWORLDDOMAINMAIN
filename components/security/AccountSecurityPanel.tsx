@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type TotpFactor = { id: string; friendly_name?: string | null; status: "verified" | "unverified" };
+type SessionRow = { session_id: string; created_at: string; updated_at: string; user_agent: string | null; ip_address: string | null; assurance_level: string | null; is_current: boolean };
 
 export function AccountSecurityPanel() {
   const [supabase] = useState(() => createClient());
   const [factors, setFactors] = useState<TotpFactor[]>([]);
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [factorId, setFactorId] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [qrCode, setQrCode] = useState("");
@@ -26,8 +28,18 @@ export function AccountSecurityPanel() {
     setFactors((data?.totp ?? []) as TotpFactor[]);
   }
 
+  async function refreshSessions() {
+    const { data, error: sessionError } = await supabase.rpc("list_my_sessions");
+    if (sessionError) {
+      setError("Signed-in devices could not be loaded. Apply the session management migration.");
+      return;
+    }
+    setSessions((data ?? []) as SessionRow[]);
+  }
+
   useEffect(() => {
     void refreshFactors();
+    void refreshSessions();
   }, []);
 
   async function beginEnrollment() {
@@ -86,12 +98,22 @@ export function AccountSecurityPanel() {
     setBusy(false);
   }
 
+  async function revokeSession(sessionId: string) {
+    if (!window.confirm("Revoke this device session? It will need to sign in again.")) return;
+    setBusy(true); setError(""); setMessage("");
+    const { data, error: revokeError } = await supabase.rpc("revoke_my_session", { p_session_id: sessionId });
+    if (revokeError || data !== true) setError("That device session could not be revoked.");
+    else setMessage("Device session revoked. Its next protected request will require a new sign-in.");
+    await refreshSessions();
+    setBusy(false);
+  }
+
   async function revokeOtherSessions() {
     if (!window.confirm("Sign out all other active sessions? This keeps the current device signed in.")) return;
     setBusy(true); setError(""); setMessage("");
     const { error: revokeError } = await supabase.auth.signOut({ scope: "others" });
     if (revokeError) setError("Other sessions could not be revoked. Please try again.");
-    else setMessage("Other refresh-token sessions have been revoked. Existing access tokens may remain valid until they expire.");
+    else { setMessage("Other sessions have been revoked."); await refreshSessions(); }
     setBusy(false);
   }
 
@@ -101,6 +123,13 @@ export function AccountSecurityPanel() {
         <div><p className="eyebrow">ACCOUNT PROTECTION</p><h2 id="account-security-title">Security and sessions</h2></div>
       </div>
       <p>Protect this account with an authenticator app and end sessions on other devices.</p>
+      <div className="account-security-sessions">
+        <h3>Signed-in devices</h3>
+        {sessions.length ? sessions.map((session) => <article className="account-security-session" key={session.session_id}>
+          <div><strong>{session.user_agent || "Unknown browser or device"}</strong><span>{session.ip_address || "IP unavailable"} · {session.assurance_level || "AAL unknown"}</span><small>Last refreshed {new Date(session.updated_at).toLocaleString()} · Started {new Date(session.created_at).toLocaleString()}</small></div>
+          {session.is_current ? <span className="account-security-current">This device</span> : <button type="button" disabled={busy} onClick={() => void revokeSession(session.session_id)}>Revoke</button>}
+        </article>) : <p>No active sessions were returned.</p>}
+      </div>
       <div className="account-security-actions">
         <div>
           <h3>Two-factor authentication</h3>
