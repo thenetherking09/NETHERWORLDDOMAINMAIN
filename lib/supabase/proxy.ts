@@ -8,6 +8,9 @@ export async function updateSession(request: NextRequest) {
   // The public entrance remains renderable before Supabase credentials are
   // configured. Authentication routes activate as soon as valid keys exist.
   if (!hasSupabasePublicConfig()) {
+    if (request.nextUrl.pathname.startsWith("/gallery-archive/")) {
+      return NextResponse.redirect(new URL("/realm", request.url));
+    }
     return response;
   }
 
