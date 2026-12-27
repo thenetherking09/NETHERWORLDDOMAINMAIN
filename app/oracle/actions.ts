@@ -29,7 +29,7 @@ export async function saveOracleReflectionAction(formData: FormData) {
   const moodCode = read(formData, "moodCode");
   const intention = read(formData, "intention");
   const scheduledForInput = read(formData, "scheduledFor");
-  const scheduledForDate = scheduledForInput ? new Date(scheduledForInput) : null;
+  const scheduledForDate = scheduledForInput ? new Date(scheduledForInput + ":00Z") : null;
   const allowedMoods = ["CALM", "HOPEFUL", "FOCUSED", "UNCERTAIN", "GRATEFUL", "LOW"];
   const prompt = PROMPTS[promptCode];
   const selectedIds = [...new Set(formData.getAll("galleryMediaId")
@@ -89,7 +89,7 @@ export async function updateOracleReflectionAction(formData: FormData) {
   const intention = read(formData, "intention");
   const title = read(formData, "title");
   const scheduledForInput = read(formData, "scheduledFor");
-  const scheduledForDate = scheduledForInput ? new Date(scheduledForInput) : null;
+  const scheduledForDate = scheduledForInput ? new Date(scheduledForInput + ":00Z") : null;
   const tags = [...new Set(read(formData, "tags").split(",").map((tag) => tag.trim().toLowerCase()).filter((tag) => /^[\\p{L}\\p{N} _-]{1,32}$/u.test(tag)))].slice(0, 12);
   const moodCode = read(formData, "moodCode");
   const allowedMoods = ["CALM", "HOPEFUL", "FOCUSED", "UNCERTAIN", "GRATEFUL", "LOW"];
@@ -105,7 +105,7 @@ export async function updateOracleReflectionAction(formData: FormData) {
   if (currentError || !current) redirect("/oracle?error=oracle-save-failed");
 
   const { error: revisionError } = await supabase.from("oracle_entry_revisions").insert({
-    entry_id: entryId, owner_id: memberId, title: current.title, content: current.content,
+    entry_id: entryId, owner_id: memberId, title: current.title, content: { _oracle_snapshot: true, entry_content: current.content, tags: current.tags ?? [], mood_code: current.mood_code, intention: current.intention, scheduled_for: current.scheduled_for },
   });
   if (revisionError) redirect("/oracle?error=oracle-save-failed");
 
@@ -145,12 +145,16 @@ export async function restoreOracleRevisionAction(formData: FormData) {
   if (!revision || !current) redirect("/oracle?error=oracle-save-failed");
 
   const { error: snapshotError } = await supabase.from("oracle_entry_revisions").insert({
-    entry_id: entryId, owner_id: memberId, title: current.title, content: current.content,
+    entry_id: entryId, owner_id: memberId, title: current.title, content: { _oracle_snapshot: true, entry_content: current.content, tags: current.tags ?? [], mood_code: current.mood_code, intention: current.intention, scheduled_for: current.scheduled_for },
   });
   if (snapshotError) redirect("/oracle?error=oracle-save-failed");
+  const saved = revision.content && typeof revision.content === "object" && !Array.isArray(revision.content)
+    ? revision.content as Record<string, unknown> : {};
+  const isSnapshot = saved._oracle_snapshot === true;
   const { error: restoreError } = await supabase.from("oracle_entries").update({
     title: revision.title,
-    content: revision.content,
+    content: isSnapshot ? saved.entry_content : revision.content,
+    ...(isSnapshot ? { tags: saved.tags, mood_code: saved.mood_code, intention: saved.intention, scheduled_for: saved.scheduled_for } : {}),
     updated_at: new Date().toISOString(),
   }).eq("id", entryId).eq("owner_id", memberId);
   if (restoreError) redirect("/oracle?error=oracle-save-failed");
