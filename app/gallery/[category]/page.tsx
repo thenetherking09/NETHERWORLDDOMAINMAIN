@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ category: string }>;
-  searchParams: Promise<{ view?: string; page?: string }>;
+  searchParams: Promise<{ page?: string }>;
 };
 
 function slugify(value: string) {
-  return value.toLowerCase().replace(/\s+/g, "-");
+  return value.toLowerCase().replace(/\\s+/g, "-");
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -41,10 +41,7 @@ export default async function GalleryCollectionPage({ params, searchParams }: Pa
       </div>
       <div className="member-page-content">
         {gallery.id === "SECOND_GALLERY_OTM" ? (
-          <RepositoryGalleryCollection
-            view={query.view === "videos" ? "videos" : "images"}
-            page={page}
-          />
+          <RepositoryGalleryCollection page={page} />
         ) : (
           <GalleryCollection supabase={supabase} locationId={gallery.id} />
         )}
