@@ -45,7 +45,7 @@ export function GalleryHoverPoolEditor({
         <div>
           <span className="eyebrow">CLIP PREVIEW</span>
           <strong>{preview?.label ?? "Choose a clip to preview"}</strong>
-          <p>Preview the video here before adding it to this portal's selection.</p>
+          <p>Preview the video here before adding it to this portal&apos;s selection.</p>
         </div>
         {preview ? <video key={preview.value} src={preview.src} controls muted playsInline preload="metadata" /> : <div className="admin-video-empty">Select Preview on a clip below</div>}
       </div>
