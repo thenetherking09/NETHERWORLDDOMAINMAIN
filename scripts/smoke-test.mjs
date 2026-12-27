@@ -78,6 +78,10 @@ async function run() {
   assert.equal(restrictedRoute.status, 307, "A protected legacy URL must not bypass the Signet Portal.");
   assert.equal(redirectPath(restrictedRoute), "/realm", "A direct castle room URL must fail closed at the Signet Portal.");
 
+  const privateGalleryAsset = await fetch(`${baseUrl}/gallery-archive/Images/Otm%201-1000/1.jpg`, { redirect: "manual" });
+  assert.equal(privateGalleryAsset.status, 307, "Direct repository media requests must require an active Signet session.");
+  assert.equal(redirectPath(privateGalleryAsset), "/realm", "Unauthenticated users must not fetch private Gallery assets.");
+
   const invalidConfirmation = await fetch(
     `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
     { redirect: "manual" },
