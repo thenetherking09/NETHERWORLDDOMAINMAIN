@@ -40,6 +40,12 @@ export function RepositoryGalleryViewer({
   }, [items.length]);
 
   useEffect(() => {
+    if (!isSlideshow || activeIndex === null) return;
+    const timer = window.setInterval(() => setActiveIndex((index) => index === null ? null : (index + 1) % items.length), 3500);
+    return () => window.clearInterval(timer);
+  }, [isSlideshow, activeIndex, items.length]);
+
+  useEffect(() => {
     if (activeIndex === null) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -117,7 +123,8 @@ export function RepositoryGalleryViewer({
                 {favorites.has(activeItem.repositoryPath) ? "♥ Saved" : "♡ Save"}
               </button>
             </form>
-            <button type="button" onClick={() => setIsSlideshow((value) => !value)} aria-pressed={isSlideshow}>{isSlideshow ? "Pause slideshow" : "Slideshow"}</button>\n            <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
+            <button type="button" onClick={() => setIsSlideshow((value) => !value)} aria-pressed={isSlideshow}>{isSlideshow ? "Pause slideshow" : "Slideshow"}</button>\n            <button type="button" onClick={() => setIsSlideshow((value) => !value)} aria-pressed={isSlideshow}>{isSlideshow ? "Pause slideshow" : "Slideshow"}</button>
+            <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
             <button type="button" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
           </div>
           <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={showPrevious} aria-label="Previous item">‹</button>
