@@ -111,6 +111,21 @@ begin
     or has_function_privilege('anon', 'public.revoke_my_session(uuid)', 'EXECUTE') then
     raise exception 'Session inventory and revocation functions must not be callable anonymously.';
   end if;
+  if has_column_privilege('authenticated', 'public.contact_messages', 'body', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.contact_messages', 'edited_at', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.contact_messages', 'pinned_at', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.contact_messages', 'expires_at', 'UPDATE') then
+    raise exception 'Recipients must not have direct update privileges for sender-controlled Contact message fields.';
+  end if;
+  if not has_column_privilege('authenticated', 'public.contact_messages', 'read_at', 'UPDATE') then
+    raise exception 'Authenticated recipients must retain read-receipt update access.';
+  end if;
+  if has_function_privilege('anon', 'public.edit_contact_message(uuid,text)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.set_contact_message_pin(uuid,boolean)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.edit_contact_message(uuid,text)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.set_contact_message_pin(uuid,boolean)', 'EXECUTE') then
+    raise exception 'Contact control RPC privileges are not correctly restricted.';
+  end if;
   if has_function_privilege('anon', 'public.reset_member_mfa_factors(uuid)', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.reset_member_mfa_factors(uuid)', 'EXECUTE')
     or not has_function_privilege('service_role', 'public.reset_member_mfa_factors(uuid)', 'EXECUTE') then
