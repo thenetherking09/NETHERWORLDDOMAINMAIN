@@ -49,7 +49,7 @@ export default async function SignetPage({ searchParams }: PageProps) {
     const active = profile?.account_status === "ACTIVE";
     if (active) {
       const { data: sessions, error: sessionError } = await supabase.rpc("list_my_sessions");
-      if (sessionError || !sessions?.some((session) => session.is_current)) {
+      if (sessionError || !sessions?.some((session: { is_current: boolean }) => session.is_current)) {
         return (
           <main className="threshold-page threshold-auth-page"><div className="threshold-content threshold-auth-content">
             <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET ACCESS</p>
