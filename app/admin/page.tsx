@@ -48,7 +48,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     const legacy = settingsMap.get(`gallery_hover_video_${slug}_asset_id`);
     const pool = Array.isArray(poolSetting)
       ? poolSetting.filter((value): value is string => typeof value === "string")
-      : typeof legacy === "string" && legacy ? [legacy] : [];
+      : gallery.id !== "SECOND_GALLERY_OTM" && typeof legacy === "string" && legacy ? [legacy] : [];
     return [gallery.id, pool] as const;
   }));
   const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
