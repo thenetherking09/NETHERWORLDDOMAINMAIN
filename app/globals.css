@@ -1788,3 +1788,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .admin-member-permission-form { align-items: stretch; flex-direction: column; }
   .admin-member-permission-form label, .admin-member-permission-form input, .admin-member-permission-form select { width: 100%; max-width: none; }
 }
+
+
+.oracle-calendar { margin: 16px 0 28px; padding: 18px; border: 1px solid rgba(190,160,120,.2); background: rgba(0,0,0,.18); }
+.oracle-calendar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.oracle-calendar-heading h3 { margin: 0; color: #e6d9c7; font: 500 20px Georgia,serif; }
+.oracle-calendar-heading span { color: #b89b73; font: 9px "Courier New",monospace; letter-spacing: .08em; }
+.oracle-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+.oracle-calendar-grid > strong { padding: 7px 2px; color: #b89b73; text-align: center; font: 9px "Courier New",monospace; }
+.oracle-calendar-day { display: flex; min-height: 76px; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid rgba(190,160,120,.13); background: rgba(0,0,0,.18); overflow: hidden; }
+.oracle-calendar-day > span { color: #e8dfd1; font: 11px "Courier New",monospace; }
+.oracle-calendar-day small { display: block; padding: 3px 4px; overflow: hidden; color: #e6d9c7; background: rgba(97,12,17,.45); font: 8px/1.3 Arial,sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.oracle-calendar-day.is-empty { border-color: transparent; background: transparent; }
+.oracle-calendar-upcoming { display: grid; gap: 7px; margin-top: 14px; }
+.oracle-calendar-upcoming > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(190,160,120,.12); }
+.oracle-calendar-upcoming time { color: #b89b73; font: 9px "Courier New",monospace; }
+.oracle-calendar-upcoming strong { color: #e6d9c7; font: 12px Georgia,serif; }
+@media (max-width: 620px) {
+  .oracle-calendar { padding: 12px; }
+  .oracle-calendar-day { min-height: 58px; padding: 4px; }
+  .oracle-calendar-day small { font-size: 7px; }
+}
