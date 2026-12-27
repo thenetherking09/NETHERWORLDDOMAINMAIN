@@ -1,5 +1,12 @@
 import { redirect } from "next/navigation";
 
-export default function OracleRoute() {
-  redirect("/castle/locations/FIRST_ORACLE_CHAMBER");
+type PageProps = { searchParams: Promise<{ message?: string; error?: string }> };
+
+export default async function OracleRoute({ searchParams }: PageProps) {
+  const query = await searchParams;
+  const params = new URLSearchParams();
+  if (query.message) params.set("message", query.message);
+  if (query.error) params.set("error", query.error);
+  const suffix = params.size ? "?" + params.toString() : "";
+  redirect("/castle/locations/FIRST_ORACLE_CHAMBER" + suffix);
 }
