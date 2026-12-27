@@ -42,7 +42,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
   const hoverVideoIds = Array.isArray(hoverVideoSetting) ? hoverVideoSetting.filter((id): id is string => typeof id === "string") : [];
-  const legacyHoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
   const collectionHoverPools = new Map(GALLERY_COLLECTIONS.map((gallery) => {
     const slug = gallery.name.toLowerCase().replace(/\\s+/g, "_");
     const poolSetting = (settings ?? []).find((setting) => setting.setting_key === `gallery_hover_video_${slug}_asset_ids`)?.setting_value;
