@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
-import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
+import { WorkspaceHomeCustomizer } from "@/components/workspace/WorkspaceHomeCustomizer";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
@@ -14,19 +15,27 @@ function repositoryMediaUrl(path: string) {
 export default async function WorkspacePage() {
   const { supabase, profile } = await requireActiveMember();
   const displayName = profile.display_name ?? profile.signet ?? "Member";
-  const { data: contentSettings } = await supabase.from("site_content_settings")
-    .select("setting_key, setting_value")
-    .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id"]);
-
+  const { data: authData } = await supabase.auth.getUser();
+  const memberId = authData.user?.id ?? "";
+  const [{ data: contentSettings }, { data: preferences }, unreadResult, requestResult, { data: recentEntries }] = await Promise.all([
+    supabase.from("site_content_settings").select("setting_key, setting_value")
+      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id"]),
+    supabase.from("member_preferences").select("home_sections, theme_code").eq("member_id", memberId).maybeSingle(),
+    supabase.from("contact_messages").select("id", { count: "exact", head: true })
+      .eq("recipient_id", memberId).is("read_at", null),
+    supabase.from("family_connections").select("id", { count: "exact", head: true })
+      .eq("target_member_id", memberId).eq("status", "PENDING"),
+    supabase.from("oracle_entries").select("id, title, updated_at")
+      .eq("owner_id", memberId).order("updated_at", { ascending: false }).limit(3),
+  ]);
   const settings = new Map((contentSettings ?? []).map((entry) => [entry.setting_key, entry.setting_value]));
   const poolSetting = settings.get("gallery_hover_video_asset_ids");
   const selectedPaths = Array.isArray(poolSetting)
     ? poolSetting.filter((path): path is string => typeof path === "string")
     : [];
-
-  const galleryPreviewUrls = selectedPaths.map(repositoryMediaUrl);
-
-  // Keep older single Supabase-selected previews working until an admin saves a repository clip pool.
+  const galleryPreviewUrls = selectedPaths.map((path) =>
+    "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/"),
+  );
   const legacyVideoId = settings.get("gallery_hover_video_asset_id");
   if (galleryPreviewUrls.length === 0 && typeof legacyVideoId === "string") {
     const { data: legacyVideo } = await supabase.from("media_assets")
@@ -39,6 +48,15 @@ export default async function WorkspacePage() {
       if (data?.signedUrl) galleryPreviewUrls.push(data.signedUrl);
     }
   }
+  const sections = Array.isArray(preferences?.home_sections)
+    ? preferences.home_sections.filter((value): value is "contacts" | "gallery" | "oracle" =>
+        ["contacts", "gallery", "oracle"].includes(String(value)))
+    : ["contacts", "gallery", "oracle"] as const;
+  const theme = ["obsidian", "ember", "midnight", "ivory"].includes(preferences?.theme_code ?? "")
+    ? preferences?.theme_code as "obsidian" | "ember" | "midnight" | "ivory"
+    : "obsidian";
+  const featured = GALLERY_COLLECTIONS[Math.floor(Date.now() / 86400000) % GALLERY_COLLECTIONS.length];
+  const featuredHref = "/gallery/" + featured.name.toLowerCase().replace(/\s+/g, "-");
 
   return (
     <main className="workspace-page member-area-page">
@@ -49,21 +67,18 @@ export default async function WorkspacePage() {
         <p>Your home for contacts, curated gallery collections and private Oracle reflections.</p>
       </section>
 
-      <section className="member-landing-grid" aria-label="Main pages">
-        <Link className="workspace-feature-card" href="/contacts">
-          <span className="eyebrow">PEOPLE</span>
-          <h2>Contacts</h2>
-          <p>Find members, manage requests and maintain your connections.</p>
-          <span className="workspace-card-link">Open Contacts ↗</span>
-        </Link>
-        <GalleryPortalCard previewSources={galleryPreviewUrls} />
-        <Link className="workspace-feature-card" href="/oracle">
-          <span className="eyebrow">REFLECTIONS</span>
-          <h2>Oracle</h2>
-          <p>Write private reflections and revisit your preserved entries.</p>
-          <span className="workspace-card-link">Open Oracle ↗</span>
-        </Link>
-      </section>
+      <WorkspaceHomeCustomizer
+        initialSections={[...sections]}
+        initialTheme={theme}
+        previewSources={galleryPreviewUrls}
+        unreadMessages={unreadResult.count ?? 0}
+        pendingRequests={requestResult.count ?? 0}
+        featuredName={featured.name}
+        featuredHref={featuredHref}
+        recentEntries={(recentEntries ?? []).map((entry) => ({
+          id: entry.id, title: entry.title ?? "", updatedAt: entry.updated_at,
+        }))}
+      />
     </main>
   );
 }
