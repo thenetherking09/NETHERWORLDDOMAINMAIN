@@ -82,4 +82,9 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/netherworld_castle_completion.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227_admin_content_settings.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227160000_member_feature_foundations.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227170000_contact_message_controls.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227180000_oracle_calendar_and_revisions.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261227190000_enforce_mfa_for_members.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/assertions.sql
