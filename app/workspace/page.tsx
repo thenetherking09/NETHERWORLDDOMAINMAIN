@@ -50,7 +50,9 @@ export default async function WorkspacePage() {
   const theme = ["obsidian", "ember", "midnight", "ivory"].includes(preferences?.theme_code ?? "")
     ? preferences?.theme_code as "obsidian" | "ember" | "midnight" | "ivory"
     : "obsidian";
-  const featured = GALLERY_COLLECTIONS[Math.floor(Date.now() / 86400000) % GALLERY_COLLECTIONS.length];
+  const featuredSeed = recentEntries?.[0]?.updated_at ?? profile.id;
+  const featuredIndex = [...featuredSeed].reduce((total, character) => total + character.charCodeAt(0), 0) % GALLERY_COLLECTIONS.length;
+  const featured = GALLERY_COLLECTIONS[featuredIndex];
   const featuredHref = "/gallery/" + featured.name.toLowerCase().replace(/\s+/g, "-");
 
   return (
