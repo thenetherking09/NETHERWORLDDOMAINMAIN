@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "media:import:legacy": "node scripts/import-legacy-gallery.mjs",
     "test:smoke": "node scripts/smoke-test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "predev": "node scripts/prepare-gallery-assets.mjs",
+    "prebuild": "node scripts/prepare-gallery-assets.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
