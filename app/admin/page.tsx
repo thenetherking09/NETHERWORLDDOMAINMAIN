@@ -1,0 +1,156 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireDomainAdmin } from "@/lib/admin/access";
+import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, updateMemberAction } from "./actions";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
+
+type Search = { saved?: string; error?: string };
+const notices: Record<string, string> = {
+  "hall-of-fame": "Hall of Fame feature updated.",
+  "gallery-video": "Gallery hover video updated.",
+  member: "Member record updated.",
+};
+const errors: Record<string, string> = {
+  "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
+  "invalid-hover-video": "Choose a ready, public video.",
+  "save-failed": "The change could not be saved. Check the admin settings migration.",
+  "invalid-member": "That member action is not allowed.",
+  "member-not-found": "Member not found.",
+  "invalid-name": "Display names must be 1–60 characters.",
+  "member-update-failed": "The member change could not be saved.",
+  "invalid-action": "Unknown member action.",
+};
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const [{ admin, memberId }, query] = await Promise.all([requireDomainAdmin(), searchParams]);
+  const [{ data: profiles, error: profilesError }, usersResult, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
+    admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
+    admin.auth.admin.listUsers({ page: 1, perPage: 250 }),
+    admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
+    admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(200),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id"]),
+  ]);
+  const userById = new Map((usersResult.data?.users ?? []).map((user) => [user.id, user]));
+  const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
+  const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
+  const hoverVideoId = settingsMap.get("gallery_hover_video_asset_id") ?? "";
+
+  const imageAssetIds = (hofItems ?? []).map((item) => item.media_asset_id);
+  const { data: imageAssets } = imageAssetIds.length
+    ? await admin.from("media_assets").select("id, title, storage_bucket, storage_path").in("id", imageAssetIds).eq("media_type", "IMAGE").eq("processing_state", "READY")
+    : { data: [] };
+  const imageById = new Map((imageAssets ?? []).map((asset) => [asset.id, asset]));
+  const [imagePreviews, videoPreviews] = await Promise.all([
+    Promise.all((imageAssets ?? []).map(async (asset) => {
+      const { data } = await admin.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 1800);
+      return [asset.id, data?.signedUrl ?? ""] as const;
+    })),
+    Promise.all((videos ?? []).map(async (asset) => {
+      const { data } = await admin.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 1800);
+      return [asset.id, data?.signedUrl ?? ""] as const;
+    })),
+  ]);
+  const imageUrlById = new Map(imagePreviews);
+  const videoUrlById = new Map(videoPreviews);
+
+  return (
+    <main className="workspace-page member-area-page admin-page">
+      <header className="workspace-header member-area-header">
+        <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
+        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#members">Members</a></nav>
+        <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
+      </header>
+      <section className="member-page-intro admin-intro">
+        <p className="eyebrow">RESTRICTED · ADMINISTRATION</p>
+        <h1>Control panel.</h1>
+        <p>Manage featured gallery media and member accounts. Changes are recorded against your authorized admin session.</p>
+      </section>
+      {query.saved && notices[query.saved] ? <p className="admin-notice" role="status">{notices[query.saved]}</p> : null}
+      {query.error && errors[query.error] ? <p className="admin-error" role="alert">{errors[query.error]}</p> : null}
+
+      <section id="featured" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose one existing image from the Hall of Fame collection.</p></div></div>
+        {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
+          <form action={saveFeaturedHallOfFameAction} className="admin-form">
+            <label htmlFor="hof-item">Featured image</label>
+            <select id="hof-item" name="itemId" defaultValue={featuredItemId}>
+              <option value="">No featured image</option>
+              {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+            {featuredItemId && (hofItems ?? []).some((item) => item.id === featuredItemId) ? <p className="admin-current">Current selection: {(hofItems ?? []).find((item) => item.id === featuredItemId)?.title}</p> : null}
+            <button className="auth-button" type="submit">Save Hall of Fame image</button>
+          </form>
+        )}
+        <div className="admin-media-grid">
+          {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
+            const asset = imageById.get(item.media_asset_id)!;
+            const src = imageUrlById.get(asset.id);
+            return <article className={item.id === featuredItemId ? "admin-media-card is-selected" : "admin-media-card"} key={item.id}>
+              {src ? <img src={src} alt="" loading="lazy" /> : <div className="admin-media-placeholder">Preview unavailable</div>}
+              <strong>{item.title}</strong>{item.id === featuredItemId ? <span className="admin-selected-label">CURRENT FEATURE</span> : null}
+            </article>;
+          })}
+        </div>
+        {(hofItems ?? []).length === 0 ? <p className="admin-empty">No Hall of Fame images have been added to the collection yet.</p> : null}
+      </section>
+
+      <section id="gallery" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">INTERACTION PREVIEW</p><h2>Gallery hover video</h2><p>Select the public video that plays when visitors hover or focus the Gallery card on the member landing page.</p></div></div>
+        {videosError ? <p className="admin-error">Video library could not be loaded.</p> : (
+          <form action={saveGalleryHoverVideoAction} className="admin-form">
+            <label htmlFor="hover-video">Hover preview video</label>
+            <select id="hover-video" name="assetId" defaultValue={hoverVideoId}>
+              <option value="">Use the latest public video</option>
+              {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
+            </select>
+            <button className="auth-button" type="submit">Save hover video</button>
+          </form>
+        )}
+        {hoverVideoId && videoUrlById.get(hoverVideoId) ? <video className="admin-video-preview" src={videoUrlById.get(hoverVideoId)} controls muted playsInline preload="metadata" /> : null}
+        {(videos ?? []).length === 0 ? <p className="admin-empty">No ready public videos are available.</p> : null}
+      </section>
+
+      <section id="members" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">ACCOUNT DIRECTORY</p><h2>Members</h2><p>Showing up to 250 accounts. Sensitive authentication credentials are never displayed.</p></div><span className="admin-count">{profiles?.length ?? 0} members</span></div>
+        {profilesError || usersResult.error ? <p className="admin-error">Member directory could not be loaded.</p> : (
+          <div className="admin-member-list">
+            {(profiles ?? []).map((profile) => {
+              const user = userById.get(profile.id);
+              return <article className="admin-member-row" key={profile.id}>
+                <div className="admin-member-identity">
+                  <strong>{profile.display_name || profile.signet || "Unnamed member"}</strong>
+                  <span>{profile.signet || "No Signet"} · {profile.account_status}</span>
+                  <small>Joined {new Date(profile.joined_at).toLocaleDateString("en-IN")} · {profile.id === memberId ? "You" : "Member"}</small>
+                </div>
+                {profile.id !== memberId ? <div className="admin-member-actions">
+                  <form action={updateMemberAction}>
+                    <input type="hidden" name="memberId" value={profile.id} />
+                    <input type="hidden" name="action" value="profile" />
+                    <label className="sr-only" htmlFor={`name-${profile.id}`}>Display name</label>
+                    <input id={`name-${profile.id}`} name="displayName" defaultValue={profile.display_name} maxLength={60} required />
+                    <button type="submit">Save name</button>
+                  </form>
+                  <form action={updateMemberAction}>
+                    <input type="hidden" name="memberId" value={profile.id} />
+                    <select name="action" defaultValue={profile.account_status} aria-label="Member account status">
+                      <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="BANNED">Banned</option>
+                    </select>
+                    <button type="submit">Update status</button>
+                  </form>
+                </div> : <span className="admin-self-label">Protected admin account</span>}
+              </article>;
+            })}
+          </div>
+        )}
+      </section>
+      <section className="admin-section admin-coming-soon">
+        <p className="eyebrow">NEXT CONTROL MODULES</p><h2>More administration</h2>
+        <p>Announcement publishing, gallery item ordering, moderation queues, and account audit history can be added here without changing the member-facing navigation.</p>
+      </section>
+      <p className="admin-footnote">Authorized admin user: {memberId}</p>
+    </main>
+  );
+}
