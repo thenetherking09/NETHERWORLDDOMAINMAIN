@@ -27,7 +27,7 @@ export default async function SignetPage({ searchParams }: PageProps) {
     return (
       <main className="threshold-page"><div className="threshold-content">
         <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET</p>
-        <h1>Secure<br /><em>Sign in.</em></h1>
+        <h1>Your account.<br /><em>Sign in.</em></h1>
         <div className="threshold-panel">
           <h2>Account service unavailable</h2>
           <p>Configure the Supabase project URL and publishable key to activate registration and sign-in. This preview does not authenticate members.</p>
