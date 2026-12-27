@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 
 export function GalleryCollectionPortal({
   href,
@@ -9,23 +9,41 @@ export function GalleryCollectionPortal({
   prestige,
   accent,
   highlight,
-  previewSrc,
+  previewSources,
 }: {
   href: string;
   name: string;
   prestige: boolean;
   accent: string;
   highlight: string;
-  previewSrc: string | null;
+  previewSources: string[];
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lastIndexRef = useRef(-1);
+  const [activePreview, setActivePreview] = useState("");
   function play() {
-    if (!previewSrc || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    void videoRef.current?.play().catch(() => {});
+    if (!previewSources.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let next = Math.floor(Math.random() * previewSources.length);
+    if (previewSources.length > 1 && next === lastIndexRef.current) {
+      next = (next + 1 + Math.floor(Math.random() * (previewSources.length - 1))) % previewSources.length;
+    }
+    lastIndexRef.current = next;
+    setActivePreview(previewSources[next]);
+    const video = videoRef.current;
+    if (!video) return;
+    video.pause();
+    video.src = previewSources[next];
+    video.load();
+    void video.play().catch(() => {});
   }
   function stop() {
     const video = videoRef.current;
-    if (video) { video.pause(); video.currentTime = 0; }
+    if (video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    setActivePreview("");
   }
   return (
     <Link
@@ -37,11 +55,11 @@ export function GalleryCollectionPortal({
       onFocus={play}
       onBlur={stop}
     >
-      {previewSrc ? <video ref={videoRef} className="gallery-collection-portal-video" src={previewSrc} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} /> : <span className="gallery-collection-portal-art" aria-hidden="true" />}
+      {previewSources.length ? <video ref={videoRef} className="gallery-collection-portal-video" muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} /> : <span className="gallery-collection-portal-art" aria-hidden="true" />}
       <span className="workspace-card-kicker">{prestige ? "PRESTIGE COLLECTION" : "COLLECTION"}</span>
       <strong>{name}</strong>
       <span className="workspace-card-link">Enter collection ↗</span>
-      {previewSrc ? <span className="gallery-portal-hint">HOVER TO PREVIEW</span> : null}
+      {previewSources.length ? <span className="gallery-portal-hint">{activePreview ? "NOW PREVIEWING" : "HOVER TO PREVIEW"}</span> : null}
     </Link>
   );
 }
