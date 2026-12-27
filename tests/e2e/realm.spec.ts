@@ -70,3 +70,9 @@ test("an unauthenticated visitor cannot open the castle floor directory directly
   await expect(page).toHaveURL(/\\/realm$/);
   await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
 });
+
+test("direct repository gallery media URLs require an active Signet session", async ({ page }) => {
+  await page.goto("/gallery-archive/Images/Otm%201-1000/1.jpg");
+  await expect(page).toHaveURL(/\\/realm$/);
+  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
+});
