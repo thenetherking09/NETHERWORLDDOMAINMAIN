@@ -14,7 +14,7 @@ function icsEscape(value: string) {
 }
 
 function icsDate(value: string) {
-  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}/, "");
+  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
 export async function GET(request: NextRequest) {
