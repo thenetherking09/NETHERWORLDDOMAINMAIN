@@ -46,9 +46,8 @@ export default async function WorkspacePage() {
     ...floor,
     doors: WORLD_LOCATIONS.filter((location) =>
       location.floor === floor.code &&
-      canEnterStaticLocation(member, location.id) &&
-      !["ENTRANCE", "BASEMENT"].includes(location.floor) ? true :
-      location.floor === floor.code && activeLocationIds.has(location.id) && canEnterStaticLocation(member, location.id)
+      activeLocationIds.has(location.id) &&
+      canEnterStaticLocation(member, location.id)
     ),
   }));
 
