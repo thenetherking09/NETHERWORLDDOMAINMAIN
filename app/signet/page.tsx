@@ -17,6 +17,8 @@ const messages: Record<string, string> = {
 };
 const errors: Record<string, string> = {
   "portal-not-configured": "Secure account access is not configured yet.",
+  "session-revoked": "This device session has been revoked. Sign in again to create a new session.",
+  "account-restricted": "This account is restricted. Contact support.",
 };
 
 export default async function SignetPage({ searchParams }: PageProps) {
@@ -46,6 +48,17 @@ export default async function SignetPage({ searchParams }: PageProps) {
       .select("display_name, signet, account_status").eq("id", memberId).maybeSingle();
     const active = profile?.account_status === "ACTIVE";
     if (active) {
+      const { data: sessions, error: sessionError } = await supabase.rpc("list_my_sessions");
+      if (sessionError || !sessions?.some((session) => session.is_current)) {
+        return (
+          <main className="threshold-page threshold-auth-page"><div className="threshold-content threshold-auth-content">
+            <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET ACCESS</p>
+            <h1>Sign in<br /><em>again.</em></h1>
+            <p className="threshold-intro">This device session is no longer active. Sign in to establish a new secure session.</p>
+            <SignetPortal />
+          </div></main>
+        );
+      }
       const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
         return (
