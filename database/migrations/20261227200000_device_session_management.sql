@@ -40,6 +40,23 @@ as $fn$
   );
 $fn$;
 
+create or replace function private.is_sovereign()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $fn$
+  select (select private.is_active_member())
+    and exists (
+      select 1
+      from public.authority_assignments aa
+      where aa.member_id = (select auth.uid())
+        and aa.authority_code = 'SOVEREIGN'
+        and aa.revoked_at is null
+    );
+$fn$;
+
 create or replace function private.list_member_sessions()
 returns table (
   session_id uuid,
