@@ -32,7 +32,7 @@ export function RepositoryGalleryViewer({
   const activeItem = activeIndex === null ? null : items[activeIndex];
   const favorites = new Set(favoritePaths);
 
-  const closeViewer = useCallback(() => { setIsSlideshow(false); setActiveIndex(null); }, []);
+  const closeViewer = useCallback(() => { setIsSlideshow(false); setActiveIndex(null); }, [setIsSlideshow]);
   const showPrevious = useCallback(() => {
     setActiveIndex((index) => index === null ? null : (index - 1 + items.length) % items.length);
   }, [items.length]);
