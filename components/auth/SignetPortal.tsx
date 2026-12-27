@@ -36,7 +36,7 @@ export function SignetPortal() {
         setPassword(""); setRecoveryKey(""); setBootstrapKey("");
         return;
       }
-      router.push("/signet?message=welcome");
+      router.replace("/workspace");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account authentication failed.");
     } finally { setBootstrapKey(""); setBusy(false); }
