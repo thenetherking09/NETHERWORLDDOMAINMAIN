@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { AccountSecurityPanel } from "@/components/security/AccountSecurityPanel";
 import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
