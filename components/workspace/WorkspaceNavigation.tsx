@@ -22,7 +22,7 @@ export function WorkspaceNavigation({
       <nav className="member-main-nav" aria-label="Main navigation">
         {LINKS.map((link) => (
           <Link
-            key={link.key
+            key={link.key}
             href={link.href}
             aria-current={active === link.key ? "page" : undefined}
             className={active === link.key ? "is-active" : ""}
