@@ -125,7 +125,7 @@ export async function OraclePanel({
             <textarea name="reflection" rows={5} maxLength={8000} required placeholder="Write privately. This entry belongs to your signet alone." />
           </label>
           <div className="oracle-entry-options">
-            <label><span>Calendar reminder (optional)</span><input type="datetime-local" name="scheduledFor" /></label>
+            <label><span>Calendar reminder (UTC)</span><input type="datetime-local" name="scheduledFor" /></label>
             <label><span>Tags (comma separated)</span><input name="tags" maxLength={300} placeholder="ideas, memories, decisions" /></label>
             <label><span>Mood</span><select name="moodCode" defaultValue=""><option value="">No mood label</option><option value="CALM">Calm</option><option value="HOPEFUL">Hopeful</option><option value="FOCUSED">Focused</option><option value="UNCERTAIN">Uncertain</option><option value="GRATEFUL">Grateful</option><option value="LOW">Low</option></select></label>
             <label><span>Private intention (optional)</span><input name="intention" maxLength={300} placeholder="Something I want to keep in mind…" /></label>
@@ -192,7 +192,7 @@ export async function OraclePanel({
                       <label>Tags<input name="tags" defaultValue={(entry.tags ?? []).join(", ")} maxLength={300} /></label>
                       <label>Mood<select name="moodCode" defaultValue={entry.mood_code ?? ""}><option value="">No mood label</option><option value="CALM">Calm</option><option value="HOPEFUL">Hopeful</option><option value="FOCUSED">Focused</option><option value="UNCERTAIN">Uncertain</option><option value="GRATEFUL">Grateful</option><option value="LOW">Low</option></select></label>
                       <label>Intention<input name="intention" defaultValue={entry.intention ?? ""} maxLength={300} /></label>
-                      <label>Calendar reminder<input type="datetime-local" name="scheduledFor" defaultValue={entry.scheduled_for ? new Date(entry.scheduled_for).toISOString().slice(0, 16) : ""} /></label>
+                      <label>Calendar reminder (UTC)<input type="datetime-local" name="scheduledFor" defaultValue={entry.scheduled_for ? new Date(entry.scheduled_for).toISOString().slice(0, 16) : ""} /></label>
                       <button type="submit">Save changes</button>
                     </form>
                     {(revisionsByEntry.get(entry.id) ?? []).length ? <div className="oracle-revision-list"><strong>Saved versions</strong>{(revisionsByEntry.get(entry.id) ?? []).map((revision) => <form action={restoreOracleRevisionAction} key={revision.id}>
