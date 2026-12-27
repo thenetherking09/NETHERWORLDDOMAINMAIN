@@ -330,6 +330,15 @@ export function ContactConversation({
                   {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.created_at))}
                 </time>
                 {mine && message.read_at ? <span className="contact-message-seen">Seen</span> : null}
+                <div className="contact-message-actions" aria-label="Message reactions">
+                  {(["LIKE", "LOVE", "LAUGH"] as const).map((reaction) => (
+                    <button key={reaction} type="button" title={reaction.toLowerCase()} onClick={async () => {
+                      const { error: reactionError } = await supabase.from("contact_message_reactions").insert({ message_id: message.id, member_id: memberId, reaction });
+                      if (reactionError && reactionError.code !== "23505") setError("Reaction could not be saved.");
+                      else setNotice("Reaction saved.");
+                    }}>{reaction === "LIKE" ? "👍" : reaction === "LOVE" ? "❤️" : "😂"}</button>
+                  ))}
+                </div>
               </div>
             </article>
           );
