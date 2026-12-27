@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { saveOracleReflectionAction } from "@/app/oracle/actions";
+import Link from "next/link";
+import { saveOracleReflectionAction, updateOracleReflectionAction, restoreOracleRevisionAction } from "@/app/oracle/actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OracleGalleryCommand } from "@/components/oracle/OracleGalleryCommand";
 
@@ -28,7 +29,7 @@ export async function OraclePanel({
 }) {
   const [{ data: configuration }, { data: entries, error: entriesError }, { data: galleryItems, error: galleryError }] = await Promise.all([
     supabase.from("oracle_configuration").select("enabled, configuration").eq("singleton", true).maybeSingle(),
-    supabase.from("oracle_entries").select("id, entry_type, title, content, created_at, tags, mood_code, is_favorite, intention")
+    supabase.from("oracle_entries").select("id, entry_type, title, content, created_at, updated_at, tags, mood_code, is_favorite, intention, scheduled_for")
       .eq("owner_id", memberId).order("created_at", { ascending: false }).limit(30),
     supabase.from("gallery_items")
       .select("id, media_asset_id, title, description, corridor_id")
@@ -44,6 +45,13 @@ export async function OraclePanel({
       </section>
     );
   }
+
+  const entryIds = (entries ?? []).map((entry) => entry.id);
+  const { data: revisions } = entryIds.length ? await supabase.from("oracle_entry_revisions")
+    .select("id,entry_id,saved_at").eq("owner_id", memberId).in("entry_id", entryIds)
+    .order("saved_at", { ascending: false }).limit(120) : { data: [] };
+  const revisionsByEntry = new Map<string, typeof revisions>();
+  for (const revision of revisions ?? []) revisionsByEntry.set(revision.entry_id, [...(revisionsByEntry.get(revision.entry_id) ?? []), revision]);
 
   const assetIds = [...new Set((galleryItems ?? []).map((item) => item.media_asset_id))];
   const { data: assets } = assetIds.length
@@ -97,6 +105,9 @@ export async function OraclePanel({
       {message === "reflection-saved" ? <p className="auth-message" role="status">Your reflection and selected Gallery references have been preserved in your private archive.</p> : null}
       {error === "invalid-reflection" ? <p className="auth-error" role="alert">Choose a prompt and write a reflection of no more than 8,000 characters.</p> : null}
       {error === "oracle-save-failed" ? <p className="auth-error" role="alert">The reflection could not be preserved. Confirm the database installation.</p> : null}
+      {message === "reflection-updated" ? <p className="auth-message" role="status">Your reflection was updated and its previous version was archived.</p> : null}
+      {message === "revision-restored" ? <p className="auth-message" role="status">The selected revision was restored. The version it replaced was also archived.</p> : null}
+      <div className="oracle-export-links"><Link href="/api/oracle/export?format=csv">Export reflections (CSV)</Link><Link href="/api/oracle/export?format=ics">Export calendar (iCalendar)</Link></div>
 
       <OracleGalleryCommand />
 
@@ -114,6 +125,7 @@ export async function OraclePanel({
             <textarea name="reflection" rows={5} maxLength={8000} required placeholder="Write privately. This entry belongs to your signet alone." />
           </label>
           <div className="oracle-entry-options">
+            <label><span>Calendar reminder (optional)</span><input type="datetime-local" name="scheduledFor" /></label>
             <label><span>Tags (comma separated)</span><input name="tags" maxLength={300} placeholder="ideas, memories, decisions" /></label>
             <label><span>Mood</span><select name="moodCode" defaultValue=""><option value="">No mood label</option><option value="CALM">Calm</option><option value="HOPEFUL">Hopeful</option><option value="FOCUSED">Focused</option><option value="UNCERTAIN">Uncertain</option><option value="GRATEFUL">Grateful</option><option value="LOW">Low</option></select></label>
             <label><span>Private intention (optional)</span><input name="intention" maxLength={300} placeholder="Something I want to keep in mind…" /></label>
@@ -158,7 +170,7 @@ export async function OraclePanel({
             const media = Array.isArray(content.gallery_media) ? content.gallery_media : [];
             return (
               <article className="oracle-entry" key={entry.id}>
-                <div><span className="oracle-entry-type">{entry.entry_type} · {new Date(entry.created_at).toLocaleDateString()}{entry.mood_code ? ` · ${entry.mood_code}` : ""}</span><h4>{entry.title ?? "Preserved Reflection"}</h4></div>
+                <div><span className="oracle-entry-type">{entry.entry_type} · {new Date(entry.created_at).toLocaleDateString()}{entry.mood_code ? ` · ${entry.mood_code}` : ""}{entry.scheduled_for ? ` · Scheduled ${new Date(entry.scheduled_for).toLocaleString()}` : ""}</span><h4>{entry.title ?? "Preserved Reflection"}</h4></div>
                 <div className="oracle-entry-body">
                   {reflection ? <p>{reflection}</p> : <p className="oracle-entry-empty">This entry has no reflection text.</p>}{entry.tags?.length ? <p className="oracle-entry-tags">{entry.tags.join(" · ")}</p> : null}{entry.intention ? <p className="oracle-entry-intention">Intention: {entry.intention}</p> : null}
                   {media.length ? <div className="oracle-entry-media">{media.map((item, index) => {
@@ -172,6 +184,22 @@ export async function OraclePanel({
                       <span>{typeof record.title === "string" ? record.title : "Gallery reference"}</span>
                     </div>;
                   })}</div> : null}
+                  {entry.entry_type === "NOTE" ? <details className="oracle-entry-edit"><summary>Edit or recover this reflection</summary>
+                    <form action={updateOracleReflectionAction}>
+                      <input type="hidden" name="entryId" value={entry.id} />
+                      <label>Title<input name="title" defaultValue={entry.title ?? ""} maxLength={180} /></label>
+                      <label>Reflection<textarea name="reflection" defaultValue={reflection} maxLength={8000} rows={4} /></label>
+                      <label>Tags<input name="tags" defaultValue={(entry.tags ?? []).join(", ")} maxLength={300} /></label>
+                      <label>Mood<select name="moodCode" defaultValue={entry.mood_code ?? ""}><option value="">No mood label</option><option value="CALM">Calm</option><option value="HOPEFUL">Hopeful</option><option value="FOCUSED">Focused</option><option value="UNCERTAIN">Uncertain</option><option value="GRATEFUL">Grateful</option><option value="LOW">Low</option></select></label>
+                      <label>Intention<input name="intention" defaultValue={entry.intention ?? ""} maxLength={300} /></label>
+                      <label>Calendar reminder<input type="datetime-local" name="scheduledFor" defaultValue={entry.scheduled_for ? new Date(entry.scheduled_for).toISOString().slice(0, 16) : ""} /></label>
+                      <button type="submit">Save changes</button>
+                    </form>
+                    {(revisionsByEntry.get(entry.id) ?? []).length ? <div className="oracle-revision-list"><strong>Saved versions</strong>{(revisionsByEntry.get(entry.id) ?? []).map((revision) => <form action={restoreOracleRevisionAction} key={revision.id}>
+                      <input type="hidden" name="entryId" value={entry.id} /><input type="hidden" name="revisionId" value={revision.id} />
+                      <span>{new Date(revision.saved_at).toLocaleString()}</span><button type="submit">Restore</button>
+                    </form>)}</div> : <p className="oracle-entry-empty">No earlier versions saved yet. Editing this entry will create one.</p>}
+                  </details> : null}
                 </div>
               </article>
             );
