@@ -30,7 +30,7 @@ export function GalleryAssetPreview({
         src={src}
         controls
         playsInline
-        preload="metadata"
+        preload="none"
         aria-label={alt}
         onError={() => setFailed(true)}
       />
