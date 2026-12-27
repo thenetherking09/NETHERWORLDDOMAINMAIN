@@ -4700,3 +4700,29 @@ a.doorway-link:hover {
  .castle-room-content { padding:18px; }
 }
 @media(prefers-reduced-motion:reduce) { .castle-door-card { transition:none; } .castle-door-card:hover { transform:none; } }
+
+
+/* Rank chambers and each resident's owner-only personal chamber */
+.noble-chamber-panel {
+  padding:clamp(22px,4vw,38px);
+  border:1px solid rgba(205,177,137,.26);
+  background:linear-gradient(145deg,rgba(35,29,27,.88),rgba(8,8,10,.96));
+}
+.noble-chamber-panel h2 { margin:8px 0 14px; color:#e8dcc9; font:400 clamp(1.8rem,4vw,2.8rem) Georgia,serif; }
+.noble-chamber-panel p:not(.eyebrow) { max-width:760px; color:#b9ad9d; line-height:1.8; }
+.noble-chamber-panel strong { color:#e4d0aa; font-weight:500; }
+.noble-chamber-panel>span { display:block; margin-top:24px; color:#b79a68; font:.62rem Arial,Helvetica,sans-serif; letter-spacing:.14em; }
+.castle-personal-chamber-entry {
+  display:grid;
+  gap:8px;
+  width:min(560px,100%);
+  margin-top:24px;
+  padding:18px 20px;
+  border:1px solid rgba(205,177,137,.38);
+  background:linear-gradient(120deg,rgba(65,47,36,.48),rgba(8,8,10,.94));
+  color:#eadbc3;
+  text-decoration:none;
+}
+.castle-personal-chamber-entry span,.castle-personal-chamber-entry small { color:#b19b78; font:.62rem Arial,Helvetica,sans-serif; letter-spacing:.12em; }
+.castle-personal-chamber-entry strong { font:400 1.25rem Georgia,serif; }
+.castle-personal-chamber-entry small { letter-spacing:normal; line-height:1.6; }
