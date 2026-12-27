@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { saveOracleReflectionAction } from "@/app/castle/oracle/actions";
+import { saveOracleReflectionAction } from "@/app/oracle/actions";
 
 const PROMPTS = [
   ["CONSIDER_A_CHOICE", "A question of patience", "What decision deserves patience rather than urgency?"],
@@ -9,16 +9,14 @@ const PROMPTS = [
   ["PRESERVE_LESSON", "A lesson to preserve", "What lesson from recent events should be preserved?"],
 ] as const;
 
-export async function OracleChamberPanel({
+export async function OraclePanel({
   supabase,
   memberId,
-  locationId,
   message,
   error,
 }: {
   supabase: SupabaseClient;
   memberId: string;
-  locationId: string;
   message?: string;
   error?: string;
 }) {
@@ -42,7 +40,7 @@ export async function OracleChamberPanel({
     );
   }
 
-  const isArchive = locationId === "FIRST_ORACLE_ARCHIVE";
+  const isArchive = false;
 
   return (
     <section className="oracle-panel" aria-labelledby="oracle-title">

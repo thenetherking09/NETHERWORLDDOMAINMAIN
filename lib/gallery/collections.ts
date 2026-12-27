@@ -1,4 +1,4 @@
-export interface GalleryCorridor {
+export interface GalleryCollection {
   id: string;
   name: string;
   primaryAccent: string;
@@ -6,7 +6,7 @@ export interface GalleryCorridor {
   prestige: "STANDARD" | "HIGHEST";
 }
 
-export const GALLERY_CORRIDORS: readonly GalleryCorridor[] = [
+export const GALLERY_COLLECTIONS: readonly GalleryCollection[] = [
   { id: "SECOND_GALLERY_OTM", name: "OTM", primaryAccent: "#7A1C24", secondaryAccent: "#FF4D5E", prestige: "STANDARD" },
   { id: "SECOND_GALLERY_OTN", name: "OTN", primaryAccent: "#1E2952", secondaryAccent: "#6C8CFF", prestige: "STANDARD" },
   { id: "SECOND_GALLERY_CLEAVE", name: "CLEAVE", primaryAccent: "#7C3F11", secondaryAccent: "#F59E0B", prestige: "STANDARD" },
@@ -19,10 +19,10 @@ export const GALLERY_CORRIDORS: readonly GalleryCorridor[] = [
   { id: "SECOND_GALLERY_HALL_OF_FAME", name: "HALL OF FAME", primaryAccent: "#78350F", secondaryAccent: "#FDE047", prestige: "HIGHEST" },
 ] as const;
 
-if (GALLERY_CORRIDORS.length !== 10) {
-  throw new Error("The Gallery Wing must contain exactly ten corridors.");
+if (GALLERY_COLLECTIONS.length !== 10) {
+  throw new Error("The Gallery must contain exactly ten corridors.");
 }
 
-export function getGalleryCorridor(id: string): GalleryCorridor | undefined {
-  return GALLERY_CORRIDORS.find((corridor) => corridor.id === id);
+export function getGalleryCollection(id: string): GalleryCollection | undefined {
+  return GALLERY_COLLECTIONS.find((corridor) => corridor.id === id);
 }

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export async function GalleryCorridorPanel({
+export async function GalleryCollection({
   supabase,
   locationId,
 }: {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 
@@ -24,7 +24,7 @@ export default async function GalleryPage() {
         <p>Explore the ten permanent collections. Choose a collection to enter its exhibition.</p>
       </section>
       <section className="member-gallery-grid" aria-label="Gallery collections">
-        {GALLERY_CORRIDORS.map((gallery) => (
+        {GALLERY_COLLECTIONS.map((gallery) => (
           <Link
             className="workspace-gallery-card"
             href={`/gallery/${slugify(gallery.name)}`}

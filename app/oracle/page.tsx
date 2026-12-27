@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
+import { OraclePanel } from "@/components/oracle/OraclePanel";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 
@@ -23,10 +23,9 @@ export default async function OraclePage({ searchParams }: PageProps) {
         <p>A private space for reflection, stories and entries preserved to your account.</p>
       </section>
       <div className="member-page-content">
-        <OracleChamberPanel
+        <OraclePanel
           supabase={supabase}
           memberId={memberId}
-          locationId="FIRST_ORACLE_CHAMBER"
           message={query.message}
           error={query.error}
         />
