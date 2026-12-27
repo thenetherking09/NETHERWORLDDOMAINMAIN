@@ -333,7 +333,13 @@ export function ContactConversation({
                   <video src={message.signedUrl} controls preload="metadata" />
                 ) : null}
                 {message.message_type === "VOICE" && message.signedUrl ? (
-                  <audio src={message.signedUrl} controls preload="metadata" />
+                  <div className="contact-voice-message">
+                    <span className="contact-voice-icon" aria-hidden="true">♫</span>
+                    <div className="contact-voice-content">
+                      <strong>Voice message</strong>
+                      <audio src={message.signedUrl} controls preload="metadata" />
+                    </div>
+                  </div>
                 ) : null}
                 {message.message_type === "FILE" && message.signedUrl ? (
                   <a href={message.signedUrl} target="_blank" rel="noreferrer" download={message.attachment_name ?? true}>
@@ -345,7 +351,7 @@ export function ContactConversation({
                 {pinnedMessageIds.has(message.id) ? <small className="contact-message-pinned">Pinned</small> : null}
                 {message.expires_at ? <small className="contact-message-expiry">Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.expires_at))}</small> : null}
                 <time dateTime={message.created_at}>
-                  {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.created_at))}
+                  {new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(message.created_at))}
                 </time>
                 {mine && message.read_at ? <span className="contact-message-seen">Seen</span> : null}
                 <div className="contact-message-actions" aria-label="Message actions">
@@ -390,8 +396,14 @@ export function ContactConversation({
           onChange={(event) => setBody(event.target.value)}
           maxLength={4000}
           rows={2}
-          placeholder="Write a message…"
+          placeholder="Message…"
           aria-label="Message"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
         />
         <div className="contact-composer-actions">
           <label className="contact-expiry-control"><span>Message expiry</span><select value={expiryDays} onChange={(event) => setExpiryDays(event.target.value)} disabled={busy || recording}><option value="0">Keep forever</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
