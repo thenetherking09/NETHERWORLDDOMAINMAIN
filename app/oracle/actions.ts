@@ -20,7 +20,7 @@ export async function saveOracleReflectionAction(formData: FormData) {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const memberId = claimsData?.claims?.sub;
-  if (!memberId) redirect("/realm");
+  if (!memberId) redirect("/signet");
 
   const promptCode = read(formData, "promptCode");
   const reflection = read(formData, "reflection");
