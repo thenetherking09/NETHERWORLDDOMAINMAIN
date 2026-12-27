@@ -66,14 +66,12 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
   if (!member || !member.accountActive) redirect("/realm?error=account-restricted");
   if (!(await canEnterLocation(supabase, member, locationId))) notFound();
 
-  if (locationId === "BASEMENT_CONNECTION_CHAMBER") {
-    // Render the Contacts directory as a castle room below.
-  }
   if (GALLERY_SLUGS[locationId]) redirect(`/gallery/${GALLERY_SLUGS[locationId]}`);
 
   const gallery = getGalleryCorridor(locationId);
   const title = gallery?.name ?? location.name;
   const floorLabel = location.floor === "BASEMENT" ? "BASEMENT" : location.floor;
+  const activeNavigation = locationId === "BASEMENT_CONNECTION_CHAMBER" ? "contacts" : locationId.startsWith("FIRST_ORACLE_") ? "oracle" : "landing";
   const common = { supabase, message: query.message, error: query.error };
   let panel: ReactNode = (
     <section className="castle-room-description">
@@ -207,7 +205,7 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
 
   return (
     <main className="castle-shell room-page">
-      <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Resident"} active="landing" />
+      <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Resident"} active={activeNavigation} />
       <div className="castle-room-breadcrumb"><Link href="/workspace">← Castle floor directory</Link><span>{floorLabel} FLOOR</span></div>
       <RoomSceneCanvas roomName={title} floor={floorLabel} description={location.floor === "SECOND" ? "A permanent gallery and noble corridor within the castle." : "A registered chamber within the living Gothic castle."} navigationMode={member.navigationMode} reducedMotion={member.reducedMotion} lightingProfile={member.lightingProfile} galleryPrimaryAccent={gallery?.primaryAccent} gallerySecondaryAccent={gallery?.secondaryAccent} isHallOfFame={gallery?.prestige === "HIGHEST"} weatherProfile={member.weatherProfile} timeOfDay={member.timeOfDay} fogDensity={member.fogDensity} />
       <div className="castle-room-content">{panel}{residentGuide}</div>
