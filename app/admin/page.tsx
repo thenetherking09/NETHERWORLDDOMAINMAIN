@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveGalleryHoverVideoAction, updateMemberAction } from "./actions";
-import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
@@ -26,9 +26,8 @@ const errors: Record<string, string> = {
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ admin, memberId }, query] = await Promise.all([requireDomainAdmin(), searchParams]);
-  const [{ data: profiles, error: profilesError }, usersResult, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
+  const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
-    admin.auth.admin.listUsers({ page: 1, perPage: 250 }),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(200),
     admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_id"]),
@@ -89,7 +88,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             const asset = imageById.get(item.media_asset_id)!;
             const src = imageUrlById.get(asset.id);
             return <article className={item.id === featuredItemId ? "admin-media-card is-selected" : "admin-media-card"} key={item.id}>
-              {src ? <img src={src} alt="" loading="lazy" /> : <div className="admin-media-placeholder">Preview unavailable</div>}
+              {src ? <Image src={src} alt="" width={480} height={320} unoptimized /> : <div className="admin-media-placeholder">Preview unavailable</div>}
               <strong>{item.title}</strong>{item.id === featuredItemId ? <span className="admin-selected-label">CURRENT FEATURE</span> : null}
             </article>;
           })}
@@ -115,10 +114,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <section id="members" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">ACCOUNT DIRECTORY</p><h2>Members</h2><p>Showing up to 250 accounts. Sensitive authentication credentials are never displayed.</p></div><span className="admin-count">{profiles?.length ?? 0} members</span></div>
-        {profilesError || usersResult.error ? <p className="admin-error">Member directory could not be loaded.</p> : (
+        {profilesError ? <p className="admin-error">Member directory could not be loaded.</p> : (
           <div className="admin-member-list">
             {(profiles ?? []).map((profile) => {
-              const user = userById.get(profile.id);
               return <article className="admin-member-row" key={profile.id}>
                 <div className="admin-member-identity">
                   <strong>{profile.display_name || profile.signet || "Unnamed member"}</strong>

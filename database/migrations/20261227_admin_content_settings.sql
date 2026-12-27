@@ -23,6 +23,6 @@ create policy site_content_settings_member_read
   using (true);
 
 comment on table public.site_content_settings is
-  'Publicly readable presentation choices; all writes are restricted to the server-side service role and allowlisted admins.';
+  'Presentation choices are readable by authenticated members; writes are restricted to the server-side service role and allowlisted admins.';
 
 commit;

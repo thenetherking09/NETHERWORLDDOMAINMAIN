@@ -32,3 +32,10 @@ The Telegram webhook, bot processing, account-linking endpoint, and Signet accou
 ## Notes
 
 The main application is intentionally a simple 2D portal. The separate 3D repository is retained as a backup/reference project; no 3D code is imported into this app.
+
+
+## Admin panel
+
+The separate admin console is available at `/admin`. Access is allowlisted on the server using the comma-separated Vercel environment variable `DOMAIN_ADMIN_USER_IDS` (Supabase Auth UUIDs only). Never expose this variable with a `NEXT_PUBLIC_` prefix.
+
+Before using the panel, apply `database/migrations/20261227_admin_content_settings.sql` in the Supabase SQL editor. The panel can select an existing Hall of Fame image, choose the Gallery hover-preview video, inspect the member directory, update display names, and change account status. Member account changes do not delete Auth users or stored media.

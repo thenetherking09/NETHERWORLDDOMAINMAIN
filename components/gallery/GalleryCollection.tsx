@@ -25,12 +25,16 @@ export async function GalleryCollection({
     );
   }
 
-  const { data: items, error: itemsError } = await supabase
-    .from("gallery_items")
-    .select("id, media_asset_id, title, description, visibility_state, display_order, created_at")
-    .eq("corridor_id", locationId)
-    .order("display_order", { ascending: true })
-    .order("created_at", { ascending: false });
+  const [{ data: items, error: itemsError }, { data: featureSetting }] = await Promise.all([
+    supabase.from("gallery_items")
+      .select("id, media_asset_id, title, description, visibility_state, display_order, created_at")
+      .eq("corridor_id", locationId).order("display_order", { ascending: true })
+      .order("created_at", { ascending: false }),
+    supabase.from("site_content_settings").select("setting_value")
+      .eq("setting_key", "hall_of_fame_featured_item_id").maybeSingle(),
+  ]);
+  const featuredItemId = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSetting?.setting_value === "string"
+    ? featureSetting.setting_value : null;
 
   const assetIds = (items ?? []).map((item) => item.media_asset_id);
   const { data: assets, error: assetsError } = assetIds.length
@@ -91,7 +95,7 @@ export async function GalleryCollection({
       ) : items && items.length > 0 ? (
         <div className="gallery-item-grid">
           {items.map((item, index) => (
-            <article className="gallery-item-card" key={item.id}>
+            <article className={item.id === featuredItemId ? "gallery-item-card gallery-item-featured" : "gallery-item-card"} key={item.id}>
               <div className="gallery-item-art">
                 {(() => {
                   const asset = assetById.get(item.media_asset_id);
@@ -132,7 +136,7 @@ export async function GalleryCollection({
                 })()}
               </div>
               <div className="gallery-item-copy">
-                <span className="gallery-item-number">EXHIBIT {String(index + 1).padStart(2, "0")}</span>
+                <span className="gallery-item-number">{item.id === featuredItemId ? "HALL OF FAME FEATURE" : `EXHIBIT ${String(index + 1).padStart(2, "0")}`}</span>
                 <h3>{item.title}</h3>
                 {item.description ? <p>{item.description}</p> : null}
                 {item.visibility_state !== "PUBLIC" ? (

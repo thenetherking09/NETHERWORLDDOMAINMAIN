@@ -11,17 +11,24 @@ export default async function WorkspacePage() {
   const { supabase, profile } = await requireActiveMember();
   const displayName = profile.display_name ?? profile.signet ?? "Member";
 
-  const { data: featuredVideos } = await supabase
-    .from("media_assets")
-    .select("storage_bucket, storage_path")
-    .eq("media_type", "VIDEO")
-    .eq("visibility_state", "PUBLIC")
-    .eq("processing_state", "READY")
-    .order("created_at", { ascending: false })
-    .limit(1);
+  const [{ data: featuredVideos }, { data: contentSetting }] = await Promise.all([
+    supabase.from("media_assets").select("id, storage_bucket, storage_path")
+      .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
+      .eq("processing_state", "READY").order("created_at", { ascending: false }).limit(1),
+    supabase.from("site_content_settings").select("setting_value")
+      .eq("setting_key", "gallery_hover_video_asset_id").maybeSingle(),
+  ]);
 
   let galleryPreviewUrl: string | null = null;
-  const featuredVideo = featuredVideos?.[0];
+  const selectedVideoId = typeof contentSetting?.setting_value === "string" ? contentSetting.setting_value : null;
+  let featuredVideo = featuredVideos?.[0];
+  if (selectedVideoId) {
+    const { data: selectedVideo } = await supabase.from("media_assets")
+      .select("id, storage_bucket, storage_path").eq("id", selectedVideoId)
+      .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
+      .eq("processing_state", "READY").maybeSingle();
+    if (selectedVideo) featuredVideo = selectedVideo;
+  }
   if (featuredVideo) {
     const { data: signedVideo } = await supabase.storage
       .from(featuredVideo.storage_bucket)

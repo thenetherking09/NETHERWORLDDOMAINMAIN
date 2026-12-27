@@ -116,4 +116,18 @@ async function run() {
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
   assert.equal(retiredBootstrap.status, 404, "The founder bootstrap endpoint must be removed.");
+  process.stdout.write("HTTP smoke tests passed: portal, Signet page, removed castle routes, callback guard and Telegram account linking.\\n");
+}
 
+try {
+  await run();
+} finally {
+  server.kill("SIGTERM");
+  if (server.exitCode === null) {
+    await Promise.race([
+      new Promise((resolve) => server.once("exit", resolve)),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+  }
+  if (server.exitCode === null) server.kill("SIGKILL");
+}
