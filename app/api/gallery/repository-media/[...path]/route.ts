@@ -12,8 +12,19 @@ function encodeRepositoryPath(segments: string[]) {
 
 function resolveMediaUrl(segments: string[]) {
   const path = segments.join("/");
-  const isImage = /^gallery\\/Images\\/Otm (?:1-1000|1001-2000)\\/\\d+\\.jpg$/i.test(path);
-  const isVideo = /^gallery\\/Clips\\/Otm Clips\\/[^/]+\\.mp4$/i.test(path);
+  const fileName = segments.at(-1) ?? "";
+  const imageFolder =
+    path.startsWith("gallery/Images/Otm 1-1000/") ||
+    path.startsWith("gallery/Images/Otm 1001-2000/");
+  const isImage =
+    imageFolder &&
+    /^\d+$/.test(fileName.slice(0, -4)) &&
+    fileName.toLowerCase().endsWith(".jpg");
+  const isVideo =
+    path.startsWith("gallery/Clips/Otm Clips/") &&
+    path.slice("gallery/Clips/Otm Clips/".length).length > 0 &&
+    !path.slice("gallery/Clips/Otm Clips/".length).includes("/") &&
+    fileName.toLowerCase().endsWith(".mp4");
 
   if (!isImage && !isVideo) return null;
 
