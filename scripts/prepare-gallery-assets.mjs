@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
+import { cp, mkdir, open, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -29,8 +29,10 @@ if (jpgs.length !== expected.jpg || mp4s.length !== expected.mp4) {
 for (const file of [...jpgs, ...mp4s]) {
   const info = await stat(file);
   if (info.size < 1024) throw new Error(`Gallery asset is unexpectedly small: ${path.relative(root, file)}`);
-  const sample = await readFile(file, { encoding: "utf8", flag: "r" }).then((value) => value.slice(0, 200)).catch(() => "");
-  if (sample.startsWith("version https://git-lfs.github.com/spec/v1")) {
+  const handle = await open(file, "r");
+  const sample = Buffer.alloc(200);
+  try { await handle.read(sample, 0, sample.length, 0); } finally { await handle.close(); }
+  if (sample.toString("utf8").startsWith("version https://git-lfs.github.com/spec/v1")) {
     throw new Error(`Unresolved Git LFS pointer: ${path.relative(root, file)}. Fetch Git LFS objects before building.`);
   }
 }
