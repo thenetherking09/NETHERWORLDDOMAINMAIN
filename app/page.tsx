@@ -8,7 +8,6 @@ const portals = [
   { href: "/gallery", title: "GALLERY", subtitle: "Images and video collections", mark: "✧" },
   { href: "/oracle", title: "ORACLE", subtitle: "Private notes and reflections", mark: "◈" },
   { href: "/contacts", title: "CONTACTS", subtitle: "People and conversations", mark: "⌘" },
-  { href: "/signet#telegram", title: "TELEGRAM", subtitle: "Connect your Telegram account", mark: "➤" },
 ];
 
 export default async function HomePage() {
