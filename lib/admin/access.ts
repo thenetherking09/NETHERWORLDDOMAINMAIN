@@ -29,7 +29,7 @@ async function getAdminContext() {
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2") redirect("/signet?mfa=required");
   const { data: sessions, error: sessionError } = await supabase.rpc("list_my_sessions");
-  if (sessionError || !sessions?.some((session) => session.is_current)) redirect("/signet?error=session-revoked");
+  if (sessionError || !sessions?.some((session: { is_current: boolean }) => session.is_current)) redirect("/signet?error=session-revoked");
   const { data: profile, error: profileError } = await supabase.from("profiles")
     .select("account_status").eq("id", memberId).maybeSingle();
   if (profileError || profile?.account_status !== "ACTIVE") redirect("/signet?error=account-restricted");
