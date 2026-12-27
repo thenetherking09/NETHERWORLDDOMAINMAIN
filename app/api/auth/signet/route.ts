@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
   }
 
   const normalized = signet.toLocaleLowerCase("en-US");
-  const isFounderSignet = normalized === "netherworld domain emperor";
+  const isFounderSignet = normalized === "netherworld domain";
   if (mode === "register" && isFounderSignet) {
     const bootstrapSecret = process.env.NETHER_EMPEROR_BOOTSTRAP_KEY;
     if (!bootstrapSecret || bootstrapSecret.length < 32) {
@@ -249,7 +249,7 @@ export async function POST(request: NextRequest) {
 
       if (isFounderSignet) {
         const { data: bootstrapped, error: bootstrapError } = await admin.rpc(
-          "bootstrap_netherworld_emperor",
+          "bootstrap_netherworld_admin",
           { p_member_id: created.user.id },
         );
         if (bootstrapError || bootstrapped !== true) {
@@ -257,8 +257,8 @@ export async function POST(request: NextRequest) {
           if (bootstrapError) console.error("Founder bootstrap transaction failed:", bootstrapError);
           return jsonError(
             bootstrapError?.message?.includes("already established")
-              ? "The one-time founder position has already been claimed."
-              : "Founder verification could not complete. No account was retained; check the database bootstrap migration.",
+              ? "The one-time founder account has already been created."
+              : "Founder verification could not complete. No account was retained. Please try again later.",
             bootstrapError?.message?.includes("already established") ? 409 : 503,
           );
         }
