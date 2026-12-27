@@ -19,12 +19,15 @@ This audit distinguishes code that exists from code that is actually reachable a
 
 ### 1. Castle world and navigation
 
-- `/castle` currently redirects to `/workspace`.
-- `/castle/locations/[locationId]` redirects most locations to `/workspace`; only a few special routes are redirected to separate feature pages.
-- `/workspace` is a three-card landing page for Contacts, Gallery and Oracle, not the requested castle floor map.
-- `WorkspaceNavigation` exposes only Landing, Contacts, Gallery and Oracle.
-- The old castle layout currently renders children without restoring a castle shell.
-- A number of `components/world/*` panels exist but are not connected through the active location route.
+**Initial route reconnection now implemented on this branch:**
+- `/` is a cinematic Dark Castle Gate leading to the Signet Portal.
+- `/workspace` is now a four-level authenticated castle directory (Basement, First, Second, Third), filtered by active registered locations and the member's rank/permissions.
+- `/castle/locations/[locationId]` now verifies active Signet membership and server-side location access before rendering a room.
+- Existing panels are reconnected for the Chamber of Souls, personal archive/collections/chronicle/preferences/security, Grand Hall, announcements, Registry, Community Hall, Imperial rooms and the granular Third Floor offices.
+- Resident guides and opt-in ambience are mounted in room visits.
+- The navigation label now identifies the Castle rather than a generic landing page.
+
+**Still to verify:** every canonical room and route, role/rank edge cases, active/inactive registry behavior, and direct-route denial with a real authenticated test matrix.
 
 ### 2. Gallery source of truth
 
