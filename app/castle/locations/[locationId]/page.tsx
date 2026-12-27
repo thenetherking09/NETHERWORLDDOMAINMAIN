@@ -7,6 +7,7 @@ import { createMemberChamberLocation, getWorldLocation } from "@/lib/world/locat
 import { getGalleryCorridor } from "@/lib/world/galleries";
 import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
+import { ContactsDirectoryPanel } from "@/components/contacts/ContactsDirectoryPanel";
 import { CommunityHallPanel } from "@/components/world/CommunityHallPanel";
 import { DecreeChamberPanel } from "@/components/world/DecreeChamberPanel";
 import { ImperialChamberPanel } from "@/components/world/ImperialChamberPanel";
@@ -65,16 +66,8 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
   if (!member || !member.accountActive) redirect("/realm?error=account-restricted");
   if (!(await canEnterLocation(supabase, member, locationId))) notFound();
 
-  if (locationId === "BASEMENT_CONNECTION_CHAMBER") redirect("/contacts");
-  if (locationId === "FIRST_ORACLE_CHAMBER" || locationId === "FIRST_ORACLE_ARCHIVE") {
-    const oracle = await OracleChamberPanel({ supabase, memberId, locationId, message: query.message, error: query.error });
-    return (
-      <main className="castle-shell room-page">
-        <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Resident"} active="oracle" />
-        <div className="castle-room-breadcrumb"><Link href="/workspace">← Castle floor directory</Link><span>FIRST FLOOR</span></div>
-        <div className="castle-room-content">{oracle}</div>
-      </main>
-    );
+  if (locationId === "BASEMENT_CONNECTION_CHAMBER") {
+    // Render the Contacts directory as a castle room below.
   }
   if (GALLERY_SLUGS[locationId]) redirect(`/gallery/${GALLERY_SLUGS[locationId]}`);
 
@@ -91,6 +84,13 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
   );
 
   switch (locationId) {
+    case "BASEMENT_CONNECTION_CHAMBER":
+      panel = await ContactsDirectoryPanel({ supabase, memberId, message: query.message, error: query.error });
+      break;
+    case "FIRST_ORACLE_CHAMBER":
+    case "FIRST_ORACLE_ARCHIVE":
+      panel = await OracleChamberPanel({ supabase, memberId, locationId, message: query.message, error: query.error });
+      break;
     case "BASEMENT_CHAMBER_OF_SOULS":
       panel = await ProfileChamberPanel({ supabase, memberId, titleDisplay: member.titleDisplay, ...common });
       break;
