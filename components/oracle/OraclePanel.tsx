@@ -28,7 +28,7 @@ export async function OraclePanel({
 }) {
   const [{ data: configuration }, { data: entries, error: entriesError }, { data: galleryItems, error: galleryError }] = await Promise.all([
     supabase.from("oracle_configuration").select("enabled, configuration").eq("singleton", true).maybeSingle(),
-    supabase.from("oracle_entries").select("id, entry_type, title, content, created_at")
+    supabase.from("oracle_entries").select("id, entry_type, title, content, created_at, tags, mood_code, is_favorite, intention")
       .eq("owner_id", memberId).order("created_at", { ascending: false }).limit(30),
     supabase.from("gallery_items")
       .select("id, media_asset_id, title, description, corridor_id")
@@ -113,6 +113,11 @@ export async function OraclePanel({
             <span>Your reflection</span>
             <textarea name="reflection" rows={5} maxLength={8000} required placeholder="Write privately. This entry belongs to your signet alone." />
           </label>
+          <div className="oracle-entry-options">
+            <label><span>Tags (comma separated)</span><input name="tags" maxLength={300} placeholder="ideas, memories, decisions" /></label>
+            <label><span>Mood</span><select name="moodCode" defaultValue=""><option value="">No mood label</option><option value="CALM">Calm</option><option value="HOPEFUL">Hopeful</option><option value="FOCUSED">Focused</option><option value="UNCERTAIN">Uncertain</option><option value="GRATEFUL">Grateful</option><option value="LOW">Low</option></select></label>
+            <label><span>Private intention (optional)</span><input name="intention" maxLength={300} placeholder="Something I want to keep in mind…" /></label>
+          </div>
 
           <div className="oracle-gallery-picker">
             <div className="oracle-gallery-picker-heading">
@@ -153,9 +158,9 @@ export async function OraclePanel({
             const media = Array.isArray(content.gallery_media) ? content.gallery_media : [];
             return (
               <article className="oracle-entry" key={entry.id}>
-                <div><span className="oracle-entry-type">{entry.entry_type} · {new Date(entry.created_at).toLocaleDateString()}</span><h4>{entry.title ?? "Preserved Reflection"}</h4></div>
+                <div><span className="oracle-entry-type">{entry.entry_type} · {new Date(entry.created_at).toLocaleDateString()}{entry.mood_code ? ` · ${entry.mood_code}` : ""}</span><h4>{entry.title ?? "Preserved Reflection"}</h4></div>
                 <div className="oracle-entry-body">
-                  {reflection ? <p>{reflection}</p> : <p className="oracle-entry-empty">This entry has no reflection text.</p>}
+                  {reflection ? <p>{reflection}</p> : <p className="oracle-entry-empty">This entry has no reflection text.</p>}{entry.tags?.length ? <p className="oracle-entry-tags">{entry.tags.join(" · ")}</p> : null}{entry.intention ? <p className="oracle-entry-intention">Intention: {entry.intention}</p> : null}
                   {media.length ? <div className="oracle-entry-media">{media.map((item, index) => {
                     if (!item || typeof item !== "object") return null;
                     const record = item as Record<string, unknown>;
