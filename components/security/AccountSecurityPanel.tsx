@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type TotpFactor = { id: string; friendly_name?: string | null; status: "verified" | "unverified" };
@@ -19,28 +19,28 @@ export function AccountSecurityPanel() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function refreshFactors() {
+  const refreshFactors = useCallback(async () => {
     const { data, error: factorError } = await supabase.auth.mfa.listFactors();
     if (factorError) {
       setError("Two-factor settings could not be loaded.");
       return;
     }
     setFactors((data?.totp ?? []) as TotpFactor[]);
-  }
+  }, [supabase]);
 
-  async function refreshSessions() {
+  const refreshSessions = useCallback(async () => {
     const { data, error: sessionError } = await supabase.rpc("list_my_sessions");
     if (sessionError) {
       setError("Signed-in devices could not be loaded. Apply the session management migration.");
       return;
     }
     setSessions((data ?? []) as SessionRow[]);
-  }
+  }, [supabase]);
 
   useEffect(() => {
     void refreshFactors();
     void refreshSessions();
-  }, []);
+  }, [refreshFactors, refreshSessions]);
 
   async function beginEnrollment() {
     setBusy(true); setError(""); setMessage("");
@@ -126,7 +126,7 @@ export function AccountSecurityPanel() {
       <div className="account-security-sessions">
         <h3>Signed-in devices</h3>
         {sessions.length ? sessions.map((session) => <article className="account-security-session" key={session.session_id}>
-          <div><strong>{session.user_agent || "Unknown browser or device"}</strong><span>{session.ip_address || "IP unavailable"} · {session.assurance_level || "AAL unknown"}</span><small>Last refreshed {new Date(session.updated_at).toLocaleString()} · Started {new Date(session.created_at).toLocaleString()}</small></div>
+          <div><strong>{session.user_agent || "Unknown browser or device"}</strong><span>{session.ip_address || "IP unavailable"} · {session.assurance_level || "AAL unknown"}</span><small>Last refreshed {new Date(session.updated_at || session.created_at).toLocaleString()} · Started {new Date(session.created_at).toLocaleString()}</small></div>
           {session.is_current ? <span className="account-security-current">This device</span> : <button type="button" disabled={busy} onClick={() => void revokeSession(session.session_id)}>Revoke</button>}
         </article>) : <p>No active sessions were returned.</p>}
       </div>
@@ -157,7 +157,7 @@ export function AccountSecurityPanel() {
         </div>
         <div>
           <h3>Other signed-in devices</h3>
-          <p>End all other refresh-token sessions while keeping this device signed in. Supabase does not expose a complete device inventory through this control.</p>
+          <p>End all other refresh-token sessions while keeping this device signed in. You can also revoke individual devices above.</p>
           <button type="button" className="contact-record-cancel" disabled={busy} onClick={() => void revokeOtherSessions()}>Sign out other devices</button>
         </div>
       </div>
