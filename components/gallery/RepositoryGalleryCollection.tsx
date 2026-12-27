@@ -75,7 +75,6 @@ export function RepositoryGalleryCollection({ view, page }: { view: View; page: 
       ) : (
         <div className="gallery-repository-grid gallery-repository-video-grid">
           {videos.map((path) => {
-            const filename = path.split("/").pop() ?? path;
             return (
               <article className="gallery-repository-card" key={path}>
                 <div className="gallery-repository-media gallery-repository-video">
