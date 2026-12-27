@@ -3,9 +3,9 @@ import { signOutAction } from "@/app/realm/actions";
 
 const LINKS = [
   { href: "/workspace", label: "Castle", key: "landing" },
-  { href: "/contacts", label: "Contacts", key: "contacts" },
+  { href: "/castle/locations/BASEMENT_CONNECTION_CHAMBER", label: "Contacts", key: "contacts" },
   { href: "/gallery", label: "Gallery", key: "gallery" },
-  { href: "/oracle", label: "Oracle", key: "oracle" },
+  { href: "/castle/locations/FIRST_ORACLE_CHAMBER", label: "Oracle", key: "oracle" },
 ] as const;
 
 export function WorkspaceNavigation({
