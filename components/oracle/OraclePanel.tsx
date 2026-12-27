@@ -52,6 +52,23 @@ export async function OraclePanel({
     .order("saved_at", { ascending: false }).limit(120) : { data: [] };
   const revisionsByEntry = new Map<string, typeof revisions>();
   for (const revision of revisions ?? []) revisionsByEntry.set(revision.entry_id, [...(revisionsByEntry.get(revision.entry_id) ?? []), revision]);
+  const scheduledEntries = [...(entries ?? [])].filter((entry) => Boolean(entry.scheduled_for))
+    .sort((left, right) => new Date(left.scheduled_for!).getTime() - new Date(right.scheduled_for!).getTime());
+  const calendarNow = new Date();
+  const calendarYear = calendarNow.getUTCFullYear();
+  const calendarMonth = calendarNow.getUTCMonth();
+  const calendarMonthStart = new Date(Date.UTC(calendarYear, calendarMonth, 1));
+  const calendarDaysInMonth = new Date(Date.UTC(calendarYear, calendarMonth + 1, 0)).getUTCDate();
+  const calendarOffset = calendarMonthStart.getUTCDay();
+  const calendarCells = Array.from({ length: Math.ceil((calendarOffset + calendarDaysInMonth) / 7) * 7 }, (_, index) => {
+    const day = index - calendarOffset + 1;
+    return day > 0 && day <= calendarDaysInMonth ? day : null;
+  });
+  const calendarEventsByDate = new Map<string, typeof scheduledEntries>();
+  for (const entry of scheduledEntries) {
+    const dateKey = new Date(entry.scheduled_for!).toISOString().slice(0, 10);
+    calendarEventsByDate.set(dateKey, [...(calendarEventsByDate.get(dateKey) ?? []), entry]);
+  }
 
   const assetIds = [...new Set((galleryItems ?? []).map((item) => item.media_asset_id))];
   const { data: assets } = assetIds.length
@@ -108,6 +125,27 @@ export async function OraclePanel({
       {message === "reflection-updated" ? <p className="auth-message" role="status">Your reflection was updated and its previous version was archived.</p> : null}
       {message === "revision-restored" ? <p className="auth-message" role="status">The selected revision was restored. The version it replaced was also archived.</p> : null}
       <div className="oracle-export-links"><Link href="/api/oracle/export?format=csv">Export reflections (CSV)</Link><Link href="/api/oracle/export?format=ics">Export calendar (iCalendar)</Link></div>
+      <section className="oracle-calendar" aria-label="Oracle calendar">
+        <div className="oracle-calendar-heading"><h3>{calendarMonthStart.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h3><span>{scheduledEntries.length} scheduled · UTC</span></div>
+        <div className="oracle-calendar-grid">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <strong key={day}>{day}</strong>)}
+          {calendarCells.map((day, index) => {
+            const key = day ? new Date(Date.UTC(calendarYear, calendarMonth, day)).toISOString().slice(0, 10) : "";
+            const dayEvents = key ? calendarEventsByDate.get(key) ?? [] : [];
+            return <div className={day ? "oracle-calendar-day" : "oracle-calendar-day is-empty"} key={index}>
+              {day ? <span>{day}</span> : null}
+              {dayEvents.slice(0, 2).map((event) => <small key={event.id}>{event.title || "Oracle reminder"}</small>)}
+              {dayEvents.length > 2 ? <small>+{dayEvents.length - 2} more</small> : null}
+            </div>;
+          })}
+        </div>
+        {scheduledEntries.length ? <div className="oracle-calendar-upcoming">
+          {scheduledEntries.slice(0, 12).map((entry) => <div key={entry.id}>
+            <time dateTime={entry.scheduled_for!}>{new Date(entry.scheduled_for!).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC</time>
+            <strong>{entry.title || "Oracle reminder"}</strong>
+          </div>)}
+        </div> : <p className="oracle-entry-empty">No reminders scheduled. Add a UTC calendar reminder while writing a reflection.</p>}
+      </section>
 
       <OracleGalleryCommand />
 
