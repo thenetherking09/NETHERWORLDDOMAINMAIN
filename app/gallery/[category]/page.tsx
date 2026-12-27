@@ -9,7 +9,10 @@ import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: Promise<{ category: string }>; searchParams: Promise<{ view?: string; page?: string }> };
+type PageProps = {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<{ view?: string; page?: string }>;
+};
 
 function slugify(value: string) {
   return value.toLowerCase().replace(/\s+/g, "-");
@@ -21,12 +24,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: gallery ? `${gallery.name} | Gallery | Netherworld Domain` : "Gallery | Netherworld Domain" };
 }
 
-export default async function GalleryCollectionPage({ params }: PageProps) {
-  const { category } = await params;
+export default async function GalleryCollectionPage({ params, searchParams }: PageProps) {
+  const [{ category }, query] = await Promise.all([params, searchParams]);
   const gallery = GALLERY_COLLECTIONS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
 
   const { supabase, profile } = await requireActiveMember();
+  const parsedPage = Number(query.page);
+  const page = Number.isFinite(parsedPage) ? Math.max(1, Math.floor(parsedPage)) : 1;
 
   return (
     <main className="workspace-page member-area-page">
@@ -35,7 +40,14 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
         <Link className="text-link" href="/gallery">← All collections</Link>
       </div>
       <div className="member-page-content">
-        {gallery.id === "SECOND_GALLERY_OTM" ? (\n          <RepositoryGalleryCollection\n            view={query.view === "videos" ? "videos" : "images"}\n            page={Number.isFinite(Number(query.page)) ? Math.max(1, Math.floor(Number(query.page))) : 1}\n          />\n        ) : (\n          <GalleryCollection supabase={supabase} locationId={gallery.id} />\n        )}
+        {gallery.id === "SECOND_GALLERY_OTM" ? (
+          <RepositoryGalleryCollection
+            view={query.view === "videos" ? "videos" : "images"}
+            page={page}
+          />
+        ) : (
+          <GalleryCollection supabase={supabase} locationId={gallery.id} />
+        )}
       </div>
     </main>
   );
