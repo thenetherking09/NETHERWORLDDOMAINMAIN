@@ -13,7 +13,7 @@ export async function requireActiveMember() {
   if (!memberId) redirect("/signet");
 
   const { data: sessions, error: sessionError } = await supabase.rpc("list_my_sessions");
-  if (sessionError || !sessions?.some((session) => session.is_current)) {
+  if (sessionError || !sessions?.some((session: { is_current: boolean }) => session.is_current)) {
     redirect("/signet?error=session-revoked");
   }
 
