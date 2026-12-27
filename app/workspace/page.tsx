@@ -61,6 +61,11 @@ export default async function WorkspacePage() {
         <div className="castle-resident-insignia">
           <span>RESIDENT</span><strong>{member.titleDisplay}</strong><small>{member.signet ?? "SIGNET VERIFIED"}</small>
         </div>
+        <Link className="castle-personal-chamber-entry" href={"/castle/locations/MEMBER_CHAMBER:" + memberId}>
+          <span>BASEMENT · PRIVATE RESIDENCE</span>
+          <strong>Enter Your Personal Chamber ↗</strong>
+          <small>Owner-only chamber access. Your title and chamber appearance remain separate.</small>
+        </Link>
       </section>
       <nav className="castle-floor-navigation" aria-label="Castle floors">
         {FLOORS.map((floor) => <a key={floor.code} href={`#floor-${floor.code.toLowerCase()}`}>{floor.title}</a>)}
