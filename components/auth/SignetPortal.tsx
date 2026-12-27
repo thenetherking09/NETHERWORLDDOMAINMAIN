@@ -13,7 +13,7 @@ export function SignetPortal() {
   const [recoveryKey, setRecoveryKey] = useState("");
   const [bootstrapKey, setBootstrapKey] = useState("");
   const [newRecoveryKey, setNewRecoveryKey] = useState("");
-  const isFounderSignet = signet.trim().toLocaleLowerCase("en-US") === "netherworld domain emperor";
+  const isFounderSignet = signet.trim().toLocaleLowerCase("en-US") === "netherworld domain";
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,8 +78,8 @@ export function SignetPortal() {
           <input id="signet-recovery-key" className="auth-input" name="recoveryKey" value={recoveryKey} onChange={event => setRecoveryKey(event.target.value)} autoComplete="off" placeholder="Your saved recovery key" required disabled={busy} />
         </> : null}
         {mode === "register" && isFounderSignet ? <>
-          <label className="auth-label" htmlFor="signet-bootstrap-key">Founder bootstrap key</label>
-          <input id="signet-bootstrap-key" className="auth-input" type="password" name="bootstrapKey" value={bootstrapKey} onChange={event => setBootstrapKey(event.target.value)} autoComplete="off" placeholder="Server-issued one-time founder key" required disabled={busy || Boolean(newRecoveryKey)} />
+          <label className="auth-label" htmlFor="signet-bootstrap-key">Founder verification key</label>
+          <input id="signet-bootstrap-key" className="auth-input" type="password" name="bootstrapKey" value={bootstrapKey} onChange={event => setBootstrapKey(event.target.value)} autoComplete="off" placeholder="Your one-time founder key" required disabled={busy || Boolean(newRecoveryKey)} />
           <p className="auth-note">This key is verified by the server and is never stored in your account.</p>
         </> : null}
         <label className="auth-label" htmlFor="signet-password">{mode === "recover" ? "New password" : "Password"}</label>
