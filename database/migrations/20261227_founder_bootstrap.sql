@@ -25,7 +25,8 @@ declare
 begin
   if coalesce(
     nullif(current_setting('request.jwt.claim.role', true), ''),
-    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
   ) <> 'service_role' then
     raise exception using errcode = '42501', message = 'Founder bootstrap is server-only.';
   end if;
