@@ -256,10 +256,10 @@ export async function POST(request: NextRequest) {
           await admin.auth.admin.deleteUser(created.user.id);
           if (bootstrapError) console.error("Founder bootstrap transaction failed:", bootstrapError);
           return jsonError(
-            bootstrapError?.message?.includes("already established")
+            bootstrapError?.message?.includes("already been created")
               ? "The one-time founder account has already been created."
               : "Founder verification could not complete. No account was retained. Please try again later.",
-            bootstrapError?.message?.includes("already established") ? 409 : 503,
+            bootstrapError?.message?.includes("already been created") ? 409 : 503,
           );
         }
       }
