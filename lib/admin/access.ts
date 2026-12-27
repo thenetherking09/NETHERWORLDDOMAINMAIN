@@ -5,6 +5,18 @@ import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const ADMIN_PERMISSION_CODES = [
+  "ADMIN_USERS",
+  "ADMIN_GALLERY",
+  "ADMIN_ORACLE",
+  "ADMIN_COMMUNITY",
+  "ADMIN_CHAMBERS",
+  "ADMIN_BROADCAST",
+  "ADMIN_STATISTICS",
+  "ADMIN_MODERATION",
+  "ADMIN_SYSTEM",
+] as const;
+
 export async function requireDomainAdmin() {
   if (!hasSupabasePublicConfig()) redirect("/realm");
   const supabase = await createClient();
@@ -18,22 +30,22 @@ export async function requireDomainAdmin() {
     .filter(Boolean);
   const admin = createAdminClient();
 
-  // The permanent sovereign assignment grants the founder access without
-  // relying on a manually maintained user-ID allowlist.
-  const { data: sovereign, error } = await admin
-    .from("authority_assignments")
+  const { data: permission, error } = await admin
+    .from("member_permissions")
     .select("id")
     .eq("member_id", memberId)
-    .eq("authority_code", "SOVEREIGN")
+    .eq("granted", true)
     .is("revoked_at", null)
+    .in("permission_code", [...ADMIN_PERMISSION_CODES])
+    .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
     .limit(1)
     .maybeSingle();
 
   if (error) {
-    console.error("Could not verify domain administrator authority:", error);
+    console.error("Could not verify administrator permissions:", error);
     redirect("/workspace?error=admin-verification-unavailable");
   }
-  if (!sovereign && !allowedIds.includes(memberId)) {
+  if (!permission && !allowedIds.includes(memberId)) {
     redirect("/workspace?error=admin-required");
   }
 
