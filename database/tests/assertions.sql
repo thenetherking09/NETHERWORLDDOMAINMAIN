@@ -191,7 +191,7 @@ select set_config('request.jwt.claim.role','authenticated',false);
 do $mfa_recovery_assertion$
 begin
   if exists (select 1 from auth.mfa_factors where user_id = '00000000-0000-4000-8000-000000000002') then
-    raise exception 'Verified Signet recovery must clear the member\'s lost authenticator factors.';
+    raise exception 'Verified Signet recovery must clear the member''s lost authenticator factors.';
   end if;
   if not exists (select 1 from public.audit_logs where target_member_id = '00000000-0000-4000-8000-000000000002' and action_code = 'SIGNET_MFA_FACTORS_RESET') then
     raise exception 'MFA recovery must be recorded in the audit log.';
@@ -210,7 +210,7 @@ declare
 begin
   select count(*) into v_session_count from public.list_my_sessions();
   if v_session_count <> 2 then
-    raise exception 'The session inventory must list both of the member\'s devices.';
+    raise exception 'The session inventory must list both of the member''s devices.';
   end if;
   select public.revoke_my_session('00000000-0000-4000-8000-000000000213') into v_revoked;
   if not v_revoked then
