@@ -104,6 +104,7 @@ export function ContactConversation({
       .from("contact_messages")
       .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at,edited_at,pinned_at,expires_at")
       .or(`and(sender_id.eq.${memberId},recipient_id.eq.${contactId}),and(sender_id.eq.${contactId},recipient_id.eq.${memberId})`)
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE);
 
@@ -129,6 +130,7 @@ export function ContactConversation({
       .from("contact_messages")
       .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at")
       .or(`and(sender_id.eq.${memberId},recipient_id.eq.${contactId}),and(sender_id.eq.${contactId},recipient_id.eq.${memberId})`)
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .lt("created_at", oldest)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE);
