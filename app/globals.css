@@ -1693,3 +1693,98 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .workspace-home-customizer[data-theme="midnight"] .workspace-feature-card{background:linear-gradient(145deg,rgba(25,43,76,.52),rgba(8,8,10,.9))}
 .workspace-home-customizer[data-theme="ivory"] .workspace-feature-card{background:linear-gradient(145deg,rgba(100,87,69,.34),rgba(8,8,10,.9))}
 @media(max-width:620px){.workspace-featured-collection{align-items:flex-start;flex-direction:column}.workspace-featured-collection>a span{display:block;margin:7px 0 0}}
+
+
+/* Account security, device inventory, and MFA enrollment */
+.account-security-panel {
+  width: min(100% - 40px, 1060px);
+  margin: 32px auto 60px;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid rgba(190,160,120,.22);
+  background: linear-gradient(145deg, rgba(24,19,20,.94), rgba(11,10,12,.96));
+}
+.account-security-panel > p { color: #aaa198; font: 13px/1.7 Georgia,serif; }
+.account-security-sessions, .account-security-actions > div {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(190,160,120,.16);
+}
+.account-security-sessions h3, .account-security-actions h3 {
+  margin: 0;
+  color: #e6d9c7;
+  font: 500 19px Georgia,serif;
+}
+.account-security-session, .account-security-factor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px;
+  border: 1px solid rgba(190,160,120,.14);
+  background: rgba(0,0,0,.2);
+}
+.account-security-session > div { display: grid; gap: 4px; min-width: 0; }
+.account-security-session strong, .account-security-factor span { color: #e8dfd1; font: 12px Arial,sans-serif; overflow-wrap: anywhere; }
+.account-security-session span, .account-security-session small { color: #a99e91; font: 10px/1.5 "Courier New",monospace; overflow-wrap: anywhere; }
+.account-security-current { color: #d4af37 !important; white-space: nowrap; }
+.account-security-session button, .account-security-factor button,
+.account-security-enrollment button, .account-security-actions > div > button {
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 1px solid rgba(212,175,55,.35);
+  background: rgba(20,17,17,.8);
+  color: #e8d5ac;
+  font: 10px "Courier New",monospace;
+  cursor: pointer;
+}
+.account-security-session button:disabled, .account-security-factor button:disabled { opacity: .45; cursor: not-allowed; }
+.account-security-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
+.account-security-enrollment { display: grid; justify-items: start; gap: 10px; padding-top: 12px; }
+.account-security-enrollment img { width: min(220px,100%); height: auto; padding: 8px; background: white; }
+.account-security-enrollment code { display: block; max-width: 100%; padding: 10px; overflow-wrap: anywhere; color: #f1dca9; background: rgba(0,0,0,.3); }
+.account-security-enrollment label { display: grid; gap: 7px; color: #c7b79f; font: 10px Arial,sans-serif; letter-spacing: .08em; }
+.account-security-enrollment input { min-height: 38px; padding: 9px; border: 1px solid rgba(190,160,120,.3); background: #0b0a0c; color: #eee5d8; }
+.account-security-actions p { color: #aaa198; font: 12px/1.65 Georgia,serif; }
+.oracle-export-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 22px; }
+.oracle-export-links a, .oracle-entry-edit summary {
+  color: #d4af72;
+  font: 10px "Courier New",monospace;
+  letter-spacing: .06em;
+  text-decoration: none;
+}
+.oracle-export-links a { padding: 9px 12px; border: 1px solid rgba(190,160,120,.25); }
+.oracle-entry-edit { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(190,160,120,.16); }
+.oracle-entry-edit summary { cursor: pointer; }
+.oracle-entry-edit form { display: grid; gap: 10px; margin: 12px 0; }
+.oracle-entry-edit label, .oracle-entry-options label { display: grid; gap: 7px; color: #c7b79f; font: 10px Arial,sans-serif; letter-spacing: .08em; }
+.oracle-entry-edit input, .oracle-entry-edit textarea, .oracle-entry-edit select,
+.oracle-entry-options input, .oracle-entry-options select {
+  width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid rgba(190,160,120,.25);
+  background: #0b0a0c; color: #eee5d8;
+}
+.oracle-entry-edit button, .oracle-revision-list button {
+  width: fit-content; padding: 8px 12px; border: 1px solid rgba(212,175,55,.35);
+  background: rgba(20,17,17,.8); color: #e8d5ac; font: 10px "Courier New",monospace; cursor: pointer;
+}
+.oracle-revision-list { display: grid; gap: 8px; padding-top: 10px; }
+.oracle-revision-list > strong { color: #c7b79f; font: 10px Arial,sans-serif; text-transform: uppercase; letter-spacing: .1em; }
+.oracle-revision-list form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.oracle-revision-list span { color: #a99e91; font: 10px "Courier New",monospace; }
+.contact-expiry-control { display: grid; gap: 5px; color: #b9aa94; font: 9px "Courier New",monospace; text-transform: uppercase; }
+.contact-expiry-control select { min-height: 39px; padding: 8px 10px; border: 1px solid rgba(212,175,55,.25); background: #0b0a0c; color: #e8d5ac; }
+.contact-message-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.contact-message-actions button { padding: 4px 7px; border: 1px solid rgba(212,175,55,.18); background: rgba(0,0,0,.18); color: #d8c29b; font: 9px "Courier New",monospace; cursor: pointer; }
+.contact-message-edited, .contact-message-pinned, .contact-message-expiry { display: inline-block; margin: 6px 7px 0 0; color: #bda06a; font: 9px "Courier New",monospace; }
+.admin-member-permissions { display: grid; gap: 8px; width: 100%; margin-top: 10px; }
+.admin-member-permissions > span { color: #c7b79f; font: 10px/1.5 "Courier New",monospace; overflow-wrap: anywhere; }
+.admin-member-permission-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.admin-member-permission-form label { display: grid; gap: 5px; color: #a99e91; font: 9px "Courier New",monospace; }
+.admin-member-permission-form input, .admin-member-permission-form select { min-height: 34px; max-width: 190px; padding: 7px 9px; border: 1px solid rgba(190,160,120,.25); background: #0b0a0c; color: #eee5d8; }
+.admin-member-permission-form button { min-height: 34px; padding: 7px 10px; border: 1px solid rgba(212,175,55,.35); background: rgba(20,17,17,.8); color: #e8d5ac; font: 9px "Courier New",monospace; cursor: pointer; }
+@media (max-width: 720px) {
+  .account-security-actions { grid-template-columns: 1fr; }
+  .account-security-session { align-items: flex-start; flex-direction: column; }
+  .admin-member-permission-form { align-items: stretch; flex-direction: column; }
+  .admin-member-permission-form label, .admin-member-permission-form input, .admin-member-permission-form select { width: 100%; max-width: none; }
+}
