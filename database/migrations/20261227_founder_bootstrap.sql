@@ -13,7 +13,7 @@ as $bootstrap$
 declare
   v_member_status text;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if coalesce(auth.role(), '') <> 'service_role' then
     raise exception using errcode = '42501', message = 'Founder bootstrap is server-only.';
   end if;
 
