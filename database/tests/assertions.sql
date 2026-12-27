@@ -191,7 +191,7 @@ where id = '00000000-0000-4000-8000-000000000002';
 
 do $block$
 begin
-  if (select count(*) from public.profiles) <> 2 then
+  if (select count(id) from public.profiles) <> 2 then
     raise exception 'Auth user trigger did not create both member profiles.';
   end if;
   if (select count(*) from public.member_titles where rank_code = 'commoner' and is_current) <> 2 then
@@ -212,7 +212,7 @@ select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-0
 
 do $$
 begin
-  if (select count(*) from public.profiles) <> 1 then
+  if (select count(id) from public.profiles) <> 1 then
     raise exception 'RLS exposed another member private profile.';
   end if;
   if (select count(*) from public.member_chambers) <> 2 then
@@ -246,7 +246,7 @@ select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-0
 
 do $$
 begin
-  if (select count(*) from public.profiles) <> 1 then
+  if (select count(id) from public.profiles) <> 1 then
     raise exception 'A suspended member must still be able to inspect their own profile.';
   end if;
   if (select count(*) from public.world_locations) <> 0 then
