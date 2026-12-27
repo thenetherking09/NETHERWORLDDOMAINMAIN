@@ -45,7 +45,7 @@ export default async function SignetPage({ searchParams }: PageProps) {
     const { data: profile } = await supabase.from("profiles")
       .select("display_name, signet, account_status").eq("id", memberId).maybeSingle();
     const active = profile?.account_status === "ACTIVE";
-    if (active) redirect("/workspace");
+    if (active) redirect("/");
     return (
       <main className="threshold-page"><div className="threshold-content">
         <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET</p>
