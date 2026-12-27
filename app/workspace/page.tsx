@@ -29,8 +29,8 @@ const GALLERY_SLUGS: Record<string, string> = {
 };
 
 function destination(id: string) {
-  if (id === "BASEMENT_CONNECTION_CHAMBER") return "/contacts";
-  if (id === "FIRST_ORACLE_CHAMBER" || id === "FIRST_ORACLE_WALKWAY") return "/oracle";
+  if (id === "BASEMENT_CONNECTION_CHAMBER") return "/castle/locations/BASEMENT_CONNECTION_CHAMBER";
+  if (id === "FIRST_ORACLE_CHAMBER" || id === "FIRST_ORACLE_WALKWAY") return "/castle/locations/FIRST_ORACLE_CHAMBER";
   if (GALLERY_SLUGS[id]) return `/gallery/${GALLERY_SLUGS[id]}`;
   return `/castle/locations/${id}`;
 }
