@@ -191,6 +191,15 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
       break;
   }
 
+  if (locationId.startsWith("MEMBER_CHAMBER:")) {
+    panel = (
+      <>
+        {await ProfileChamberPanel({ supabase, memberId, titleDisplay: member.titleDisplay, ...common })}
+        {await PersonalArchivePanel({ supabase, memberId })}
+      </>
+    );
+  }
+
   const accessibleDestinations = WORLD_LOCATIONS
     .filter((destination) => canEnterStaticLocation(member, destination.id))
     .map((destination) => destination.name);
