@@ -17,6 +17,10 @@ function digest(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
+function rateLimitDigest(secret: string, scope: string, value: string): string {
+  return createHmac("sha256", secret).update(`${scope}:${value}`, "utf8").digest("hex");
+}
+
 function accountEmail(signet: string): string {
   return `signet-${digest(signet.toLocaleLowerCase("en-US"))}@accounts.netherworld.invalid`;
 }
