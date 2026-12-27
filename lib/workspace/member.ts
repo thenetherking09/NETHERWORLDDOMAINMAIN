@@ -12,6 +12,11 @@ export async function requireActiveMember() {
   const memberId = claimsData?.claims?.sub;
   if (!memberId) redirect("/signet");
 
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+    redirect("/signet?mfa=required");
+  }
+
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, display_name, signet, account_status")
