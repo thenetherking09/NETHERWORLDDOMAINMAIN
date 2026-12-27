@@ -45,7 +45,7 @@ export default async function WorkspacePage() {
       <WorkspaceNavigation displayName={displayName} active="landing" />
       <section className="workspace-intro">
         <p className="eyebrow">YOUR PRIVATE SPACE</p>
-        <h1>Welcome<br /><em>{profile.display_name ?? "back"}.</em></h1>
+        <h1>Welcome<br /><em>{profile.signet ?? displayName}.</em></h1>
         <p>Your home for contacts, curated gallery collections and private Oracle reflections.</p>
       </section>
 
