@@ -17,6 +17,16 @@ create table auth.mfa_factors (
   status text not null
 );
 
+create table auth.sessions (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  user_agent text,
+  ip inet,
+  aal text
+);
+
 create or replace function auth.uid()
 returns uuid
 language sql
