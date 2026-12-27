@@ -111,6 +111,11 @@ begin
     or has_function_privilege('anon', 'public.revoke_my_session(uuid)', 'EXECUTE') then
     raise exception 'Session inventory and revocation functions must not be callable anonymously.';
   end if;
+  if has_function_privilege('anon', 'public.reset_member_mfa_factors(uuid)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.reset_member_mfa_factors(uuid)', 'EXECUTE')
+    or not has_function_privilege('service_role', 'public.reset_member_mfa_factors(uuid)', 'EXECUTE') then
+    raise exception 'Only the service role may reset MFA factors during verified recovery.';
+  end if;
   if not has_function_privilege('authenticated', 'public.list_my_sessions()', 'EXECUTE')
     or not has_function_privilege('authenticated', 'public.revoke_my_session(uuid)', 'EXECUTE') then
     raise exception 'Authenticated members must be able to manage their own sessions.';
@@ -153,6 +158,25 @@ end;
 $mfa_aal2$;
 reset role;
 delete from auth.mfa_factors where id = '00000000-0000-4000-8000-000000000201';
+
+insert into auth.mfa_factors(id,user_id,status)
+values ('00000000-0000-4000-8000-000000000202','00000000-0000-4000-8000-000000000002','verified');
+select set_config('request.jwt.claim.role','service_role',false);
+set role service_role;
+select public.reset_member_mfa_factors('00000000-0000-4000-8000-000000000002');
+reset role;
+select set_config('request.jwt.claim.role','authenticated',false);
+do $mfa_recovery_assertion$
+begin
+  if exists (select 1 from auth.mfa_factors where user_id = '00000000-0000-4000-8000-000000000002') then
+    raise exception 'Verified Signet recovery must clear the member\'s lost authenticator factors.';
+  end if;
+  if not exists (select 1 from public.audit_logs where target_member_id = '00000000-0000-4000-8000-000000000002' and action_code = 'SIGNET_MFA_FACTORS_RESET') then
+    raise exception 'MFA recovery must be recorded in the audit log.';
+  end if;
+end;
+$mfa_recovery_assertion$;
+
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
