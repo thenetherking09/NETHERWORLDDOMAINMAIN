@@ -108,12 +108,17 @@ values
   ('00000000-0000-4000-8000-000000000001','first@example.test','{"display_name":"First Member"}'::jsonb),
   ('00000000-0000-4000-8000-000000000002','second@example.test','{"display_name":"Second Member"}'::jsonb);
 
+insert into auth.sessions(id,user_id,user_agent,ip,aal)
+values
+  ('00000000-0000-4000-8000-000000000211','00000000-0000-4000-8000-000000000001','Test Browser A','127.0.0.1','aal1'),
+  ('00000000-0000-4000-8000-000000000212','00000000-0000-4000-8000-000000000002','Test Browser B','127.0.0.2','aal1');
+
 insert into auth.mfa_factors(id,user_id,status)
 values ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000001','verified');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-select set_config('request.jwt.claims','{"aal":"aal1"}',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000211","aal":"aal1"}',false);
 do $mfa_aal1$
 begin
   if private.is_active_member() then
@@ -122,7 +127,7 @@ begin
 end;
 $mfa_aal1$;
 
-select set_config('request.jwt.claims','{"aal":"aal2"}',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000211","aal":"aal2"}',false);
 do $mfa_aal2$
 begin
   if not private.is_active_member() then
@@ -156,6 +161,7 @@ $block$;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000211","aal":"aal1"}',false);
 
 do $$
 begin
@@ -189,6 +195,7 @@ reset role;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000212","aal":"aal1"}',false);
 
 do $$
 begin
@@ -220,6 +227,7 @@ reset role;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000211","aal":"aal1"}',false);
 
 do $sovereign_tests$
 begin
@@ -309,6 +317,7 @@ $post_sovereign_assertions$;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000212","aal":"aal1"}',false);
 
 do $empress_separation_tests$
 begin
@@ -385,6 +394,7 @@ reset role;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000212","aal":"aal1"}',false);
 
 select public.set_gallery_item_visibility(
   '00000000-0000-4000-8000-000000000102',
