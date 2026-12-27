@@ -43,7 +43,6 @@ export default async function GalleryPage() {
         .in("id", uniqueAssetIds).eq("media_type", "VIDEO")
         .eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
     : { data: [] };
-  const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
   const signedById = new Map<string, string>();
   await Promise.all((assets ?? []).map(async (asset) => {
     const { data } = await supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
