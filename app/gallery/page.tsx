@@ -4,6 +4,8 @@ import Link from "next/link";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
+import { loadMemberContext } from "@/lib/world/server-access";
+import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Gallery | Netherworld Domain" };
@@ -13,11 +15,14 @@ function slugify(value: string) {
 }
 
 export default async function GalleryPage() {
-  const { profile } = await requireActiveMember();
+  const { supabase, memberId, profile } = await requireActiveMember();
+  const member = await loadMemberContext(supabase, memberId);
+  if (!member || !member.accountActive) return null;
 
   return (
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
+      <RoomSceneCanvas roomName="Gallery Wing" floor="SECOND" description="Ten permanent exhibition corridors within the castle's upper gallery floor." navigationMode={member.navigationMode} reducedMotion={member.reducedMotion} lightingProfile={member.lightingProfile} weatherProfile={member.weatherProfile} timeOfDay={member.timeOfDay} fogDensity={member.fogDensity} />
       <section className="member-page-intro">
         <p className="eyebrow">THE COLLECTIONS</p>
         <h1>Gallery.</h1>
