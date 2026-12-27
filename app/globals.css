@@ -140,3 +140,254 @@
 }
 
 .admin-related-video-form{display:grid;gap:7px;margin-top:8px}.admin-related-video-form label{color:#b9aa96;font:10px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}.admin-related-video-form select{width:100%;min-width:0;padding:9px;border:1px solid rgba(190,160,120,.3);background:#121012;color:#eee5d8}.admin-related-video-form button{padding:9px 12px;border:1px solid rgba(190,160,120,.35);background:#211a19;color:#e9e2d5;cursor:pointer}.gallery-related-video{padding:12px;border:1px solid rgba(190,160,120,.2);background:rgba(10,9,10,.8)}.gallery-related-video video{display:block;width:100%;max-height:340px;margin-top:8px;background:#050505}.workspace-admin-entry{width:min(100% - 36px,1100px);margin:18px auto 0;text-align:right}.workspace-admin-entry a{color:#c6a879;font:11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}.workspace-admin-entry a:hover{color:#f0d7ad}
+
+
+/* Signet access portal */
+.threshold-page {
+  --signet-ivory: #f2e3c6;
+  --signet-gold: #d4af37;
+  --signet-red: #9e0b0f;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow-x: hidden;
+  padding: clamp(28px, 6vh, 72px) 18px;
+  color: var(--signet-ivory);
+  background: #050505 url("/bg/index-bg.webp") center / cover fixed no-repeat;
+  font-family: "Courier New", monospace;
+}
+.threshold-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(52, 12, 15, .24), transparent 58%),
+    linear-gradient(180deg, rgba(0,0,0,.70), rgba(0,0,0,.84));
+  pointer-events: none;
+}
+.threshold-content {
+  width: min(100%, 720px);
+  margin: auto;
+  text-align: center;
+}
+.threshold-content > .eyebrow {
+  margin: 0 0 22px;
+  color: rgba(212,175,55,.78);
+  font: 600 10px/1.7 "Courier New", monospace;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+}
+.threshold-content > h1 {
+  margin: 0;
+  color: var(--signet-ivory);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(38px, 7vw, 72px);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: .025em;
+  text-shadow: 0 8px 34px #000, 0 0 26px rgba(0,0,0,.8);
+}
+.threshold-content > h1 em {
+  color: var(--signet-gold);
+  font-weight: 400;
+}
+.threshold-intro {
+  max-width: 540px;
+  margin: 18px auto 28px;
+  color: rgba(242,227,198,.72);
+  font: 14px/1.8 Georgia, serif;
+}
+.threshold-panel,
+.signet-auth-card {
+  width: min(100%, 540px);
+  margin: 30px auto 0;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid rgba(212,175,55,.38);
+  background:
+    linear-gradient(145deg, rgba(23,17,16,.96), rgba(5,5,6,.97));
+  box-shadow: 0 22px 70px rgba(0,0,0,.62), inset 0 1px rgba(255,255,255,.035);
+  text-align: left;
+  backdrop-filter: blur(12px);
+}
+.threshold-panel h2,
+.signet-auth-card h2 {
+  margin: 10px 0 12px;
+  color: var(--signet-ivory);
+  font: 500 clamp(22px, 3vw, 30px)/1.2 Georgia, serif;
+  letter-spacing: .02em;
+}
+.threshold-panel > p {
+  color: rgba(242,227,198,.68);
+  font: 13px/1.8 Georgia, serif;
+}
+.panel-status {
+  display: inline-block;
+  color: var(--signet-gold);
+  font: 10px/1.5 "Courier New", monospace;
+  letter-spacing: .16em;
+}
+.auth-note {
+  margin: 0 0 20px;
+  color: rgba(242,227,198,.65);
+  font: 12px/1.7 Georgia, serif;
+}
+.signet-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 6px;
+  margin: 22px 0;
+  padding: 5px;
+  border: 1px solid rgba(212,175,55,.2);
+  background: rgba(0,0,0,.38);
+}
+.signet-mode-switch button {
+  min-height: 38px;
+  padding: 8px 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(242,227,198,.62);
+  font: 10px "Courier New", monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.signet-mode-switch button:hover,
+.signet-mode-switch button.is-active {
+  border-color: rgba(212,175,55,.48);
+  background: rgba(158,11,15,.22);
+  color: var(--signet-ivory);
+}
+.signet-mode-switch button:disabled { opacity: .45; cursor: not-allowed; }
+.signet-form { display: grid; gap: 10px; }
+.auth-label {
+  margin-top: 7px;
+  color: rgba(212,175,55,.88);
+  font: 10px/1.5 "Courier New", monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.auth-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid rgba(212,175,55,.28);
+  border-radius: 0;
+  outline: none;
+  background: rgba(0,0,0,.72);
+  color: var(--signet-ivory);
+  font: 14px "Courier New", monospace;
+  box-shadow: inset 0 1px 5px rgba(0,0,0,.5);
+}
+.auth-input::placeholder { color: rgba(242,227,198,.32); }
+.auth-input:focus {
+  border-color: var(--signet-gold);
+  box-shadow: 0 0 0 2px rgba(212,175,55,.12), inset 0 1px 5px rgba(0,0,0,.5);
+}
+.auth-input:disabled { opacity: .6; }
+.auth-button,
+.gate-action {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 13px 18px;
+  border: 1px solid rgba(212,175,55,.72);
+  border-radius: 0;
+  background: linear-gradient(135deg, #780b10, #3b080b);
+  color: #fff1d5;
+  font: 600 11px "Courier New", monospace;
+  letter-spacing: .16em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.auth-button:hover,
+.gate-action:hover {
+  border-color: #f0d27c;
+  background: linear-gradient(135deg, #a20d14, #56090e);
+  transform: translateY(-1px);
+}
+.auth-button:disabled { opacity: .55; cursor: wait; transform: none; }
+.auth-button-secondary {
+  border-color: rgba(212,175,55,.32);
+  background: rgba(0,0,0,.35);
+  color: rgba(242,227,198,.8);
+}
+.auth-button-secondary:hover { background: rgba(70,18,18,.42); }
+.auth-error,
+.auth-message {
+  margin: 16px 0 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(212,175,55,.25);
+  background: rgba(0,0,0,.42);
+  color: #e8d5ac;
+  font: 12px/1.7 "Courier New", monospace;
+  overflow-wrap: anywhere;
+}
+.auth-error { border-color: rgba(190,55,55,.58); color: #f0aaaa; }
+.recovery-key-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid rgba(212,175,55,.42);
+  background: rgba(0,0,0,.5);
+}
+.recovery-key-panel strong {
+  color: var(--signet-gold);
+  font: 10px "Courier New", monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.recovery-key-panel code {
+  display: block;
+  padding: 13px;
+  border: 1px dashed rgba(212,175,55,.36);
+  color: #fff0c9;
+  font: 12px/1.6 "Courier New", monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.recovery-key-panel p {
+  color: rgba(242,227,198,.65);
+  font: 12px/1.7 Georgia, serif;
+}
+.threshold-member-card { text-align: left; }
+.threshold-member-card .member-signet {
+  margin: 0 0 14px;
+  color: var(--signet-gold);
+  font: 11px "Courier New", monospace;
+  letter-spacing: .12em;
+}
+.threshold-member-card .castle-enter-room { margin: 22px 0; }
+.optional-telegram-link {
+  margin: 24px 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(212,175,55,.2);
+}
+.optional-telegram-link h3 {
+  margin: 0 0 8px;
+  color: var(--signet-ivory);
+  font: 500 20px Georgia, serif;
+}
+.threshold-member-card form { margin-top: 14px; }
+.threshold-member-card form .auth-button { margin-top: 0; }
+@media (max-width: 560px) {
+  .threshold-page { padding: 28px 14px; background-attachment: scroll; }
+  .threshold-content > .eyebrow { font-size: 9px; letter-spacing: .18em; }
+  .threshold-panel, .signet-auth-card { padding: 21px 17px; }
+  .signet-mode-switch { gap: 3px; }
+  .signet-mode-switch button { font-size: 9px; letter-spacing: .02em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-button, .gate-action, .signet-mode-switch button { transition: none; }
+  .auth-button:hover, .gate-action:hover { transform: none; }
+}
