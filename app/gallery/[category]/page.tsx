@@ -25,7 +25,7 @@ export default async function GalleryCollectionPage({ params, searchParams }: Pa
   const gallery = GALLERY_CORRIDORS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
 
-  const { profile } = await requireActiveMember();
+  const [{ profile }, query] = await Promise.all([requireActiveMember(), searchParams]);
 
   return (
     <main className="workspace-page member-area-page">
