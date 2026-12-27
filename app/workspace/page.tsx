@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { WorkspaceHomeCustomizer } from "@/components/workspace/WorkspaceHomeCustomizer";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
@@ -7,10 +6,6 @@ import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Landing | Netherworld Domain" };
-
-function repositoryMediaUrl(path: string) {
-  return "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/");
-}
 
 export default async function WorkspacePage() {
   const { supabase, profile } = await requireActiveMember();
