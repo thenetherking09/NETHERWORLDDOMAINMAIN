@@ -10,6 +10,7 @@ export type GalleryMediaItem = {
   src: string;
   title: string;
   type: "IMAGE" | "VIDEO";
+  repositoryPath: string;
 };
 
 const PAGE_SIZE = 48;
@@ -17,15 +18,18 @@ const PAGE_SIZE = 48;
 export function RepositoryGalleryViewer({
   items,
   page,
+  favoritePaths,
 }: {
   items: GalleryMediaItem[];
   page: number;
+  favoritePaths: string[];
 }) {
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const currentPage = Math.min(Math.max(1, page), pageCount);
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const activeItem = activeIndex === null ? null : items[activeIndex];\n  const favorites = new Set(favoritePaths);
+  const activeItem = activeIndex === null ? null : items[activeIndex];
+  const favorites = new Set(favoritePaths);
 
   const closeViewer = useCallback(() => setActiveIndex(null), []);
   const showPrevious = useCallback(() => {
@@ -56,29 +60,38 @@ export function RepositoryGalleryViewer({
       <div className="gallery-unified-grid" aria-label="All OTM gallery media">
         {pageItems.map((item) => {
           const index = items.findIndex((candidate) => candidate.id === item.id);
+          const isFavorite = favorites.has(item.repositoryPath);
           return (
-            <button
-              className="gallery-unified-card"
-              type="button"
-              key={item.id}
-              onClick={() => setActiveIndex(index)}
-              aria-label={`Open ${item.type.toLowerCase()}: ${item.title}`}
-            >
-              <span className="gallery-unified-thumb">
-                {item.type === "VIDEO" ? (
-                  <>
-                    <video src={item.src} muted playsInline preload="none" aria-hidden="true" />
-                    <span className="gallery-video-mark" aria-hidden="true">▶</span>
-                  </>
-                ) : (
-                  <Image src={item.src} alt="" fill sizes="(max-width: 620px) 50vw, (max-width: 1000px) 33vw, 25vw" unoptimized />
-                )}
-              </span>
-              <span className="gallery-unified-caption">
-                <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
-                <strong>{item.title}</strong>
-              </span>
-            </button>
+            <div className="gallery-unified-item" key={item.id}>
+              <button
+                className="gallery-unified-card"
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                aria-label={`Open ${item.type.toLowerCase()}: ${item.title}`}
+              >
+                <span className="gallery-unified-thumb">
+                  {item.type === "VIDEO" ? (
+                    <>
+                      <video src={item.src} muted playsInline preload="none" aria-hidden="true" />
+                      <span className="gallery-video-mark" aria-hidden="true">▶</span>
+                    </>
+                  ) : (
+                    <Image src={item.src} alt="" fill sizes="(max-width: 620px) 50vw, (max-width: 1000px) 33vw, 25vw" unoptimized />
+                  )}
+                </span>
+                <span className="gallery-unified-caption">
+                  <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
+                  <strong>{item.title}</strong>
+                </span>
+              </button>
+              <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-favorite-form">
+                <input type="hidden" name="repositoryPath" value={item.repositoryPath} />
+                <input type="hidden" name="mediaKind" value={item.type} />
+                <button type="submit" aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"} aria-pressed={isFavorite}>
+                  {isFavorite ? "♥" : "♡"}
+                </button>
+              </form>
+            </div>
           );
         })}
       </div>
@@ -97,6 +110,13 @@ export function RepositoryGalleryViewer({
         }}>
           <div className="gallery-viewer-topbar">
             <div><span>{activeItem.type === "VIDEO" ? "FILM" : "IMAGE"}</span><strong>{activeItem.title}</strong></div>
+            <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-viewer-favorite">
+              <input type="hidden" name="repositoryPath" value={activeItem.repositoryPath} />
+              <input type="hidden" name="mediaKind" value={activeItem.type} />
+              <button type="submit" aria-pressed={favorites.has(activeItem.repositoryPath)}>
+                {favorites.has(activeItem.repositoryPath) ? "♥ Saved" : "♡ Save"}
+              </button>
+            </form>
             <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
             <button type="button" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
           </div>
