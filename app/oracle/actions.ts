@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 const PROMPTS: Record<string, string> = {
@@ -27,12 +28,14 @@ export async function saveOracleReflectionAction(formData: FormData) {
   const tags = [...new Set(read(formData, "tags").split(",").map((tag) => tag.trim().toLowerCase()).filter((tag) => /^[\\p{L}\\p{N} _-]{1,32}$/u.test(tag)))].slice(0, 12);
   const moodCode = read(formData, "moodCode");
   const intention = read(formData, "intention");
+  const scheduledForInput = read(formData, "scheduledFor");
+  const scheduledForDate = scheduledForInput ? new Date(scheduledForInput) : null;
   const allowedMoods = ["CALM", "HOPEFUL", "FOCUSED", "UNCERTAIN", "GRATEFUL", "LOW"];
   const prompt = PROMPTS[promptCode];
   const selectedIds = [...new Set(formData.getAll("galleryMediaId")
     .filter((value): value is string => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value)))].slice(0, 8);
 
-  if (!prompt || reflection.length < 1 || reflection.length > 8000 || (moodCode && !allowedMoods.includes(moodCode)) || intention.length > 300) {
+  if (!prompt || reflection.length < 1 || reflection.length > 8000 || (moodCode && !allowedMoods.includes(moodCode)) || intention.length > 300 || (scheduledForInput && (!scheduledForDate || Number.isNaN(scheduledForDate.getTime())))) {
     redirect("/oracle?error=invalid-reflection");
   }
 
@@ -67,8 +70,90 @@ export async function saveOracleReflectionAction(formData: FormData) {
     tags,
     mood_code: moodCode || null,
     intention: intention || null,
+    scheduled_for: scheduledForDate?.toISOString() ?? null,
   });
 
   if (error) redirect("/oracle?error=oracle-save-failed");
   redirect("/oracle?message=reflection-saved");
+}
+
+
+export async function updateOracleReflectionAction(formData: FormData) {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const memberId = claimsData?.claims?.sub;
+  if (!memberId) redirect("/signet");
+
+  const entryId = read(formData, "entryId");
+  const reflection = read(formData, "reflection");
+  const intention = read(formData, "intention");
+  const title = read(formData, "title");
+  const scheduledForInput = read(formData, "scheduledFor");
+  const scheduledForDate = scheduledForInput ? new Date(scheduledForInput) : null;
+  const tags = [...new Set(read(formData, "tags").split(",").map((tag) => tag.trim().toLowerCase()).filter((tag) => /^[\\p{L}\\p{N} _-]{1,32}$/u.test(tag)))].slice(0, 12);
+  const moodCode = read(formData, "moodCode");
+  const allowedMoods = ["CALM", "HOPEFUL", "FOCUSED", "UNCERTAIN", "GRATEFUL", "LOW"];
+  if (!/^[0-9a-f-]{36}$/i.test(entryId) || reflection.length > 8000 || title.length > 180 ||
+      intention.length > 300 || (moodCode && !allowedMoods.includes(moodCode)) ||
+      (scheduledForInput && (!scheduledForDate || Number.isNaN(scheduledForDate.getTime())))) {
+    redirect("/oracle?error=invalid-reflection");
+  }
+
+  const { data: current, error: currentError } = await supabase.from("oracle_entries")
+    .select("id,title,content,tags,mood_code,intention,scheduled_for")
+    .eq("id", entryId).eq("owner_id", memberId).maybeSingle();
+  if (currentError || !current) redirect("/oracle?error=oracle-save-failed");
+
+  const { error: revisionError } = await supabase.from("oracle_entry_revisions").insert({
+    entry_id: entryId, owner_id: memberId, title: current.title, content: current.content,
+  });
+  if (revisionError) redirect("/oracle?error=oracle-save-failed");
+
+  const existingContent = current.content && typeof current.content === "object" && !Array.isArray(current.content)
+    ? current.content as Record<string, unknown> : {};
+  const { error: updateError } = await supabase.from("oracle_entries").update({
+    title: title || current.title,
+    content: { ...existingContent, reflection },
+    tags,
+    mood_code: moodCode || null,
+    intention: intention || null,
+    scheduled_for: scheduledForDate?.toISOString() ?? null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", entryId).eq("owner_id", memberId);
+  if (updateError) redirect("/oracle?error=oracle-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=reflection-updated");
+}
+
+export async function restoreOracleRevisionAction(formData: FormData) {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const memberId = claimsData?.claims?.sub;
+  if (!memberId) redirect("/signet");
+
+  const revisionId = read(formData, "revisionId");
+  const entryId = read(formData, "entryId");
+  if (!/^[0-9a-f-]{36}$/i.test(revisionId) || !/^[0-9a-f-]{36}$/i.test(entryId)) {
+    redirect("/oracle?error=oracle-save-failed");
+  }
+  const [{ data: revision }, { data: current }] = await Promise.all([
+    supabase.from("oracle_entry_revisions").select("id,entry_id,title,content")
+      .eq("id", revisionId).eq("entry_id", entryId).eq("owner_id", memberId).maybeSingle(),
+    supabase.from("oracle_entries").select("id,title,content")
+      .eq("id", entryId).eq("owner_id", memberId).maybeSingle(),
+  ]);
+  if (!revision || !current) redirect("/oracle?error=oracle-save-failed");
+
+  const { error: snapshotError } = await supabase.from("oracle_entry_revisions").insert({
+    entry_id: entryId, owner_id: memberId, title: current.title, content: current.content,
+  });
+  if (snapshotError) redirect("/oracle?error=oracle-save-failed");
+  const { error: restoreError } = await supabase.from("oracle_entries").update({
+    title: revision.title,
+    content: revision.content,
+    updated_at: new Date().toISOString(),
+  }).eq("id", entryId).eq("owner_id", memberId);
+  if (restoreError) redirect("/oracle?error=oracle-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=revision-restored");
 }
