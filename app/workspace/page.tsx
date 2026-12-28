@@ -14,7 +14,7 @@ export default async function WorkspacePage() {
   const memberId = authData.user?.id ?? "";
   const [{ data: contentSettings }, { data: preferences }, unreadResult, requestResult] = await Promise.all([
     supabase.from("site_content_settings").select("setting_key, setting_value")
-      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id"]),
+      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id", "landing_featured_media_path"]),
     supabase.from("member_preferences").select("home_sections, theme_code").eq("member_id", memberId).maybeSingle(),
     supabase.from("contact_messages").select("id", { count: "exact", head: true })
       .eq("recipient_id", memberId).is("read_at", null),
