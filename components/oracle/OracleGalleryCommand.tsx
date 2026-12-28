@@ -1,19 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
-type GalleryItem = { id: string; type: "IMAGE" | "VIDEO"; title: string; src: string };
+export type OracleGalleryItem = {
+  id: string; type: "IMAGE" | "VIDEO"; title: string; folder: string; src: string;
+  repositoryPath?: string; galleryItemId?: string;
+};
 
-export function OracleGalleryCommand() {
-  const [code, setCode] = useState("");
-  const [items, setItems] = useState<GalleryItem[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [resolvedCode, setResolvedCode] = useState("");
+export function OracleGalleryCommand({ onAttach }: { onAttach?: (item: OracleGalleryItem) => void }) {
+  const [query, setQuery] = useState("");
+  const [folder, setFolder] = useState("ALL");
+  const [items, setItems] = useState<OracleGalleryItem[]>([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [attachedIds, setAttachedIds] = useState<string[]>([]);
   const activeItem = items[activeIndex] ?? null;
 
-  const closeViewer = useCallback(() => setItems([]), []);
+  const closeViewer = useCallback(() => setActiveIndex(-1), []);
   const previous = useCallback(() => setActiveIndex((index) => (index - 1 + items.length) % items.length), [items.length]);
   const next = useCallback(() => setActiveIndex((index) => (index + 1) % items.length), [items.length]);
 
@@ -37,15 +42,13 @@ export function OracleGalleryCommand() {
     event.preventDefault();
     setLoading(true);
     setError("");
-    setItems([]);
+    setActiveIndex(-1);
     try {
-      const response = await fetch(`/api/oracle/gallery-code?code=${encodeURIComponent(code)}`, { cache: "no-store" });
+      const response = await fetch(`/api/oracle/gallery-search?q=${encodeURIComponent(query)}&folder=${encodeURIComponent(folder)}`, { cache: "no-store" });
       const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "That Gallery code could not be found.");
-      setItems(Array.isArray(result.items) ? result.items : []);
-      setResolvedCode(typeof result.code === "string" ? result.code : code.trim().toUpperCase());
-      setActiveIndex(0);
-      if (!result.items?.length) setError("No Gallery media is linked to that code.");
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "Gallery search could not be completed.");
+      setItems(Array.isArray(result.results) ? result.results : []);
+      if (!result.results?.length) setError("No media matched that search. Try another folder or a shorter title.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The Oracle could not reach the Gallery.");
     } finally {
@@ -53,38 +56,54 @@ export function OracleGalleryCommand() {
     }
   }
 
+  function attach(item: OracleGalleryItem) {
+    onAttach?.(item);
+    setAttachedIds((current) => current.includes(item.id) ? current : [...current, item.id]);
+  }
+
   return (
     <section className="oracle-gallery-command" aria-labelledby="oracle-gallery-command-title">
-      <div>
-        <p className="eyebrow">GALLERY CODE RETRIEVAL</p>
-        <h3 id="oracle-gallery-command-title">Call a Gallery collection</h3>
-        <p>Enter a code in your message, for example <strong>OTM 1289</strong>. The matching Gallery image and video open together in the fullscreen viewer.</p>
+      <div className="oracle-gallery-command-heading">
+        <div><p className="eyebrow">BUILT INTO THE CHAT</p><h3 id="oracle-gallery-command-title">Call images &amp; films from Gallery</h3><p>Search every Gallery subfolder, attach media to your next Oracle message, or open it in the fullscreen viewer. Try an OTM code such as <strong>OTM 1289</strong>.</p></div>
       </div>
       <form className="oracle-gallery-command-form" onSubmit={submit}>
-        <label htmlFor="oracle-gallery-code">Gallery code</label>
-        <input id="oracle-gallery-code" value={code} onChange={(event) => setCode(event.target.value)} placeholder="OTM 1289" maxLength={24} autoComplete="off" />
-        <button className="auth-button" type="submit" disabled={loading || !code.trim()}>{loading ? "Searching…" : "Open in Viewer"}</button>
+        <label htmlFor="oracle-gallery-folder">Gallery folder</label>
+        <select id="oracle-gallery-folder" value={folder} onChange={(event) => setFolder(event.target.value)}>
+          <option value="ALL">All Gallery folders</option>
+          {GALLERY_COLLECTIONS.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+        </select>
+        <label htmlFor="oracle-gallery-query">Search by title, filename or OTM number</label>
+        <input id="oracle-gallery-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="OTM 1289, a title, or leave blank to browse" maxLength={100} autoComplete="off" />
+        <button className="auth-button" type="submit" disabled={loading}>{loading ? "Searching Gallery…" : "Search Gallery"}</button>
       </form>
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
-      {resolvedCode && items.length ? <p className="oracle-gallery-command-result" role="status">{resolvedCode} · {items.length} matching media items found.</p> : null}
+      {items.length ? <p className="oracle-gallery-command-result" role="status">{items.length} results · {attachedIds.length} attached during this session</p> : null}
+      {items.length ? <div className="oracle-gallery-results">{items.map((item,index) => (
+        <article key={item.id} className="oracle-gallery-result-card">
+          <button type="button" className="oracle-gallery-result-preview" onClick={() => setActiveIndex(index)} aria-label={"Open " + item.title + " in fullscreen"}>
+            {item.type === "VIDEO" ? <video src={item.src} muted playsInline preload="metadata" /> : <img src={item.src} alt={item.title} loading="lazy" />}
+            <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
+          </button>
+          <div><small>{item.folder} · {item.type}</small><strong>{item.title}</strong></div>
+          <button type="button" className="oracle-gallery-attach" onClick={() => attach(item)} disabled={attachedIds.includes(item.id)}>{attachedIds.includes(item.id) ? "Attached ✓" : "＋ Attach"}</button>
+        </article>
+      ))}</div> : null}
 
       {activeItem ? (
-        <div className="gallery-fullscreen-viewer" role="dialog" aria-modal="true" aria-label={`${resolvedCode} Gallery viewer`} onMouseDown={(event) => {
+        <div className="gallery-fullscreen-viewer" role="dialog" aria-modal="true" aria-label={`${activeItem.title} Gallery viewer`} onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeViewer();
         }}>
           <div className="gallery-viewer-topbar">
             <div><span>{activeItem.type === "VIDEO" ? "FILM" : "IMAGE"}</span><strong>{activeItem.title}</strong></div>
-            <span>{resolvedCode} · {activeIndex + 1} / {items.length}</span>
+            <span>{activeItem.folder} · {activeIndex + 1} / {items.length}</span>
             <button type="button" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
           </div>
           <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={previous} aria-label="Previous item">‹</button>
           <div className="gallery-viewer-stage" key={activeItem.id}>
-            {activeItem.type === "VIDEO"
-              ? <video src={activeItem.src} controls playsInline preload="auto" />
-              : <img src={activeItem.src} alt={activeItem.title} />}
+            {activeItem.type === "VIDEO" ? <video src={activeItem.src} controls playsInline preload="auto" /> : <img src={activeItem.src} alt={activeItem.title} />}
           </div>
           <button className="gallery-viewer-arrow gallery-viewer-next" type="button" onClick={next} aria-label="Next item">›</button>
-          <div className="gallery-viewer-bottom"><span>← → TO NAVIGATE</span><span>ESC TO CLOSE</span></div>
+          <div className="gallery-viewer-bottom"><span>← → TO NAVIGATE</span><button type="button" onClick={() => attach(activeItem)} disabled={attachedIds.includes(activeItem.id)}>{attachedIds.includes(activeItem.id) ? "Attached to message" : "＋ Attach to Oracle message"}</button><span>ESC TO CLOSE</span></div>
         </div>
       ) : null}
     </section>
