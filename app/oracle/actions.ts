@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
 const PROMPTS: Record<string, string> = {
   CONSIDER_A_CHOICE: "What decision deserves patience rather than urgency?",
@@ -39,7 +40,7 @@ export async function saveOracleReflectionAction(formData: FormData) {
     redirect("/oracle?error=invalid-reflection");
   }
 
-  let galleryMedia: Array<{ item_id: string; asset_id: string; title: string; media_type: string }> = [];
+  const repositoryPaths = [...new Set(formData.getAll("galleryRepositoryPath").filter((value): value is string => typeof value === "string").map((value) => value.trim()))].slice(0, 8);\n  const validRepositoryImage = /^gallery\\/Images\\/Otm (?:1-1000|1001-2000)\\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\\.jpg$/;\n  if (repositoryPaths.some((path) => !validRepositoryImage.test(path) && !OTM_VIDEO_PATHS.includes(path as (typeof OTM_VIDEO_PATHS)[number]))) redirect("/oracle?error=invalid-reflection");\n\n  let galleryMedia: Array<{ item_id?: string; asset_id?: string; title: string; media_type: string; repository_path?: string }> = repositoryPaths.map((path) => ({ repository_path: path, title: path.split("/").pop()?.replace(/\\.[^.]+$/, "") ?? "Gallery media", media_type: path.toLowerCase().endsWith(".mp4") ? "VIDEO" : "IMAGE" }));
   if (selectedIds.length) {
     const { data: items } = await supabase.from("gallery_items")
       .select("id, media_asset_id, title, visibility_state")
