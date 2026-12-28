@@ -12,7 +12,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ];
 
 export function WorkspaceHomeCustomizer({
-  initialSections: _initialSections, initialTheme, previewSources, unreadMessages, pendingRequests,
+  initialTheme, previewSources, unreadMessages, pendingRequests,
   featuredName, featuredHref, featuredMediaSrc, featuredMediaType, featuredMediaTitle,
 }: {
   initialSections: ("contacts" | "gallery" | "oracle")[]; initialTheme: Theme; previewSources: string[];
