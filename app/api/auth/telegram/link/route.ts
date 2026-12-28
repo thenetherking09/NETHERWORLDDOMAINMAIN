@@ -30,11 +30,24 @@ function verifyTelegramPayload(user: TelegramUser, token: string): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
+export async function GET() {
+  const supabase = await createClient();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const memberId = claimsError ? undefined : claimsData?.claims?.sub;
+  if (!memberId) return NextResponse.json({ error: "Sign in before checking Telegram." }, { status: 401 });
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("telegram_identity_links")
+    .select("username,first_name,linked_at").eq("member_id", memberId).maybeSingle();
+  if (error) return NextResponse.json({ error: "Telegram link status is unavailable." }, { status: 503 });
+  return NextResponse.json({ linked: Boolean(data), username: data?.username ?? null, firstName: data?.first_name ?? null, linkedAt: data?.linked_at ?? null });
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   try {
-    if (!origin || !configured || new URL(origin).origin !== new URL(configured).origin) {
+    const expectedOrigin = configured ? new URL(configured).origin : request.nextUrl.origin;
+    if (!origin || new URL(origin).origin !== expectedOrigin) {
       return NextResponse.json({ error: "Request origin rejected." }, { status: 403 });
     }
   } catch {
