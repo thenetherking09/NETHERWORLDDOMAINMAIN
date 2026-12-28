@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction } from "./actions";
+import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction } from "./actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -14,6 +14,7 @@ type Search = { saved?: string; error?: string };
 const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
   "landing-featured": "Landing Featured collection updated.",
+  "landing-featured-media": "Landing featured media updated.",
   "gallery-video": "Gallery hover video pool updated.",
   "gallery-portal": "Collection portal hover video updated.",
   member: "Member record updated.",
@@ -22,6 +23,7 @@ const notices: Record<string, string> = {
 const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
   "invalid-featured-collection": "Choose a valid Gallery collection for Landing.",
+  "invalid-featured-media": "Choose a valid OTM image or clip for the Landing feature.",
   "invalid-hover-video": "Choose valid public Gallery clips.",
   "invalid-hover-pool": "Choose at least one clip for this portal.",
   "invalid-gallery-portal": "Choose a valid Gallery collection.",
@@ -41,7 +43,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
   ]);
   const memberIds = (profiles ?? []).map((profile) => profile.id);
   const [{ data: permissionRows }, { data: permissionCatalog }] = await Promise.all([
@@ -59,6 +61,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const featuredRepositoryPath = settingsMap.get("hall_of_fame_featured_repository_path") ?? "";
   const landingFeaturedId = settingsMap.get("landing_featured_collection_id") ?? GALLERY_COLLECTIONS[0]?.id ?? "";
+  const landingFeaturedMediaPath = settingsMap.get("landing_featured_media_path") ?? "";
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
   const hoverVideoIds = Array.isArray(hoverVideoSetting) ? hoverVideoSetting.filter((id): id is string => typeof id === "string") : [];
   const collectionHoverPools = new Map(GALLERY_COLLECTIONS.map((gallery) => {
@@ -132,6 +135,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             {GALLERY_COLLECTIONS.map((gallery) => <option key={gallery.id} value={gallery.id}>{gallery.name}</option>)}
           </select>
           <button className="auth-button" type="submit">Save Landing Featured</button>
+        </form>
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED ARTWORK</p><h2>Featured image or film</h2><p>Choose the image or clip displayed beside the featured collection on the Landing page. Leave blank to show the collection without artwork.</p></div></div>
+        <form action={saveLandingFeaturedMediaAction} className="admin-form">
+          <label htmlFor="landing-featured-media">Featured OTM media</label>
+          <select id="landing-featured-media" name="mediaPath" defaultValue={landingFeaturedMediaPath}>
+            <option value="">No featured artwork</option>
+            <optgroup label="OTM repository images">
+              {Array.from({ length: 1400 }, (_, index) => {
+                const number = index + 1;
+                const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+                const path = `gallery/Images/${folder}/${number}.jpg`;
+                return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
+              })}
+            </optgroup>
+            <optgroup label="OTM repository clips">
+              {OTM_VIDEO_PATHS.map((path) => <option key={path} value={path}>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ")}</option>)}
+            </optgroup>
+          </select>
+          {landingFeaturedMediaPath ? <p className="admin-current">Current feature: {landingFeaturedMediaPath.split("/").pop()}</p> : null}
+          <button className="auth-button" type="submit">Save Featured Artwork</button>
         </form>
         <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose any repository OTM image as the featured Hall of Fame work.</p></div></div>
         <form action={saveFeaturedHallOfFameAction} className="admin-form">
