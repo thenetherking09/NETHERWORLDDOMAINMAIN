@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ContactConversation } from "@/components/contacts/ContactConversation";
+import { TelegramAccountLink } from "@/components/contacts/TelegramAccountLink";
 import {
   requestConnectionAction,
   respondToConnectionAction,
@@ -65,6 +66,7 @@ export async function ContactsDirectoryPanel({
 
   return (
     <section className="connections-panel" aria-labelledby="connections-title">
+      <TelegramAccountLink />
       <div className="contacts-section-heading">
         <div>
           <p className="eyebrow">YOUR CONTACTS · CONNECTIONS</p>
