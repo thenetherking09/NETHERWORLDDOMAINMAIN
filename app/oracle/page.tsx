@@ -18,6 +18,8 @@ const notices: Record<string, string> = {
   "chapter-updated": "Chapter saved. Its previous version is preserved.",
   "story-deleted": "The story and its chapters were deleted.",
   "story-revision-restored": "The selected chapter version has been restored. The replaced version remains in history.",
+  "story-element-created": "Your character or place has been added to the story world.",
+  "story-element-deleted": "The story world note was removed.",
 };
 const errors: Record<string, string> = {
   "invalid-reflection": "Check the reflection fields and try again.",
@@ -39,12 +41,15 @@ export default async function OraclePage({ searchParams }: PageProps) {
       .eq("owner_id", memberId).order("updated_at", { ascending: false }).limit(100),
   ]);
   const storyIds = (stories ?? []).map((story) => story.id);
-  const [{ data: chapters, error: chaptersError }, { data: storyRevisions, error: storyRevisionsError }] = await Promise.all([
+  const [{ data: chapters, error: chaptersError }, { data: storyRevisions, error: storyRevisionsError }, { data: elements, error: elementsError }] = await Promise.all([
     storyIds.length
       ? supabase.from("oracle_story_chapters").select("id,story_id,title,body,chapter_order,updated_at").in("story_id", storyIds).order("chapter_order", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
     storyIds.length
       ? supabase.from("oracle_story_revisions").select("id,chapter_id,title,saved_at").in("story_id", storyIds).order("saved_at", { ascending: false }).limit(500)
+      : Promise.resolve({ data: [], error: null }),
+    storyIds.length
+      ? supabase.from("oracle_story_elements").select("id,story_id,element_type,name,description").in("story_id", storyIds).order("name", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
   ]);
 
@@ -58,13 +63,13 @@ export default async function OraclePage({ searchParams }: PageProps) {
       </section>
       <div className="member-page-content">
         {entriesError || revisionsError ? <p className="auth-error" role="alert">Oracle journal records could not be loaded. Check the Oracle calendar and revision migrations.</p> : null}
-        {storiesError || chaptersError || storyRevisionsError ? <p className="auth-error" role="alert">The story library needs the Oracle story migration before it can be used.</p> : null}
+        {storiesError || chaptersError || storyRevisionsError || elementsError ? <p className="auth-error" role="alert">The story library needs the Oracle story migration before it can be used.</p> : null}
         <OraclePanel
           entries={(entries ?? []) as never[]}
           revisions={(revisions ?? []) as never[]}
           stories={(stories ?? []) as never[]}
           chapters={(chapters ?? []) as never[]}
-          storyRevisions={(storyRevisions ?? []) as never[]}
+          storyRevisions={(storyRevisions ?? []) as never[]}\n          elements={(elements ?? []) as never[]}
           notice={query.message ? notices[query.message] : undefined}
           error={query.error ? errors[query.error] : undefined}
         />
