@@ -110,7 +110,12 @@ export async function ContactsDirectoryPanel({
               <div>
                 <h3>{profile.display_name}</h3>
                 {profile.signet ? <p>{profile.signet}</p> : null}
-                {existing ? (
+                {existing?.status === "ACCEPTED" ? (
+                  <div className="connection-card-actions">
+                    <span className="connection-status">{existing.relationship_type} · CONNECTED</span>
+                    <a className="connection-open-chat" href={`/contacts/${profile.id}`}>Open messages ↗</a>
+                  </div>
+                ) : existing ? (
                   <span className="connection-status">{existing.relationship_type} · {existing.status}</span>
                 ) : (
                   <form action={requestConnectionAction} className="connection-request-form">
