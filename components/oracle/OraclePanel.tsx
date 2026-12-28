@@ -1,3 +1,5 @@
+"use client";
+
 import {
   deleteOracleEntryAction,
   restoreOracleRevisionAction,
@@ -5,7 +7,9 @@ import {
   toggleOracleFavoriteAction,
   updateOracleReflectionAction,
 } from "@/app/oracle/actions";
-import { OracleGalleryCommand } from "@/components/oracle/OracleGalleryCommand";
+import { OracleGalleryCommand, type OracleGalleryItem } from "@/components/oracle/OracleGalleryCommand";
+import { OracleStoryWorkspace } from "@/components/oracle/OracleStoryWorkspace";
+import { useState } from "react";
 
 type OracleContent = {
   reflection?: string;
@@ -48,10 +52,10 @@ export function OraclePanel({ entries, revisions, notice, error }: {
 }) {
   const scheduled = entries.filter((entry) => entry.scheduled_for)
     .sort((a, b) => String(a.scheduled_for).localeCompare(String(b.scheduled_for)));
-  const favorites = entries.filter((entry) => entry.is_favorite);
+  const favorites = entries.filter((entry) => entry.is_favorite);\n  const [attachedMedia, setAttachedMedia] = useState<OracleGalleryItem[]>([]);\n  function attachMedia(item: OracleGalleryItem) { setAttachedMedia((current) => current.some((entry) => entry.id === item.id) ? current : [...current, item].slice(0, 8)); }\n  function removeMedia(id: string) { setAttachedMedia((current) => current.filter((item) => item.id !== id)); }
 
   return (
-    <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">
+    <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">\n      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} />
       <header className="oracle-chat-header">
         <div className="oracle-avatar" aria-hidden="true">✧</div>
         <div className="oracle-chat-brand">
@@ -131,7 +135,7 @@ export function OraclePanel({ entries, revisions, notice, error }: {
         )}
       </div>
 
-      <form className="oracle-chat-composer oracle-reflection-composer" action={saveOracleReflectionAction}>
+      <div className="oracle-composer-suite">\n      <OracleGalleryCommand onAttach={attachMedia} />\n      <form className="oracle-chat-composer oracle-reflection-composer" action={saveOracleReflectionAction}>\n        {attachedMedia.map((item) => item.repositoryPath ? <input key={item.id} type="hidden" name="galleryRepositoryPath" value={item.repositoryPath} /> : item.galleryItemId ? <input key={item.id} type="hidden" name="galleryMediaId" value={item.galleryItemId} /> : null)}\n        {attachedMedia.length ? <div className="oracle-attached-media"><span>ATTACHED TO THIS MESSAGE</span>{attachedMedia.map((item) => <button type="button" key={item.id} onClick={() => removeMedia(item.id)}>{item.folder} · {item.title} ×</button>)}</div> : null}
         <label htmlFor="oracle-prompt">Choose a reflection prompt</label>
         <select id="oracle-prompt" name="promptCode" defaultValue="CONSIDER_A_CHOICE">
           {PROMPTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -169,7 +173,7 @@ export function OraclePanel({ entries, revisions, notice, error }: {
           <div className="oracle-export-links"><a href="/api/oracle/export?format=csv">Export all reflections · CSV</a><a href="/api/oracle/export?format=ics">Export reminders · Calendar</a></div>
         </details>
       </div>
-      <p className="oracle-chat-footnote">Your entries are private to your signed-in account. All journal, revision, favorite, reminder, Gallery lookup and export features are available here. AI responses will be added separately.</p>
+      <p className="oracle-chat-footnote">Your entries are private to your signed-in account. Story drafts, chapters, revision-ready writing, journal tools and Gallery search are available here. AI responses will be added separately.</p>
     </section>
   );
 }
