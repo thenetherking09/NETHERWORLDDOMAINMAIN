@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ContactConversation } from "@/components/contacts/ContactConversation";
-import { TelegramAccountLink } from "@/components/contacts/TelegramAccountLink";
+import { ContactBotComposer } from "@/components/contacts/ContactBotComposer";
 import {
   requestConnectionAction,
   respondToConnectionAction,
@@ -58,15 +57,9 @@ export async function ContactsDirectoryPanel({
       connection,
     ]),
   );
-  const firstAccepted = allConnections.find((connection) => connection.status === "ACCEPTED");
-  const firstAcceptedId = firstAccepted
-    ? (firstAccepted.requester_id === memberId ? firstAccepted.target_member_id : firstAccepted.requester_id)
-    : null;
-  const firstAcceptedProfile = firstAcceptedId ? profileById.get(firstAcceptedId) : null;
 
   return (
     <section className="connections-panel" aria-labelledby="connections-title">
-      <TelegramAccountLink />
       <div className="contacts-section-heading">
         <div>
           <p className="eyebrow">YOUR CONTACTS · CONNECTIONS</p>
@@ -79,24 +72,12 @@ export async function ContactsDirectoryPanel({
         Connections are personal relationships between members. They do not change account access.
       </p>
 
-      <section className="contacts-inbox-entry" aria-label="Messages">
+      <section className="contacts-inbox-entry" aria-label="Direct message to the owner">
         <div className="contacts-inbox-heading">
-          <div><p className="eyebrow">MESSAGES</p><h3>Your conversations</h3></div>
-          {firstAccepted ? <span>CONNECTED</span> : <span>NO CONNECTIONS YET</span>}
+          <div><p className="eyebrow">PRIVATE MESSAGE</p><h3>Contact the owner</h3></div>
+          <span>DIRECT TO TELEGRAM</span>
         </div>
-        {firstAcceptedId ? (
-          <ContactConversation
-            memberId={memberId}
-            contactId={firstAcceptedId}
-            contactName={firstAcceptedProfile?.display_name ?? firstAcceptedProfile?.signet ?? "Connected member"}
-          />
-        ) : (
-          <div className="contacts-no-conversation">
-            <p>Connect with a member to send messages. You can prepare a text draft here while you wait.</p>
-            <textarea aria-label="Message draft" placeholder="Write a message draft…" rows={2} />
-            <div><button type="button" disabled title="Accept a connection before recording a message">Record voice · connect first</button><button type="button" disabled title="Accept a connection before sending a message">Send · connect first</button></div>
-          </div>
-        )}
+        <ContactBotComposer />
       </section>
 
       {message && messages[message] ? <p className="auth-message" role="status">{messages[message]}</p> : null}
