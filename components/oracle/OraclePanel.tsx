@@ -1,4 +1,21 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+type LocalMessage = { id: number; text: string; createdAt: string };
+
 export function OraclePanel() {
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<LocalMessage[]>([]);
+
+  function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    setMessages((current) => [...current, { id: Date.now(), text, createdAt: new Date().toISOString() }]);
+    setDraft("");
+  }
+
   return (
     <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">
       <header className="oracle-chat-header">
@@ -6,28 +23,39 @@ export function OraclePanel() {
         <div>
           <p className="eyebrow">PRIVATE CONVERSATION SPACE</p>
           <h2 id="oracle-chat-title">Oracle</h2>
-          <p>A quiet place for your future conversations.</p>
+          <p>Your private space for thoughts and prompts.</p>
         </div>
-        <span className="oracle-status"><span /> Not connected</span>
+        <span className="oracle-status"><span /> AI not connected</span>
       </header>
 
       <div className="oracle-chat-transcript" aria-live="polite">
-        <div className="oracle-welcome-mark" aria-hidden="true">✧</div>
-        <h3>Your Oracle conversation starts here.</h3>
-        <p>The chat experience is being prepared. Conversational AI is not enabled yet, so no messages will be generated or sent from this page.</p>
-        <span className="oracle-coming-soon">CONVERSATIONAL AI · COMING LATER</span>
+        {messages.length === 0 ? (
+          <>
+            <div className="oracle-welcome-mark" aria-hidden="true">✧</div>
+            <h3>Your Oracle conversation starts here.</h3>
+            <p>You can write messages in this space now. AI replies and cross-device message history are not enabled yet.</p>
+            <span className="oracle-coming-soon">AI CONVERSATION · COMING LATER</span>
+          </>
+        ) : messages.map((message) => (
+          <article className="oracle-local-message" key={message.id}>
+            <p>{message.text}</p>
+            <time dateTime={message.createdAt}>{new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(message.createdAt))}</time>
+          </article>
+        ))}
       </div>
 
-      <form className="oracle-chat-composer" onSubmit={(event) => event.preventDefault()}>
+      <form className="oracle-chat-composer" onSubmit={sendMessage}>
         <textarea
-          rows={1}
+          rows={2}
           aria-label="Message to Oracle"
-          placeholder="Oracle chat will be available in a future update…"
-          disabled
+          placeholder="Write a message…"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          maxLength={4000}
         />
-        <button type="button" disabled aria-label="Send message">↑</button>
+        <button type="submit" disabled={!draft.trim()} aria-label="Add message">↑</button>
       </form>
-      <p className="oracle-chat-footnote">No AI service or API credentials are connected at this stage.</p>
+      <p className="oracle-chat-footnote">Messages are kept only in this page session for now. No AI service or API credentials are connected.</p>
     </section>
   );
 }
