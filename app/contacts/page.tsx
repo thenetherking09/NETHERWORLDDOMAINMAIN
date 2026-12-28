@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Contacts | Netherworld Domain" };
 type PageProps = { searchParams: Promise<{ message?: string; error?: string }> };
 
 export default async function ContactsPage({ searchParams }: PageProps) {
-  const [{ supabase, memberId, profile }, query] = await Promise.all([
+  const [{ profile }, query] = await Promise.all([
     requireActiveMember(),
     searchParams,
   ]);
