@@ -121,7 +121,7 @@ export function ContactConversation({
     else setPinnedMessageIds(new Set((pins ?? []).map((pin) => pin.message_id)));
     await markIncomingAsRead(latest);
     const withUrls = await signAttachments(latest);
-    setMessages((current) => mergeMessages(current, withUrls));
+    setMessages((current) => mergeMessages(current.filter((message) => !message.expires_at || new Date(message.expires_at).getTime() > Date.now()), withUrls));
     setHasEarlierMessages(latest.length === PAGE_SIZE);
     setError("");
     requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
@@ -133,7 +133,7 @@ export function ContactConversation({
     setLoadingEarlier(true);
     const { data, error: queryError } = await supabase
       .from("contact_messages")
-      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at")
+      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at,edited_at,pinned_at,expires_at")
       .or(`and(sender_id.eq.${memberId},recipient_id.eq.${contactId}),and(sender_id.eq.${contactId},recipient_id.eq.${memberId})`)
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .lt("created_at", oldest)
