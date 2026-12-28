@@ -44,9 +44,12 @@ function dateLabel(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export function OraclePanel({ entries, revisions, notice, error }: {
+export function OraclePanel({ entries, revisions, stories, chapters, storyRevisions, notice, error }: {
   entries: OracleEntry[];
   revisions: OracleRevision[];
+  stories: { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string }[];
+  chapters: { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string }[];
+  storyRevisions: { id: string; chapter_id: string; title: string; saved_at: string }[];
   notice?: string;
   error?: string;
 }) {
