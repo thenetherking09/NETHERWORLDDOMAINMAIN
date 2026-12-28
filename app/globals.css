@@ -982,6 +982,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
+.gallery-unified-item { width: 100%; min-width: 0; }
+.gallery-unified-card { display: block; width: 100%; }
+.gallery-unified-item-lead-film { grid-column: 1 / -1; }
+.gallery-unified-item-lead-film .gallery-unified-thumb { aspect-ratio: 21 / 9; max-height: min(58vw, 520px); }
+.gallery-unified-item-lead-film .gallery-unified-thumb video { object-fit: contain; background: #050506; }
+.gallery-unified-item-lead-film .gallery-unified-caption { min-height: 44px; }
 .gallery-unified-card {
   min-width: 0;
   padding: 0;
