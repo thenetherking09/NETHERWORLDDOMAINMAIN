@@ -20,10 +20,12 @@ export function RepositoryGalleryViewer({
   items,
   page,
   favoritePaths,
+  lastViewedPath,
 }: {
   items: GalleryMediaItem[];
   page: number;
   favoritePaths: string[];
+  lastViewedPath?: string | null;
 }) {
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const currentPage = Math.min(Math.max(1, page), pageCount);
