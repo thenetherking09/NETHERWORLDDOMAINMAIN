@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   if (folderId !== "ALL" && !GALLERY_COLLECTIONS.some((item) => item.id === folderId)) {
     return NextResponse.json({ error: "Choose a valid Gallery folder." }, { status: 400 });
   }
-  const results: Array<{ id: string; title: string; type: "IMAGE" | "VIDEO"; folder: string; src: string }> = [];
+  const results: Array<{ id: string; title: string; type: "IMAGE" | "VIDEO"; folder: string; src: string; repositoryPath?: string; galleryItemId?: string }> = [];
   const normalized = query.toLocaleLowerCase("en-US");
   const includeOtm = folderId === "ALL" || folderId === "SECOND_GALLERY_OTM";
   if (includeOtm) {
