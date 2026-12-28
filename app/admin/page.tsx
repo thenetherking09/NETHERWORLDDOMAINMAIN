@@ -21,7 +21,7 @@ const notices: Record<string, string> = {
 const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
   "invalid-hover-video": "Choose valid public Gallery clips.",
-  "invalid-hover-pool": "Choose between 1 and 100 clips for this portal.",
+  "invalid-hover-pool": "Choose at least one clip for this portal.",
   "invalid-gallery-portal": "Choose a valid Gallery collection.",
   "save-failed": "The change could not be saved. Check the admin settings migration.",
   "invalid-member": "That member action is not allowed.",
@@ -38,7 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
-    admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }).limit(500),
+    admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }),
     admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
   ]);
   const memberIds = (profiles ?? []).map((profile) => profile.id);
@@ -157,7 +157,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section id="gallery" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">MAIN GALLERY PORTAL</p><h2>Gallery hover video pool</h2><p>Choose 1–100 OTM repository clips for the main Gallery portal. Preview each clip before adding it to the pool.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">MAIN GALLERY PORTAL</p><h2>Gallery hover video pool</h2><p>Choose any number of OTM repository clips for the main Gallery portal. Preview each clip before adding it to the pool.</p></div></div>
         <GalleryHoverPoolEditor
           title="Main Gallery"
           description="Randomly plays one selected clip whenever a member hovers or focuses the Gallery portal on their landing page."
@@ -173,7 +173,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section id="collection-portals" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Subfolder hover previews</h2><p>Configure each collection independently. OTM uses its repository clips; the other collections use ready, public video assets. Preview first, then add 1–100 clips to each portal.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Subfolder hover previews</h2><p>Configure each collection independently. OTM uses its repository clips; the other collections use ready, public video assets. Preview first, then add as many clips as you want to each portal.</p></div></div>
         <div className="admin-portal-video-grid">
           {GALLERY_COLLECTIONS.map((gallery) => {
             const selectedValues = collectionHoverPools.get(gallery.id) ?? [];
