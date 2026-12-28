@@ -73,5 +73,11 @@ export async function GET(request: NextRequest) {
       results.push({ id: item.id, title: item.title, type: asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE", folder: collection.name, src, galleryItemId: item.id });
     }
   }
+  if (!normalized) {
+    for (let index = results.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [results[index], results[swap]] = [results[swap], results[index]];
+    }
+  }
   return NextResponse.json({ query, results: results.slice(0, 100) }, { headers: { "Cache-Control": "private, no-store" } });
 }
