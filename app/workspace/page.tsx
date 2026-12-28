@@ -14,7 +14,7 @@ export default async function WorkspacePage() {
   const memberId = authData.user?.id ?? "";
   const [{ data: contentSettings }, { data: preferences }, unreadResult, requestResult] = await Promise.all([
     supabase.from("site_content_settings").select("setting_key, setting_value")
-      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id"]),
+      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id"]),
     supabase.from("member_preferences").select("home_sections, theme_code").eq("member_id", memberId).maybeSingle(),
     supabase.from("contact_messages").select("id", { count: "exact", head: true })
       .eq("recipient_id", memberId).is("read_at", null),
@@ -48,9 +48,8 @@ export default async function WorkspacePage() {
   const theme = ["obsidian", "ember", "midnight", "ivory"].includes(preferences?.theme_code ?? "")
     ? preferences?.theme_code as "obsidian" | "ember" | "midnight" | "ivory"
     : "obsidian";
-  const featuredSeed = profile.id;
-  const featuredIndex = [...featuredSeed].reduce((total, character) => total + character.charCodeAt(0), 0) % GALLERY_COLLECTIONS.length;
-  const featured = GALLERY_COLLECTIONS[featuredIndex];
+  const featuredCollectionId = settings.get("landing_featured_collection_id");
+  const featured = GALLERY_COLLECTIONS.find((item) => item.id === featuredCollectionId) ?? GALLERY_COLLECTIONS[0];
   const featuredHref = "/gallery/" + featured.name.toLowerCase().replace(/\s+/g, "-");
 
   return (
