@@ -2175,3 +2175,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gallery-discovery-bar [role=alert]{color:#e2a39b;font-size:11px}
 .gallery-discovery-bar+.member-gallery-grid{margin-top:0}
 @media(max-width:620px){.gallery-discovery-bar{width:min(100% - 28px,520px);align-items:stretch;flex-direction:column}.gallery-discovery-bar button{width:100%}}
+
+
+.oracle-story-tools-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;color:#91877c;font:10px Arial,sans-serif}
+.oracle-story-tools-row a{color:#d3b27f;text-decoration:none;letter-spacing:.08em}
+.oracle-story-worldbuilding{margin:12px 0;padding:12px;border:1px solid rgba(190,160,120,.2);background:rgba(5,5,6,.45)}
+.oracle-story-worldbuilding>summary{color:#d2b17f;font:10px Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
+.oracle-story-elements{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:12px 0}
+.oracle-story-elements article{padding:10px;border:1px solid rgba(190,160,120,.18);background:rgba(40,30,28,.4)}
+.oracle-story-elements article>span{color:#c5a477;font:8px Arial,sans-serif;letter-spacing:.12em}
+.oracle-story-elements article strong{display:block;margin:5px 0;color:#eee5d8;font:14px Georgia,serif}
+.oracle-story-elements article p{color:#b6aa9b;font:11px/1.5 Georgia,serif}
+.oracle-story-elements article form{margin:0}
+.oracle-story-elements article button{padding:5px 8px;font-size:9px}
+.oracle-story-element-form{display:grid;grid-template-columns:150px minmax(0,1fr);gap:9px;padding:12px 0}
+.oracle-story-element-form label{display:grid;gap:5px;color:#c8ad83;font:9px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.oracle-story-element-form label:nth-child(3){grid-column:1/-1}
+.oracle-story-element-form button{grid-column:1/-1;justify-self:start}
+.oracle-story-revisions{padding:10px;border-top:1px solid rgba(190,160,120,.16)}
+.oracle-story-revisions>summary{color:#c7a477;font:9px Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
+.oracle-story-revisions form{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;color:#b9aea1;font:10px Arial,sans-serif}
+@media(max-width:620px){.oracle-story-tools-row{align-items:flex-start;flex-direction:column}.oracle-story-element-form{grid-template-columns:1fr}.oracle-story-element-form label:nth-child(3),.oracle-story-element-form button{grid-column:auto}}
