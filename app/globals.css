@@ -2165,3 +2165,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  .oracle-chapter-footer{align-items:stretch;flex-direction:column}
  .oracle-chapter-footer button{width:100%}
 }
+
+
+.gallery-discovery-bar{width:min(100% - 40px,1240px);display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 auto 24px;padding:17px 20px;border:1px solid rgba(190,160,120,.25);background:linear-gradient(110deg,rgba(42,30,28,.75),rgba(12,11,12,.88))}
+.gallery-discovery-bar .eyebrow{margin-bottom:4px}
+.gallery-discovery-bar p:not(.eyebrow){margin:0;color:#b5aa9c;font:12px/1.6 Georgia,serif}
+.gallery-discovery-bar button,.gallery-viewer-bottom button{padding:11px 15px;border:1px solid rgba(190,160,120,.42);background:#241c1b;color:#e8d5b8;font:10px Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
+.gallery-discovery-bar button:disabled{opacity:.55}
+.gallery-discovery-bar [role=alert]{color:#e2a39b;font-size:11px}
+.gallery-discovery-bar+.member-gallery-grid{margin-top:0}
+@media(max-width:620px){.gallery-discovery-bar{width:min(100% - 28px,520px);align-items:stretch;flex-direction:column}.gallery-discovery-bar button{width:100%}}
