@@ -5,10 +5,28 @@ import { redirect } from "next/navigation";
 import { ADMIN_PERMISSION_CODES, requireAdminPermission } from "@/lib/admin/access";
 import { createClient } from "@/lib/supabase/server";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
+import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 function value(formData: FormData, key: string) {
   const entry = formData.get(key);
   return typeof entry === "string" ? entry.trim() : "";
+}
+
+export async function saveLandingFeaturedCollectionAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const collectionId = value(formData, "collectionId");
+  const collection = GALLERY_COLLECTIONS.find((item) => item.id === collectionId);
+  if (!collection) redirect("/admin?error=invalid-featured-collection");
+  const { error } = await admin.from("site_content_settings").upsert({
+    setting_key: "landing_featured_collection_id",
+    setting_value: collection.id,
+    updated_by: memberId,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin");
+  revalidatePath("/workspace");
+  redirect("/admin?saved=landing-featured");
 }
 
 export async function saveFeaturedHallOfFameAction(formData: FormData) {
