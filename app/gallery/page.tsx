@@ -3,6 +3,7 @@ import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { GalleryCollectionPortal } from "@/components/gallery/GalleryCollectionPortal";
+import { GalleryDiscovery } from "@/components/gallery/GalleryDiscovery";
 import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export default async function GalleryPage() {
         <h1>Gallery.</h1>
         <p>Explore the ten permanent collections. Choose a collection to enter its exhibition.</p>
       </section>
-      <section className="member-gallery-grid" aria-label="Gallery collections">
+      <GalleryDiscovery />\n      <section className="member-gallery-grid" aria-label="Gallery collections">
         {GALLERY_COLLECTIONS.map((gallery) => {
           const slug = slugify(gallery.name);
           return (
