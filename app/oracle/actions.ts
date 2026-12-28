@@ -161,3 +161,34 @@ export async function restoreOracleRevisionAction(formData: FormData) {
   revalidatePath("/oracle");
   redirect("/oracle?message=revision-restored");
 }
+
+ 
+export async function toggleOracleFavoriteAction(formData: FormData) {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const memberId = claimsData?.claims?.sub;
+  if (!memberId) redirect("/signet");
+  const entryId = read(formData, "entryId");
+  if (!/^[0-9a-f-]{36}$/i.test(entryId)) redirect("/oracle?error=oracle-save-failed");
+  const { data: entry } = await supabase.from("oracle_entries").select("is_favorite")
+    .eq("id", entryId).eq("owner_id", memberId).maybeSingle();
+  if (!entry) redirect("/oracle?error=oracle-save-failed");
+  const { error } = await supabase.from("oracle_entries").update({ is_favorite: !entry.is_favorite, updated_at: new Date().toISOString() })
+    .eq("id", entryId).eq("owner_id", memberId);
+  if (error) redirect("/oracle?error=oracle-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle");
+}
+
+export async function deleteOracleEntryAction(formData: FormData) {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const memberId = claimsData?.claims?.sub;
+  if (!memberId) redirect("/signet");
+  const entryId = read(formData, "entryId");
+  if (!/^[0-9a-f-]{36}$/i.test(entryId)) redirect("/oracle?error=oracle-save-failed");
+  const { error } = await supabase.from("oracle_entries").delete().eq("id", entryId).eq("owner_id", memberId);
+  if (error) redirect("/oracle?error=oracle-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=entry-deleted");
+}
