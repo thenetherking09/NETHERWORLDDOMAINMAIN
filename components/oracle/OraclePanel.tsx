@@ -52,10 +52,14 @@ export function OraclePanel({ entries, revisions, notice, error }: {
 }) {
   const scheduled = entries.filter((entry) => entry.scheduled_for)
     .sort((a, b) => String(a.scheduled_for).localeCompare(String(b.scheduled_for)));
-  const favorites = entries.filter((entry) => entry.is_favorite);\n  const [attachedMedia, setAttachedMedia] = useState<OracleGalleryItem[]>([]);\n  function attachMedia(item: OracleGalleryItem) { setAttachedMedia((current) => current.some((entry) => entry.id === item.id) ? current : [...current, item].slice(0, 8)); }\n  function removeMedia(id: string) { setAttachedMedia((current) => current.filter((item) => item.id !== id)); }
+  const favorites = entries.filter((entry) => entry.is_favorite);
+  const [attachedMedia, setAttachedMedia] = useState<OracleGalleryItem[]>([]);
+  function attachMedia(item: OracleGalleryItem) { setAttachedMedia((current) => current.some((entry) => entry.id === item.id) ? current : [...current, item].slice(0, 8)); }
+  function removeMedia(id: string) { setAttachedMedia((current) => current.filter((item) => item.id !== id)); }
 
   return (
-    <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">\n      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} />
+    <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">
+      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} />
       <header className="oracle-chat-header">
         <div className="oracle-avatar" aria-hidden="true">✧</div>
         <div className="oracle-chat-brand">
@@ -135,7 +139,11 @@ export function OraclePanel({ entries, revisions, notice, error }: {
         )}
       </div>
 
-      <div className="oracle-composer-suite">\n      <OracleGalleryCommand onAttach={attachMedia} />\n      <form className="oracle-chat-composer oracle-reflection-composer" action={saveOracleReflectionAction}>\n        {attachedMedia.map((item) => item.repositoryPath ? <input key={item.id} type="hidden" name="galleryRepositoryPath" value={item.repositoryPath} /> : item.galleryItemId ? <input key={item.id} type="hidden" name="galleryMediaId" value={item.galleryItemId} /> : null)}\n        {attachedMedia.length ? <div className="oracle-attached-media"><span>ATTACHED TO THIS MESSAGE</span>{attachedMedia.map((item) => <button type="button" key={item.id} onClick={() => removeMedia(item.id)}>{item.folder} · {item.title} ×</button>)}</div> : null}
+      <div className="oracle-composer-suite">
+      <OracleGalleryCommand onAttach={attachMedia} />
+      <form className="oracle-chat-composer oracle-reflection-composer" action={saveOracleReflectionAction}>
+        {attachedMedia.map((item) => item.repositoryPath ? <input key={item.id} type="hidden" name="galleryRepositoryPath" value={item.repositoryPath} /> : item.galleryItemId ? <input key={item.id} type="hidden" name="galleryMediaId" value={item.galleryItemId} /> : null)}
+        {attachedMedia.length ? <div className="oracle-attached-media"><span>ATTACHED TO THIS MESSAGE</span>{attachedMedia.map((item) => <button type="button" key={item.id} onClick={() => removeMedia(item.id)}>{item.folder} · {item.title} ×</button>)}</div> : null}
         <label htmlFor="oracle-prompt">Choose a reflection prompt</label>
         <select id="oracle-prompt" name="promptCode" defaultValue="CONSIDER_A_CHOICE">
           {PROMPTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -157,8 +165,8 @@ export function OraclePanel({ entries, revisions, notice, error }: {
         </div>
       </form>
 
+      </div>
       <div className="oracle-integrated-tools">
-        <OracleGalleryCommand />
         <details className="oracle-tool-drawer">
           <summary>★ Favorites · {favorites.length}</summary>
           {favorites.length ? <ul>{favorites.map((entry) => <li key={entry.id}>{entry.title}<span>{dateLabel(entry.created_at)}</span></li>)}</ul> : <p>No favorites yet. Save a reflection with the star control.</p>}
