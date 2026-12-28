@@ -17,6 +17,7 @@ const notices: Record<string, string> = {
   "chapter-created": "Your chapter has been added.",
   "chapter-updated": "Chapter saved. Its previous version is preserved.",
   "story-deleted": "The story and its chapters were deleted.",
+  "story-revision-restored": "The selected chapter version has been restored. The replaced version remains in history.",
 };
 const errors: Record<string, string> = {
   "invalid-reflection": "Check the reflection fields and try again.",
