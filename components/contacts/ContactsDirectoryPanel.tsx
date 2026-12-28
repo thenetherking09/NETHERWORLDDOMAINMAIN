@@ -56,6 +56,11 @@ export async function ContactsDirectoryPanel({
       connection,
     ]),
   );
+  const firstAccepted = allConnections.find((connection) => connection.status === "ACCEPTED");
+  const firstAcceptedId = firstAccepted
+    ? (firstAccepted.requester_id === memberId ? firstAccepted.target_member_id : firstAccepted.requester_id)
+    : null;
+  const firstAcceptedProfile = firstAcceptedId ? profileById.get(firstAcceptedId) : null;
 
   return (
     <section className="connections-panel" aria-labelledby="connections-title">
@@ -70,6 +75,26 @@ export async function ContactsDirectoryPanel({
       <p className="connections-note">
         Connections are personal relationships between members. They do not change account access.
       </p>
+
+      <section className="contacts-inbox-entry" aria-label="Messages">
+        <div className="contacts-inbox-heading">
+          <div><p className="eyebrow">MESSAGES</p><h3>Your conversations</h3></div>
+          {firstAccepted ? <span>CONNECTED</span> : <span>NO CONNECTIONS YET</span>}
+        </div>
+        {firstAcceptedId ? (
+          <ContactConversation
+            memberId={memberId}
+            contactId={firstAcceptedId}
+            contactName={firstAcceptedProfile?.display_name ?? firstAcceptedProfile?.signet ?? "Connected member"}
+          />
+        ) : (
+          <div className="contacts-no-conversation">
+            <p>Connect with a member to unlock private text and voice messaging.</p>
+            <textarea aria-label="Message draft" placeholder="Your message box will be available after a connection is accepted…" disabled rows={2} />
+            <div><button type="button" disabled>Record voice</button><button type="button" disabled>Send message</button></div>
+          </div>
+        )}
+      </section>
 
       {message && messages[message] ? <p className="auth-message" role="status">{messages[message]}</p> : null}
       {error && errors[error] ? <p className="auth-error" role="alert">{errors[error]}</p> : null}
