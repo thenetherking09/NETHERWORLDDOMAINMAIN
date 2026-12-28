@@ -48,11 +48,12 @@ export async function saveOracleReflectionAction(formData: FormData) {
     redirect("/oracle?error=invalid-reflection");
   }
 
-  let galleryMedia: Array<{ item_id?: string; asset_id?: string; title: string; media_type: string; repository_path?: string }> = repositoryPaths.map((path) => ({
+  const repositoryGalleryMedia: Array<{ item_id?: string; asset_id?: string; title: string; media_type: string; repository_path?: string }> = repositoryPaths.map((path) => ({
     repository_path: path,
     title: path.split("/").pop()?.replace(/\.[^.]+$/, "") ?? "Gallery media",
     media_type: path.toLowerCase().endsWith(".mp4") ? "VIDEO" : "IMAGE",
   }));
+  let databaseGalleryMedia: Array<{ item_id: string; asset_id: string; title: string; media_type: string }> = [];
   if (selectedIds.length) {
     const { data: items } = await supabase.from("gallery_items")
       .select("id, media_asset_id, title, visibility_state")
@@ -64,7 +65,7 @@ export async function saveOracleReflectionAction(formData: FormData) {
           .in("id", assetIds).eq("visibility_state", "PUBLIC").eq("processing_state", "READY")
       : { data: [] };
     const readyAssets = new Map((assets ?? []).map((asset) => [asset.id, asset]));
-    galleryMedia = (items ?? []).flatMap((item) => {
+    databaseGalleryMedia = (items ?? []).flatMap((item) => {
       const asset = readyAssets.get(item.media_asset_id);
       return asset ? [{
         item_id: item.id,
@@ -74,7 +75,7 @@ export async function saveOracleReflectionAction(formData: FormData) {
       }] : [];
     });
   }
-
+  const galleryMedia = [...repositoryGalleryMedia, ...databaseGalleryMedia];
   const { error } = await supabase.from("oracle_entries").insert({
     owner_id: memberId,
     entry_type: "NOTE",
