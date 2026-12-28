@@ -43,8 +43,7 @@ export default async function GalleryPage() {
     const values = Array.isArray(poolValue)
       ? poolValue.filter((value): value is string => typeof value === "string")
       : typeof legacyValue === "string" && legacyValue ? [legacyValue] : [];
-    // The landing page needs only a couple of hover choices per corridor.
-    // Signing every configured clip made the whole page wait on hundreds of Storage calls.
+    // Keep the complete admin pool saved, but sign a random preview batch so the page stays responsive.
     const previewPool = randomSample(values, 20);
     pools.set(gallery.id, previewPool);
     if (gallery.id !== "SECOND_GALLERY_OTM") allAssetIds.push(...previewPool);
