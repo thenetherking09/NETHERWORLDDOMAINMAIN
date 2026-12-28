@@ -24,9 +24,15 @@ export async function GET(request: NextRequest) {
   const normalized = query.toLocaleLowerCase("en-US");
   const includeOtm = folderId === "ALL" || folderId === "SECOND_GALLERY_OTM";
   if (includeOtm) {
-    const imageMatch = normalized.match(/(?:otm\s*)?(\d{1,4})/);
-    const imageNumbers = imageMatch
-      ? [Number(imageMatch[1])]
+    const imageMatch = normalized.match(/(?:otm\\s*)?(\\d{1,4})/);
+    const requestedNumber = imageMatch ? Number(imageMatch[1]) : null;
+    const matchingClip = requestedNumber ? OTM_VIDEO_PATHS.find((clipPath) => {
+      const range = clipPath.split("/").pop()?.match(/^(\\d+)-(\\d+)/);
+      return range ? requestedNumber >= Number(range[1]) && requestedNumber <= Number(range[2]) : false;
+    }) : null;
+    const clipRange = matchingClip?.split("/").pop()?.match(/^(\\d+)-(\\d+)/);
+    const imageNumbers = requestedNumber
+      ? Array.from({ length: clipRange ? Number(clipRange[2]) - Number(clipRange[1]) + 1 : 1 }, (_, index) => (clipRange ? Number(clipRange[1]) : requestedNumber) + index)
       : Array.from({ length: 1400 }, (_, index) => index + 1).filter((number) => !normalized || ("otm image " + String(number).padStart(4,"0")).includes(normalized));
     for (const number of imageNumbers.slice(0, 60)) {
       if (number < 1 || number > 1400) continue;
@@ -36,7 +42,7 @@ export async function GET(request: NextRequest) {
     }
     for (const [index, path] of OTM_VIDEO_PATHS.entries()) {
       const title = path.split("/").pop()?.replace(/\.mp4$/i,"").replace(/[_]+/g," ") ?? "OTM film";
-      if (!normalized || title.toLocaleLowerCase("en-US").includes(normalized) || normalized === "otm") {
+      if (!normalized || title.toLocaleLowerCase("en-US").includes(normalized) || normalized === "otm" || (matchingClip && path === matchingClip)) {
         results.push({ id: "repository-video-" + index, title, type: "VIDEO", folder: "OTM", src: mediaUrl(path), repositoryPath: path });
       }
     }
