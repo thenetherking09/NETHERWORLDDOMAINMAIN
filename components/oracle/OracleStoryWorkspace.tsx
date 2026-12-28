@@ -1,4 +1,4 @@
-import { addOracleChapterAction, createOracleStoryAction, deleteOracleStoryAction, updateOracleChapterAction } from "@/app/oracle/story-actions";
+import { addOracleChapterAction, createOracleStoryAction, deleteOracleStoryAction, restoreOracleStoryRevisionAction, updateOracleChapterAction } from "@/app/oracle/story-actions";
 
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
 type Chapter = { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string };
@@ -33,6 +33,7 @@ export function OracleStoryWorkspace({ stories, chapters, revisions }: { stories
                   <label>Chapter manuscript<textarea name="body" defaultValue={chapter.body} rows={12} maxLength={50000} placeholder="Write your chapter…" /></label>
                   <div className="oracle-chapter-footer"><span>{chapter.body.length.toLocaleString("en-IN")} / 50,000 characters</span><button type="submit">Save chapter &amp; revision</button></div>
                 </form>
+                {count ? <details className="oracle-story-revisions"><summary>Revision recovery · {count}</summary>{revisions.filter((revision) => revision.chapter_id === chapter.id).map((revision) => <form action={restoreOracleStoryRevisionAction} key={revision.id}><input type="hidden" name="chapterId" value={chapter.id} /><input type="hidden" name="revisionId" value={revision.id} /><span>{revision.title} · {new Date(revision.saved_at).toLocaleString()}</span><button type="submit">Restore version</button></form>)}</details> : null}
               </details>;
             })}</div>
             <details className="oracle-add-chapter"><summary>＋ Add another chapter</summary><form action={addOracleChapterAction}><input type="hidden" name="storyId" value={story.id} /><label>Chapter title<input name="title" maxLength={180} required placeholder="Chapter Two" /></label><label>Start writing<textarea name="body" rows={5} maxLength={50000} placeholder="Begin the next chapter…" /></label><button type="submit">Add chapter</button></form></details>
