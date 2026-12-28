@@ -134,7 +134,7 @@ export function RepositoryGalleryViewer({
                 <span className="gallery-unified-thumb">
                   {item.type === "VIDEO" ? (
                     <>
-                      <video src={item.src} muted playsInline preload="none" aria-hidden="true" />
+                      <video src={item.src} muted playsInline loop={pageIndex === 0} autoPlay={pageIndex === 0} preload={pageIndex === 0 ? "metadata" : "none"} aria-hidden="true" />
                       <span className="gallery-video-mark" aria-hidden="true">▶</span>
                     </>
                   ) : (
