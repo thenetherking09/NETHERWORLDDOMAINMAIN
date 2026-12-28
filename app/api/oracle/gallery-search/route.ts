@@ -32,12 +32,12 @@ export async function GET(request: NextRequest) {
       if (number < 1 || number > 1400) continue;
       const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
       const path = `gallery/Images/${folder}/${number}.jpg`;
-      results.push({ id: "repository-" + number, title: "OTM Image " + String(number).padStart(4,"0"), type: "IMAGE", folder: "OTM", src: mediaUrl(path) });
+      results.push({ id: "repository-" + number, title: "OTM Image " + String(number).padStart(4,"0"), type: "IMAGE", folder: "OTM", src: mediaUrl(path), repositoryPath: path });
     }
     for (const [index, path] of OTM_VIDEO_PATHS.entries()) {
       const title = path.split("/").pop()?.replace(/\.mp4$/i,"").replace(/[_]+/g," ") ?? "OTM film";
       if (!normalized || title.toLocaleLowerCase("en-US").includes(normalized) || normalized === "otm") {
-        results.push({ id: "repository-video-" + index, title, type: "VIDEO", folder: "OTM", src: mediaUrl(path) });
+        results.push({ id: "repository-video-" + index, title, type: "VIDEO", folder: "OTM", src: mediaUrl(path), repositoryPath: path });
       }
     }
   }
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       const asset = assetById.get(item.media_asset_id);
       const src = signedById.get(item.media_asset_id);
       if (!asset || !src) continue;
-      results.push({ id: item.id, title: item.title, type: asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE", folder: collection.name, src });
+      results.push({ id: item.id, title: item.title, type: asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE", folder: collection.name, src, galleryItemId: item.id });
     }
   }
   return NextResponse.json({ query, results: results.slice(0, 100) }, { headers: { "Cache-Control": "private, no-store" } });
