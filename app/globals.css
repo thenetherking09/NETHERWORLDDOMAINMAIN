@@ -1886,3 +1886,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gallery-viewer-arrow{z-index:3}
 .gallery-viewer-bottom{padding-top:10px}
 @media(max-width:640px){.gallery-fullscreen-viewer{padding:8px}.gallery-viewer-topbar{gap:6px;flex-wrap:wrap}.gallery-viewer-topbar>div{flex-basis:100%;padding:3px 0}.gallery-viewer-topbar button,.gallery-viewer-favorite button{min-height:36px;padding:6px 8px;font-size:11px}.gallery-viewer-stage{padding:12px 32px}.gallery-viewer-arrow{width:34px;height:52px;font-size:32px}.gallery-viewer-count{margin-left:auto}}
+
+.contact-message-edit{display:grid;gap:8px;min-width:min(360px,70vw);margin:5px 0}
+.contact-message-edit textarea{width:100%;min-height:76px;padding:9px 10px;border:1px solid rgba(190,164,119,.35);border-radius:9px;background:rgba(0,0,0,.22);color:#f0e8db;font:inherit;resize:vertical}
+.contact-message-edit>div{display:flex;gap:7px}
+.contact-message-edit button{padding:6px 10px;border:1px solid rgba(190,164,119,.3);border-radius:8px;background:rgba(190,164,119,.1);color:#eadcc8;font-size:.75rem;cursor:pointer}
+.contact-message-edit button:disabled{opacity:.45;cursor:not-allowed}
