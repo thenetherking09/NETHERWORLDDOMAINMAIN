@@ -23,34 +23,31 @@ export default async function WorkspacePage() {
   ]);
   const settings = new Map((contentSettings ?? []).map((entry) => [entry.setting_key, entry.setting_value]));
   const poolSetting = settings.get("gallery_hover_video_asset_ids");
-  const selectedPaths = Array.isArray(poolSetting)
-    ? poolSetting.filter((path): path is string => typeof path === "string")
-    : [];
-  const galleryPreviewUrls = selectedPaths.map((path) =>
-    "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/"),
-  );
+  const selectedPaths = Array.isArray(poolSetting) ? poolSetting.filter((path): path is string => typeof path === "string") : [];
+  const galleryPreviewUrls = selectedPaths.map((path) => "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/"));
   const legacyVideoId = settings.get("gallery_hover_video_asset_id");
   if (galleryPreviewUrls.length === 0 && typeof legacyVideoId === "string") {
-    const { data: legacyVideo } = await supabase.from("media_assets")
-      .select("storage_bucket, storage_path").eq("id", legacyVideoId)
-      .eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC")
-      .eq("processing_state", "READY").maybeSingle();
+    const { data: legacyVideo } = await supabase.from("media_assets").select("storage_bucket, storage_path")
+      .eq("id", legacyVideoId).eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").maybeSingle();
     if (legacyVideo) {
-      const { data } = await supabase.storage.from(legacyVideo.storage_bucket)
-        .createSignedUrl(legacyVideo.storage_path, 3600);
+      const { data } = await supabase.storage.from(legacyVideo.storage_bucket).createSignedUrl(legacyVideo.storage_path, 3600);
       if (data?.signedUrl) galleryPreviewUrls.push(data.signedUrl);
     }
   }
   const sections = Array.isArray(preferences?.home_sections)
-    ? preferences.home_sections.filter((value): value is "contacts" | "gallery" | "oracle" =>
-        ["contacts", "gallery", "oracle"].includes(String(value)))
+    ? preferences.home_sections.filter((value): value is "contacts" | "gallery" | "oracle" => ["contacts", "gallery", "oracle"].includes(String(value)))
     : ["contacts", "gallery", "oracle"] as const;
   const theme = ["obsidian", "ember", "midnight", "ivory"].includes(preferences?.theme_code ?? "")
-    ? preferences?.theme_code as "obsidian" | "ember" | "midnight" | "ivory"
-    : "obsidian";
+    ? preferences?.theme_code as "obsidian" | "ember" | "midnight" | "ivory" : "obsidian";
   const featuredCollectionId = settings.get("landing_featured_collection_id");
   const featured = GALLERY_COLLECTIONS.find((item) => item.id === featuredCollectionId) ?? GALLERY_COLLECTIONS[0];
   const featuredHref = "/gallery/" + featured.name.toLowerCase().replace(/\s+/g, "-");
+  const featuredMediaPath = settings.get("landing_featured_media_path");
+  const featuredMediaSrc = typeof featuredMediaPath === "string" && featuredMediaPath
+    ? "/api/gallery/repository-media/" + featuredMediaPath.split("/").map(encodeURIComponent).join("/") : undefined;
+  const featuredMediaType = typeof featuredMediaPath === "string" && /\.mp4$/i.test(featuredMediaPath) ? "VIDEO" as const : "IMAGE" as const;
+  const featuredMediaTitle = typeof featuredMediaPath === "string"
+    ? featuredMediaPath.split("/").pop()?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") : undefined;
 
   return (
     <main className="workspace-page member-area-page">
@@ -58,9 +55,8 @@ export default async function WorkspacePage() {
       <section className="workspace-intro">
         <p className="eyebrow">YOUR PRIVATE SPACE</p>
         <h1>Welcome<br /><em>{profile.signet ?? displayName}.</em></h1>
-        <p>Your home for contacts, curated gallery collections and a private Oracle chat space.</p>
+        <p>Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.</p>
       </section>
-
       <WorkspaceHomeCustomizer
         initialSections={[...sections]}
         initialTheme={theme}
@@ -69,6 +65,9 @@ export default async function WorkspacePage() {
         pendingRequests={requestResult.count ?? 0}
         featuredName={featured.name}
         featuredHref={featuredHref}
+        featuredMediaSrc={featuredMediaSrc}
+        featuredMediaType={featuredMediaType}
+        featuredMediaTitle={featuredMediaTitle}
       />
     </main>
   );
