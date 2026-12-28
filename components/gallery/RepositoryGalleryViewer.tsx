@@ -30,12 +30,9 @@ export function RepositoryGalleryViewer({
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [isSlideshow, setIsSlideshow] = useState(false);
-  const [portalReady, setPortalReady] = useState(false);
   const viewerRef = useRef<HTMLDivElement>(null);
   const activeItem = activeIndex === null ? null : items[activeIndex];
   const favorites = new Set(favoritePaths);
-
-  useEffect(() => setPortalReady(true), []);
 
   const closeViewer = useCallback(() => {
     if (typeof document !== "undefined" && document.fullscreenElement === viewerRef.current) {
@@ -81,7 +78,7 @@ export function RepositoryGalleryViewer({
     };
   }, [activeIndex, closeViewer, showNext, showPrevious]);
 
-  const viewer = activeItem && portalReady ? createPortal(
+  const viewer = activeItem ? createPortal(
     <div
       ref={viewerRef}
       className="gallery-fullscreen-viewer"
