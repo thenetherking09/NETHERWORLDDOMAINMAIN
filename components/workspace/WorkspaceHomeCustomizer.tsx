@@ -15,12 +15,11 @@ const THEMES: { id: Theme; label: string }[] = [
 
 export function WorkspaceHomeCustomizer({
   initialSections, initialTheme, previewSources, unreadMessages, pendingRequests,
-  featuredName, featuredHref, recentEntries,
+  featuredName, featuredHref,
 }: {
   initialSections: Section[]; initialTheme: Theme; previewSources: string[];
   unreadMessages: number; pendingRequests: number;
   featuredName: string; featuredHref: string;
-  recentEntries: { id: string; title: string; updatedAt: string }[];
 }) {
   const [sections,setSections] = useState<Section[]>(initialSections);
   const [theme,setTheme] = useState<Theme>(initialTheme);
@@ -88,18 +87,17 @@ export function WorkspaceHomeCustomizer({
           </Link>
         ) : (
           <Link className="workspace-feature-card" href="/oracle" key={section}>
-            <span className="eyebrow">REFLECTIONS</span><h2>Oracle</h2>
-            <p>Write private reflections and revisit your preserved entries.</p>
+            <span className="eyebrow">PRIVATE CHAT</span><h2>Oracle</h2>
+            <p>A simple private chat space. Conversational AI will be added later.</p>
             <span className="workspace-card-link">Open Oracle ↗</span>
           </Link>
         ))}
       </section>
 
       <section className="workspace-recent-panel">
-        <p className="eyebrow">RECENT ORACLE ENTRIES</p>
-        {recentEntries.length ? recentEntries.map(entry => (
-          <Link href="/oracle" key={entry.id}><span>{entry.title || "Untitled reflection"}</span><time>{new Date(entry.updatedAt).toLocaleDateString()}</time></Link>
-        )) : <p>Your recent reflections will appear here.</p>}
+        <p className="eyebrow">ORACLE CHAT</p>
+        <p>Your private chat space is ready. AI conversations will be enabled in a later update.</p>
+        <Link href="/oracle">Open Oracle ↗</Link>
       </section>
     </div>
   );
