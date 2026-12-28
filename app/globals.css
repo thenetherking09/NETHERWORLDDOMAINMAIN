@@ -2201,3 +2201,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gallery-resume-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:12px 14px;border:1px solid rgba(190,160,120,.26);background:rgba(36,27,25,.72);color:#cbb18c;font:9px Arial,sans-serif;letter-spacing:.1em}
 .gallery-resume-bar button{padding:8px 11px;border:1px solid rgba(190,160,120,.35);background:#211a19;color:#e6d3b4;font:10px Arial,sans-serif;cursor:pointer}
 @media(max-width:560px){.gallery-resume-bar{align-items:stretch;flex-direction:column}.gallery-resume-bar button{width:100%}}
+
+
+.oracle-message-gallery-attachments{margin-top:12px;padding-top:10px;border-top:1px solid rgba(190,160,120,.18)}
+.oracle-message-gallery-attachments>span{color:#c6a477;font:8px Arial,sans-serif;letter-spacing:.13em}
+.oracle-message-gallery-attachments>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.oracle-message-gallery-attachments a{display:grid;gap:5px;width:min(160px,44%);color:#dfc59d;text-decoration:none}
+.oracle-message-gallery-attachments img,.oracle-message-gallery-attachments video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid rgba(190,160,120,.28);background:#050505}
+.oracle-message-gallery-attachments strong{overflow:hidden;font:10px Arial,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.oracle-message-gallery-attachments>div>span{padding:6px 8px;border:1px solid rgba(190,160,120,.2);color:#c9b89e;font:10px Georgia,serif}
