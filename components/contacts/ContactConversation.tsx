@@ -365,14 +365,7 @@ export function ContactConversation({
                     const isPinned = pinnedMessageIds.has(message.id);
                     const { data: pinned, error: pinError } = await supabase.rpc("set_contact_message_pin", { p_message_id: message.id, p_pinned: !isPinned });
                     if (pinError || pinned !== true) setError("Pin could not be updated."); else { setNotice(isPinned ? "Message unpinned." : "Message pinned."); await loadLatestMessages(); }
-                  }}>{pinnedMessageIds.has(message.id) || (mine && message.pinned_at) ? "Unpin" : "Pin"}</button>
-                  {(["LIKE", "LOVE", "LAUGH"] as const).map((reaction) => (
-                    <button key={reaction} type="button" title={reaction.toLowerCase()} onClick={async () => {
-                      const { error: reactionError } = await supabase.from("contact_message_reactions").insert({ message_id: message.id, member_id: memberId, reaction });
-                      if (reactionError && reactionError.code !== "23505") setError("Reaction could not be saved.");
-                      else setNotice("Reaction saved.");
-                    }}>{reaction === "LIKE" ? "👍" : reaction === "LOVE" ? "❤️" : "😂"}</button>
-                  ))}
+                  }}>{pinnedMessageIds.has(message.id) ? "Unpin" : "Pin"}</button>
                 </div>
               </div>
             </article>
