@@ -15,7 +15,7 @@ type OracleContent = {
   reflection?: string;
   prompt?: string;
   prompt_code?: string;
-  gallery_media?: Array<{ title: string; media_type: string }>;
+  gallery_media?: Array<{ title: string; media_type: string; repository_path?: string; item_id?: string }>;
 };
 type OracleEntry = {
   id: string;
@@ -100,7 +100,10 @@ export function OraclePanel({ entries, revisions, stories, chapters, storyRevisi
               {entry.tags?.length ? <div className="oracle-tag-list">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div> : null}
               {entry.intention ? <p className="oracle-intention"><strong>Intention:</strong> {entry.intention}</p> : null}
               {entry.scheduled_for ? <p className="oracle-scheduled-label">REMINDER · {dateLabel(entry.scheduled_for)}</p> : null}
-              {content.gallery_media?.length ? <p className="oracle-gallery-attachments">Gallery references: {content.gallery_media.map((media) => media.title).join(", ")}</p> : null}
+              {content.gallery_media?.length ? <div className="oracle-message-gallery-attachments"><span>GALLERY REFERENCES</span><div>{content.gallery_media.map((media, index) => {
+                const src = media.repository_path ? "/api/gallery/repository-media/" + media.repository_path.split("/").map(encodeURIComponent).join("/") : "";
+                return src ? <a href={src} target="_blank" rel="noreferrer" key={media.repository_path}>{media.media_type === "VIDEO" ? <video src={src} muted playsInline preload="metadata" /> : <img src={src} alt={media.title} loading="lazy" />}<strong>{media.title}</strong></a> : <span key={media.item_id ?? index}>{media.title}</span>;
+              })}</div></div> : null}
               <div className="oracle-entry-actions">
                 <form action={toggleOracleFavoriteAction}>
                   <input type="hidden" name="entryId" value={entry.id} />
