@@ -120,11 +120,11 @@ export function RepositoryGalleryViewer({
   return (
     <>
       <div className="gallery-unified-grid" aria-label="All OTM gallery media">
-        {pageItems.map((item) => {
+        {pageItems.map((item, pageIndex) => {
           const index = items.findIndex((candidate) => candidate.id === item.id);
           const isFavorite = favorites.has(item.repositoryPath);
           return (
-            <div className="gallery-unified-item" key={item.id}>
+            <div className={`gallery-unified-item ${pageIndex === 0 && item.type === "VIDEO" ? "gallery-unified-item-lead-film" : ""}`} key={item.id}>
               <button
                 className="gallery-unified-card"
                 type="button"
