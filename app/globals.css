@@ -1971,3 +1971,80 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .contacts-telegram-actions a{color:#8cc5e0;font-size:12px;text-decoration:none}
 .contacts-telegram-connected{padding:8px 11px;border:1px solid rgba(107,185,144,.4);color:#9bd2aa;font:10px Arial,sans-serif;letter-spacing:.13em}
 @media(max-width:680px){.contacts-telegram-link{align-items:flex-start;flex-direction:column}.contacts-telegram-actions{min-width:0}}
+
+
+
+/* Contacts: direct message relay */
+.contacts-direct-page{width:min(100% - 36px,980px);margin:24px auto 80px;padding:clamp(20px,4vw,38px);border:1px solid rgba(190,160,120,.24);background:rgba(15,13,14,.84)}
+.contacts-direct-heading{margin-bottom:26px}
+.contacts-direct-heading h2{margin:10px 0;color:#eee5d8;font:clamp(25px,4vw,38px)/1.12 Georgia,serif}
+.contacts-direct-heading>p:last-child{max-width:680px;color:#bdb2a4;font:14px/1.7 Georgia,serif}
+.contacts-bot-composer{padding:clamp(16px,3vw,26px);border:1px solid rgba(196,164,117,.36);background:linear-gradient(145deg,rgba(39,29,27,.65),rgba(7,7,8,.94));box-shadow:0 14px 40px rgba(0,0,0,.24)}
+.contacts-bot-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.contacts-bot-heading h3{margin:5px 0;color:#eee5d8;font:26px Georgia,serif}
+.contacts-bot-heading .eyebrow{margin:0;color:#c5a477;font:10px Arial,sans-serif;letter-spacing:.17em}
+.contacts-bot-online{padding:7px 10px;border:1px solid rgba(102,177,139,.35);color:#a9d3b6;font:9px Arial,sans-serif;letter-spacing:.12em}
+.contacts-bot-composer>p{color:#bdb2a4;font:13px/1.65 Georgia,serif}
+.contacts-bot-composer form{display:grid;gap:12px}
+.contacts-bot-composer textarea{display:block;width:100%;min-height:132px;padding:16px;border:1px solid rgba(196,164,117,.42);outline:none;background:#080809;color:#f0e7db;font:15px/1.65 Georgia,serif;resize:vertical}
+.contacts-bot-composer textarea:focus{border-color:#d2ad75;box-shadow:0 0 0 2px rgba(210,173,117,.13)}
+.contacts-bot-controls{display:flex;flex-wrap:wrap;gap:10px}
+.contacts-bot-controls button{min-height:44px;padding:11px 18px;border:1px solid rgba(196,164,117,.48);background:#211a19;color:#eee5d8;font:11px Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+.contacts-bot-controls button[type=submit]{background:linear-gradient(120deg,#a67b4d,#6d4c35);border-color:#c49a69;color:#fff8ed}
+.contacts-bot-controls button:disabled{opacity:.45;cursor:not-allowed}
+.contacts-bot-notice,.contacts-bot-error{margin:12px 0 0;font:12px/1.5 Arial,sans-serif}
+.contacts-bot-notice{color:#a9d3b6}.contacts-bot-error{color:#e9a9a2}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Oracle: one continuous chat surface with journal tools */
+.oracle-chat-shell{width:min(100%,1040px);margin:0 auto 70px;padding:clamp(15px,3vw,30px);border:1px solid rgba(190,160,120,.3);background:radial-gradient(ellipse at 50% 0%,rgba(67,44,35,.28),transparent 55%),linear-gradient(160deg,rgba(19,16,17,.98),rgba(7,7,8,.98));box-shadow:0 24px 80px rgba(0,0,0,.38)}
+.oracle-chat-header{display:flex;align-items:center;gap:15px;padding:4px 0 22px;border-bottom:1px solid rgba(190,160,120,.2)}
+.oracle-avatar,.oracle-message-avatar{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid rgba(199,160,109,.5);border-radius:50%;color:#d8b47e;background:rgba(68,46,36,.4);font-size:23px}
+.oracle-chat-brand{flex:1;min-width:0}
+.oracle-chat-brand .eyebrow{margin:0;color:#c4a36e;font:9px Arial,sans-serif;letter-spacing:.18em}
+.oracle-chat-brand h2{margin:4px 0;color:#eee5d8;font:30px Georgia,serif}
+.oracle-chat-brand p:last-child{margin:0;color:#a99f94;font:12px/1.5 Georgia,serif}
+.oracle-status{display:flex;align-items:center;gap:7px;color:#bba47f;font:9px Arial,sans-serif;letter-spacing:.12em}
+.oracle-status>span{width:7px;height:7px;border-radius:50%;background:#7ca987;box-shadow:0 0 9px rgba(124,169,135,.5)}
+.oracle-chat-transcript{display:grid;gap:18px;max-height:760px;overflow-y:auto;padding:22px 2px;scrollbar-color:#6b5848 #100e0f}
+.oracle-assistant-message{display:flex;align-items:flex-start;gap:12px;max-width:88%}
+.oracle-message-content{padding:13px 16px;border:1px solid rgba(190,160,120,.2);background:rgba(42,34,32,.72);border-radius:2px 14px 14px 14px}
+.oracle-message-author{color:#c7a477;font:9px Arial,sans-serif;letter-spacing:.16em}
+.oracle-message-content p{margin:7px 0 0;color:#ddd3c5;font:14px/1.75 Georgia,serif}
+.oracle-user-message{justify-self:end;width:min(88%,780px);padding:16px 18px;border:1px solid rgba(173,139,98,.34);background:linear-gradient(145deg,rgba(63,46,37,.54),rgba(27,23,23,.9));border-radius:14px 2px 14px 14px}
+.oracle-user-message-meta{display:flex;justify-content:space-between;gap:12px;color:#c6a477;font:9px Arial,sans-serif;letter-spacing:.12em}
+.oracle-user-message h3{margin:9px 0;color:#f0e6d7;font:20px Georgia,serif}
+.oracle-user-message .oracle-entry-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#e0d8ce;font:14px/1.75 Georgia,serif}
+.oracle-user-message .oracle-entry-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
+.oracle-user-message .oracle-entry-actions form{margin:0}
+.oracle-user-message .oracle-entry-actions button,.oracle-entry-edit summary,.oracle-revision-list summary{padding:7px 9px;border:1px solid rgba(190,160,120,.26);background:rgba(9,8,9,.56);color:#d7bb91;font:10px Arial,sans-serif;cursor:pointer}
+.oracle-user-message .oracle-entry-edit{flex:1 1 100%;color:#c5a477}
+.oracle-user-message .oracle-entry-edit form{display:grid;gap:10px;padding:12px 0}
+.oracle-user-message .oracle-entry-edit label{display:grid;gap:5px;color:#cdb58f;font:9px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.oracle-user-message .oracle-entry-edit input,.oracle-user-message .oracle-entry-edit textarea,.oracle-user-message .oracle-entry-edit select{width:100%;padding:10px;border:1px solid rgba(196,164,117,.28);background:#090809;color:#eee5d8;font:13px Georgia,serif}
+.oracle-user-message .oracle-revision-list{flex:1 1 100%}
+.oracle-user-message .oracle-revision-list form{display:flex;justify-content:space-between;align-items:center;padding:6px 0;color:#c7b9a8;font-size:11px}
+.oracle-chat-composer{display:grid;gap:11px;padding:17px;border:1px solid rgba(196,164,117,.42);background:rgba(5,5,6,.92);box-shadow:0 0 0 3px rgba(196,164,117,.045)}
+.oracle-chat-composer>label{color:#c8a878;font:9px Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.oracle-chat-composer>select,.oracle-chat-composer>textarea{width:100%;padding:12px 14px;border:1px solid rgba(190,160,120,.25);background:#111012;color:#eee5d8;font:14px/1.55 Georgia,serif}
+.oracle-chat-composer>textarea{min-height:112px;resize:vertical}
+.oracle-chat-composer>textarea:focus,.oracle-chat-composer>select:focus{outline:1px solid #c7a06d;border-color:#c7a06d}
+.oracle-composer-tools{color:#c6a477;font:11px Arial,sans-serif}
+.oracle-composer-tools summary{width:max-content;max-width:100%;padding:5px 0;cursor:pointer}
+.oracle-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.oracle-entry-fields label{display:grid;gap:5px;color:#c5b39b;font:9px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.oracle-entry-fields input,.oracle-entry-fields select{width:100%;min-width:0;padding:10px;border:1px solid rgba(190,160,120,.25);background:#111012;color:#eee5d8;font:13px Georgia,serif}
+.oracle-composer-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.oracle-composer-footer span{color:#8f877d;font:10px Arial,sans-serif}
+.oracle-composer-footer button{min-height:42px;padding:10px 18px;border:1px solid #c39a68;background:linear-gradient(120deg,#8e6845,#5a4031);color:#fff5e8;font:11px Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+.oracle-integrated-tools{display:grid;gap:10px;margin-top:18px}
+.oracle-integrated-tools .oracle-gallery-command,.oracle-tool-drawer{padding:15px;border:1px solid rgba(190,160,120,.2);background:rgba(20,17,18,.75)}
+.oracle-tool-drawer>summary{color:#d2b17f;font:11px Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
+.oracle-tool-drawer>p{color:#bdb2a4;font:12px/1.6 Georgia,serif}
+.oracle-tool-drawer ul{display:grid;gap:8px;padding-left:18px;color:#eee5d8;font:13px Georgia,serif}
+.oracle-tool-drawer li span{display:block;color:#998d80;font-size:10px}
+.oracle-export-links{display:flex;flex-wrap:wrap;gap:10px}
+.oracle-export-links a{padding:9px 12px;border:1px solid rgba(190,160,120,.28);color:#d9b983;font:10px Arial,sans-serif;text-decoration:none}
+.oracle-chat-footnote{margin:14px 0 0;color:#827a72;font:10px/1.6 Arial,sans-serif}
+.oracle-chat-shell .oracle-feedback{margin:12px 0}
+@media(max-width:650px){.oracle-chat-header{align-items:flex-start;flex-wrap:wrap}.oracle-status{width:100%;margin-left:61px}.oracle-assistant-message,.oracle-user-message{max-width:100%;width:100%}.oracle-entry-fields{grid-template-columns:1fr}.oracle-composer-footer{align-items:stretch;flex-direction:column}.oracle-composer-footer button{width:100%}.contacts-bot-heading{align-items:flex-start;flex-direction:column}}
