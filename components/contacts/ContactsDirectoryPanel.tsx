@@ -89,9 +89,9 @@ export async function ContactsDirectoryPanel({
           />
         ) : (
           <div className="contacts-no-conversation">
-            <p>Connect with a member to unlock private text and voice messaging.</p>
-            <textarea aria-label="Message draft" placeholder="Your message box will be available after a connection is accepted…" disabled rows={2} />
-            <div><button type="button" disabled>Record voice</button><button type="button" disabled>Send message</button></div>
+            <p>Connect with a member to send messages. You can prepare a text draft here while you wait.</p>
+            <textarea aria-label="Message draft" placeholder="Write a message draft…" rows={2} />
+            <div><button type="button" disabled title="Accept a connection before recording a message">Record voice · connect first</button><button type="button" disabled title="Accept a connection before sending a message">Send · connect first</button></div>
           </div>
         )}
       </section>
