@@ -24,13 +24,13 @@ export async function GET(request: NextRequest) {
   const normalized = query.toLocaleLowerCase("en-US");
   const includeOtm = folderId === "ALL" || folderId === "SECOND_GALLERY_OTM";
   if (includeOtm) {
-    const imageMatch = normalized.match(/(?:otm\\s*)?(\\d{1,4})/);
+    const imageMatch = normalized.match(/(?:otm\s*)?(\d{1,4})/);
     const requestedNumber = imageMatch ? Number(imageMatch[1]) : null;
     const matchingClip = requestedNumber ? OTM_VIDEO_PATHS.find((clipPath) => {
-      const range = clipPath.split("/").pop()?.match(/^(\\d+)-(\\d+)/);
+      const range = clipPath.split("/").pop()?.match(/^(\d+)-(\d+)/);
       return range ? requestedNumber >= Number(range[1]) && requestedNumber <= Number(range[2]) : false;
     }) : null;
-    const clipRange = matchingClip?.split("/").pop()?.match(/^(\\d+)-(\\d+)/);
+    const clipRange = matchingClip?.split("/").pop()?.match(/^(\d+)-(\d+)/);
     const imageNumbers = requestedNumber
       ? Array.from({ length: clipRange ? Number(clipRange[2]) - Number(clipRange[1]) + 1 : 1 }, (_, index) => (clipRange ? Number(clipRange[1]) : requestedNumber) + index)
       : Array.from({ length: 1400 }, (_, index) => index + 1).filter((number) => !normalized || ("otm image " + String(number).padStart(4,"0")).includes(normalized));
