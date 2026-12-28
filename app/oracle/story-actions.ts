@@ -95,3 +95,28 @@ export async function restoreOracleStoryRevisionAction(form: FormData) {
   revalidatePath("/oracle");
   redirect("/oracle?message=story-revision-restored");
 }
+
+export async function createOracleStoryElementAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const storyId = field(form, "storyId");
+  const elementType = field(form, "elementType");
+  const name = field(form, "name");
+  const description = field(form, "description");
+  if (!/^[0-9a-f-]{36}$/i.test(storyId) || !["CHARACTER", "PLACE"].includes(elementType) || !name || name.length > 120 || description.length > 4000) redirect("/oracle?error=story-invalid");
+  const { data: story } = await supabase.from("oracle_stories").select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
+  if (!story) redirect("/oracle?error=story-save-failed");
+  const { error } = await supabase.from("oracle_story_elements").insert({ story_id: storyId, owner_id: ownerId, element_type: elementType, name, description });
+  if (error) redirect("/oracle?error=story-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=story-element-created");
+}
+
+export async function deleteOracleStoryElementAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const elementId = field(form, "elementId");
+  if (!/^[0-9a-f-]{36}$/i.test(elementId)) redirect("/oracle?error=story-save-failed");
+  const { error } = await supabase.from("oracle_story_elements").delete().eq("id", elementId).eq("owner_id", ownerId);
+  if (error) redirect("/oracle?error=story-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=story-element-deleted");
+}
