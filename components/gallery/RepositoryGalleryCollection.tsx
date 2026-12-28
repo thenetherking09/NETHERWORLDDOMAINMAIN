@@ -36,17 +36,9 @@ export async function RepositoryGalleryCollection({ page, supabase }: { page: nu
     title: displayName(path),
     type: "VIDEO" as const,
   }));
-  // Interleave clips throughout the image grid so films appear beside images
-  // from the first page instead of being pushed to the very end of pagination.
-  const items: GalleryMediaItem[] = [];
-  let videoIndex = 0;
-  imageItems.forEach((image, index) => {
-    items.push(image);
-    if ((index + 1) % 4 === 0 && videoIndex < videoItems.length) {
-      items.push(videoItems[videoIndex++]);
-    }
-  });
-  items.push(...videoItems.slice(videoIndex));
+  // Lead with the first repository clip, followed by the image exhibition.
+  // The viewer remains a single continuous sequence of every clip and image.
+  const items: GalleryMediaItem[] = [...videoItems, ...imageItems];
 
   const { data: favorites } = await supabase.from("gallery_favorites").select("repository_path").eq("collection_code", "OTM");
   const favoritePaths = (favorites ?? []).map((favorite) => favorite.repository_path);
