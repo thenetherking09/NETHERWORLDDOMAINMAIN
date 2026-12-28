@@ -1,3 +1,5 @@
+"use client";
+
 import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction } from "@/app/oracle/story-actions";
 
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
