@@ -69,7 +69,8 @@ export default async function OraclePage({ searchParams }: PageProps) {
           revisions={(revisions ?? []) as never[]}
           stories={(stories ?? []) as never[]}
           chapters={(chapters ?? []) as never[]}
-          storyRevisions={(storyRevisions ?? []) as never[]}\n          elements={(elements ?? []) as never[]}
+          storyRevisions={(storyRevisions ?? []) as never[]}
+          elements={(elements ?? []) as never[]}
           notice={query.message ? notices[query.message] : undefined}
           error={query.error ? errors[query.error] : undefined}
         />
