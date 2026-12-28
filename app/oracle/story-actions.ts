@@ -1,0 +1,74 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+function field(form: FormData, key: string) {
+  const value = form.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+async function owner() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const ownerId = data?.claims?.sub;
+  if (!ownerId) redirect("/signet");
+  return { supabase, ownerId };
+}
+
+export async function createOracleStoryAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const title = field(form, "title");
+  const synopsis = field(form, "synopsis");
+  const genre = field(form, "genre");
+  if (!title || title.length > 180 || synopsis.length > 1200 || genre.length > 80) redirect("/oracle?error=story-invalid");
+  const { data, error } = await supabase.from("oracle_stories").insert({ owner_id: ownerId, title, synopsis, genre }).select("id").single();
+  if (error || !data) redirect("/oracle?error=story-save-failed");
+  const { error: chapterError } = await supabase.from("oracle_story_chapters").insert({ story_id: data.id, owner_id: ownerId, title: "Chapter One", body: "", chapter_order: 1 });
+  if (chapterError) redirect("/oracle?error=story-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=story-created");
+}
+
+export async function addOracleChapterAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const storyId = field(form, "storyId");
+  const title = field(form, "title");
+  const body = field(form, "body");
+  if (!/^[0-9a-f-]{36}$/i.test(storyId) || !title || title.length > 180 || body.length > 50000) redirect("/oracle?error=story-invalid");
+  const { data: story } = await supabase.from("oracle_stories").select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
+  if (!story) redirect("/oracle?error=story-save-failed");
+  const { data: last } = await supabase.from("oracle_story_chapters").select("chapter_order").eq("story_id", storyId).order("chapter_order", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await supabase.from("oracle_story_chapters").insert({ story_id: storyId, owner_id: ownerId, title, body, chapter_order: (last?.chapter_order ?? 0) + 1 });
+  if (error) redirect("/oracle?error=story-save-failed");
+  await supabase.from("oracle_stories").update({ updated_at: new Date().toISOString(), status: "IN_PROGRESS" }).eq("id", storyId).eq("owner_id", ownerId);
+  revalidatePath("/oracle");
+  redirect("/oracle?message=chapter-created");
+}
+
+export async function updateOracleChapterAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const chapterId = field(form, "chapterId");
+  const title = field(form, "title");
+  const body = field(form, "body");
+  if (!/^[0-9a-f-]{36}$/i.test(chapterId) || !title || title.length > 180 || body.length > 50000) redirect("/oracle?error=story-invalid");
+  const { data: current } = await supabase.from("oracle_story_chapters").select("id,story_id,title,body").eq("id", chapterId).eq("owner_id", ownerId).maybeSingle();
+  if (!current) redirect("/oracle?error=story-save-failed");
+  const { error: revisionError } = await supabase.from("oracle_story_revisions").insert({ chapter_id: chapterId, story_id: current.story_id, owner_id: ownerId, title: current.title, body: current.body });
+  if (revisionError) redirect("/oracle?error=story-save-failed");
+  const { error } = await supabase.from("oracle_story_chapters").update({ title, body, updated_at: new Date().toISOString() }).eq("id", chapterId).eq("owner_id", ownerId);
+  if (error) redirect("/oracle?error=story-save-failed");
+  await supabase.from("oracle_stories").update({ updated_at: new Date().toISOString() }).eq("id", current.story_id).eq("owner_id", ownerId);
+  revalidatePath("/oracle");
+  redirect("/oracle?message=chapter-updated");
+}
+
+export async function deleteOracleStoryAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const storyId = field(form, "storyId");
+  if (!/^[0-9a-f-]{36}$/i.test(storyId)) redirect("/oracle?error=story-save-failed");
+  const { error } = await supabase.from("oracle_stories").delete().eq("id", storyId).eq("owner_id", ownerId);
+  if (error) redirect("/oracle?error=story-save-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=story-deleted");
+}
