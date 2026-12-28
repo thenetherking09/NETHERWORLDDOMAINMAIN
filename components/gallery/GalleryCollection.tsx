@@ -37,11 +37,17 @@ export async function GalleryCollection({
       .select("id, media_asset_id, title, description, visibility_state, display_order, created_at", { count: "exact" })
       .eq("corridor_id", locationId).order("display_order", { ascending: true })
       .order("created_at", { ascending: false }).range(from, to),
-    supabase.from("site_content_settings").select("setting_value")
-      .eq("setting_key", "hall_of_fame_featured_item_id").maybeSingle(),
+    supabase.from("site_content_settings").select("setting_key,setting_value")
+      .in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path"]),
   ]);
-  const featuredItemId = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSetting?.setting_value === "string"
-    ? featureSetting.setting_value : null;
+  const featureSettings = new Map((featureSetting ?? []).map((setting) => [setting.setting_key, setting.setting_value]));
+  const featuredItemId = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSettings.get("hall_of_fame_featured_item_id") === "string"
+    ? featureSettings.get("hall_of_fame_featured_item_id") as string : null;
+  const featuredRepositoryPath = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSettings.get("hall_of_fame_featured_repository_path") === "string"
+    ? featureSettings.get("hall_of_fame_featured_repository_path") as string : null;
+  const featuredRepositoryUrl = featuredRepositoryPath
+    ? "/api/gallery/repository-media/" + featuredRepositoryPath.split("/").map(encodeURIComponent).join("/")
+    : null;
   const { data: relatedVideoSetting } = locationId === "SECOND_GALLERY_HALL_OF_FAME"
     ? await supabase.from("site_content_settings").select("setting_value").eq("setting_key", "hall_of_fame_related_videos").maybeSingle()
     : { data: null };
@@ -113,6 +119,15 @@ export async function GalleryCollection({
         ) : null}
       </div>
 
+      {featuredRepositoryUrl ? (
+        <article className="gallery-hof-repository-feature">
+          <span className="gallery-item-number">FEATURED HALL OF FAME WORK</span>
+          <div className="gallery-hof-repository-art">
+            <img src={featuredRepositoryUrl} alt="Featured Hall of Fame repository image" loading="eager" />
+          </div>
+          <h3>{featuredRepositoryPath?.split("/").pop()?.replace(/\.jpg$/i, "").replace(/-/g, " ") ?? "Featured work"}</h3>
+        </article>
+      ) : null}
       {itemsError ? (
         <p className="auth-error" role="alert">
           Gallery items could not be retrieved. Check the gallery_items read policy and database connection.
@@ -181,7 +196,7 @@ export async function GalleryCollection({
             </article>
           ))}
         </div>
-      ) : (
+      ) : featuredRepositoryUrl ? null : (
         <div className="gallery-empty-state">
           <span className="gallery-empty-mark" aria-hidden="true">✧</span>
           <h3>This collection awaits its first exhibition.</h3>
