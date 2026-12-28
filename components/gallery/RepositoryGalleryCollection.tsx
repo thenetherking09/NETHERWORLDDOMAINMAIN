@@ -44,8 +44,15 @@ export async function RepositoryGalleryCollection({ page, supabase }: { page: nu
     ...videoItems.slice(1),
   ];
 
-  const { data: favorites } = await supabase.from("gallery_favorites").select("repository_path").eq("collection_code", "OTM");
+  const [{ data: favorites }, { data: claims }] = await Promise.all([
+    supabase.from("gallery_favorites").select("repository_path").eq("collection_code", "OTM"),
+    supabase.auth.getClaims(),
+  ]);
   const favoritePaths = (favorites ?? []).map((favorite) => favorite.repository_path);
+  const memberId = claims?.claims?.sub;
+  const { data: lastView } = memberId
+    ? await supabase.from("gallery_view_history").select("repository_path").eq("member_id", memberId).eq("collection_code", "OTM").order("viewed_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
 
   return (
     <section className="gallery-panel gallery-repository-panel" aria-labelledby="gallery-corridor-title">
@@ -57,7 +64,7 @@ export async function RepositoryGalleryCollection({ page, supabase }: { page: nu
         </div>
         <span className="gallery-repository-count">{items.length.toLocaleString("en-IN")} ITEMS</span>
       </div>
-      <RepositoryGalleryViewer items={items} page={page} favoritePaths={favoritePaths} />
+      <RepositoryGalleryViewer items={items} page={page} favoritePaths={favoritePaths} lastViewedPath={lastView?.repository_path ?? null} />
     </section>
   );
 }
