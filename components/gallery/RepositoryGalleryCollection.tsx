@@ -17,27 +17,36 @@ function displayName(path: string) {
 }
 
 export async function RepositoryGalleryCollection({ page, supabase }: { page: number; supabase: import("@supabase/supabase-js").SupabaseClient }) {
-  const items: GalleryMediaItem[] = [
-    ...Array.from({ length: IMAGE_COUNT }, (_, index) => {
-      const number = index + 1;
-      const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-      const path = `gallery/Images/${folder}/${number}.jpg`;
-      return {
-        id: `image-${number}`,
-        repositoryPath: path,
-        src: repositoryMediaUrl(path),
-        title: `OTM Image ${String(number).padStart(4, "0")}`,
-        type: "IMAGE" as const,
-      };
-    }),
-    ...OTM_VIDEO_PATHS.map((path, index) => ({
-      id: `video-${index + 1}`,
+  const imageItems: GalleryMediaItem[] = Array.from({ length: IMAGE_COUNT }, (_, index) => {
+    const number = index + 1;
+    const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+    const path = `gallery/Images/${folder}/${number}.jpg`;
+    return {
+      id: `image-${number}`,
       repositoryPath: path,
       src: repositoryMediaUrl(path),
-      title: displayName(path),
-      type: "VIDEO" as const,
-    })),
-  ];
+      title: `OTM Image ${String(number).padStart(4, "0")}`,
+      type: "IMAGE" as const,
+    };
+  });
+  const videoItems: GalleryMediaItem[] = OTM_VIDEO_PATHS.map((path, index) => ({
+    id: `video-${index + 1}`,
+    repositoryPath: path,
+    src: repositoryMediaUrl(path),
+    title: displayName(path),
+    type: "VIDEO" as const,
+  }));
+  // Interleave clips throughout the image grid so films appear beside images
+  // from the first page instead of being pushed to the very end of pagination.
+  const items: GalleryMediaItem[] = [];
+  let videoIndex = 0;
+  imageItems.forEach((image, index) => {
+    items.push(image);
+    if ((index + 1) % 4 === 0 && videoIndex < videoItems.length) {
+      items.push(videoItems[videoIndex++]);
+    }
+  });
+  items.push(...videoItems.slice(videoIndex));
 
   const { data: favorites } = await supabase.from("gallery_favorites").select("repository_path").eq("collection_code", "OTM");
   const favoritePaths = (favorites ?? []).map((favorite) => favorite.repository_path);
