@@ -54,7 +54,7 @@ export function SignetPortal({ forceMfa = false }: { forceMfa?: boolean }) {
         setStatus("Enter the current six-digit code from your authenticator app to finish signing in.");
         return;
       }
-      router.replace("/");
+      router.replace("/workspace");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account authentication failed.");
     } finally { setBootstrapKey(""); setBusy(false); }
@@ -78,7 +78,7 @@ export function SignetPortal({ forceMfa = false }: { forceMfa?: boolean }) {
       setBusy(false);
       return;
     }
-    router.replace("/");
+    router.replace("/workspace");
   };
 
   useEffect(() => {
