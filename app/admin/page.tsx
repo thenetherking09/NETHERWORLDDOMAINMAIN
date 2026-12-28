@@ -41,7 +41,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
     admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "landing_featured_collection_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
+    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
   ]);
   const memberIds = (profiles ?? []).map((profile) => profile.id);
   const [{ data: permissionRows }, { data: permissionCatalog }] = await Promise.all([
@@ -57,6 +57,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
+  const featuredRepositoryPath = settingsMap.get("hall_of_fame_featured_repository_path") ?? "";
   const landingFeaturedId = settingsMap.get("landing_featured_collection_id") ?? GALLERY_COLLECTIONS[0]?.id ?? "";
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
   const hoverVideoIds = Array.isArray(hoverVideoSetting) ? hoverVideoSetting.filter((id): id is string => typeof id === "string") : [];
@@ -133,7 +134,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <button className="auth-button" type="submit">Save Landing Featured</button>
         </form>
         <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose one existing image from the Hall of Fame collection.</p></div></div>
-        {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
+        <form action={saveFeaturedHallOfFameAction} className="admin-form">
+          <label htmlFor="hof-repository-image">Featured image from the repository Gallery</label>
+          <select id="hof-repository-image" name="repositoryPath" defaultValue={featuredRepositoryPath}>
+            <option value="">No repository image selected</option>
+            {Array.from({ length: 1400 }, (_, index) => {
+              const number = index + 1;
+              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+              const path = `gallery/Images/${folder}/${number}.jpg`;
+              return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
+            })}
+          </select>
+          {featuredRepositoryPath ? <div className="admin-hof-repository-preview"><Image src={"/api/gallery/repository-media/" + featuredRepositoryPath.split("/").map(encodeURIComponent).join("/")} alt="Current Hall of Fame selection" width={480} height={320} unoptimized /><span>Current repository selection</span></div> : null}
+          <button className="auth-button" type="submit">Save Hall of Fame image</button>
+        </form>
+        {hofError ? <p className="admin-error">Database Hall of Fame entries could not be loaded.</p> : (
           <form action={saveFeaturedHallOfFameAction} className="admin-form">
             <label htmlFor="hof-item">Featured image</label>
             <select id="hof-item" name="itemId" defaultValue={featuredItemId}>
