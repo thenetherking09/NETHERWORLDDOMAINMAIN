@@ -1926,3 +1926,39 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .admin-hof-repository-preview{display:grid;gap:8px;max-width:420px;margin:12px 0}
 .admin-hof-repository-preview img{width:100%;height:auto;border:1px solid rgba(190,160,120,.3)}
 .admin-hof-repository-preview span{color:#c8a66e;font-size:11px}
+
+
+/* Oracle reflection workspace */
+
+.oracle-workspace{display:grid;gap:26px}
+.oracle-feedback{padding:12px 16px;border:1px solid rgba(117,170,125,.35);background:rgba(41,90,51,.12);color:#cde6cc}
+.oracle-feedback-error{border-color:rgba(210,110,95,.4);color:#f0c3b8}
+.oracle-reflection-composer{display:grid;gap:12px}
+.oracle-reflection-composer>label,.oracle-entry-edit label,.oracle-entry-fields label{display:grid;gap:6px;color:#cdb58f;font:10px/1.4 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.oracle-reflection-composer select,.oracle-reflection-composer input,.oracle-reflection-composer textarea,.oracle-entry-edit input,.oracle-entry-edit textarea,.oracle-entry-edit select{width:100%;min-width:0;padding:12px 13px;border:1px solid rgba(196,164,117,.28);background:#090809;color:#eee5d8;font:14px/1.5 Georgia,serif;letter-spacing:normal;text-transform:none}
+.oracle-reflection-composer textarea,.oracle-entry-edit textarea{resize:vertical}
+.oracle-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.oracle-reflection-composer>button,.oracle-entry-edit button,.oracle-entry-actions button,.oracle-export-panel a{min-height:38px;padding:10px 14px;border:1px solid rgba(196,164,117,.35);background:rgba(49,34,28,.75);color:#e7c58c;font:11px Arial,sans-serif;letter-spacing:.08em;text-decoration:none;cursor:pointer}
+.oracle-feature-section{padding:22px;border:1px solid rgba(190,160,120,.22);background:rgba(12,10,11,.7)}
+.oracle-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.oracle-section-heading h3,.oracle-export-panel h3{margin:0;color:#eee5d8;font:26px Georgia,serif}
+.oracle-section-heading>span{color:#c4a36e;font:10px Arial,sans-serif;letter-spacing:.13em}
+.oracle-entry-card{padding:18px 0;border-top:1px solid rgba(190,160,120,.16)}
+.oracle-entry-meta{display:flex;justify-content:space-between;gap:12px;color:#b99a6d;font:10px Arial,sans-serif;letter-spacing:.12em}
+.oracle-entry-card h4{margin:10px 0;color:#eee5d8;font:21px Georgia,serif}
+.oracle-entry-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#d7cfc3;font:14px/1.7 Georgia,serif}
+.oracle-tag-list{display:flex;flex-wrap:wrap;gap:7px}.oracle-tag-list span{padding:5px 8px;border:1px solid rgba(190,160,120,.2);color:#c4a36e;font-size:10px}
+.oracle-intention,.oracle-gallery-attachments{color:#bdb2a4;font-size:12px}
+.oracle-scheduled-label{color:#e0bc7d;font:10px Arial,sans-serif;letter-spacing:.12em}
+.oracle-entry-edit{margin:12px 0;color:#c8a66e}.oracle-entry-edit summary,.oracle-revision-list summary{cursor:pointer;padding:8px 0;font-size:12px}
+.oracle-entry-edit form{display:grid;gap:12px;padding:12px 0}
+.oracle-entry-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.oracle-entry-actions form{margin:0}
+.oracle-revision-list{flex:1 1 180px}.oracle-revision-list form{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;color:#bdb2a4;font-size:11px}
+.oracle-empty-state{padding:22px 0;color:#a99e91;font:14px/1.6 Georgia,serif}
+.oracle-favorite-list{display:grid;gap:8px;color:#e3d7c5}
+.oracle-calendar-list{display:grid;gap:10px}.oracle-calendar-list article{padding:12px;border-left:2px solid #b89157;background:rgba(45,33,26,.3)}
+.oracle-calendar-list time{display:block;margin-bottom:5px;color:#d0a96c;font-size:10px}.oracle-calendar-list strong{color:#eee5d8}.oracle-calendar-list p{margin:5px 0 0;color:#bdb2a4;font-size:12px}
+.oracle-export-panel{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:20px;border:1px solid rgba(190,160,120,.25)}
+.oracle-export-panel>div{flex:1 1 100%;}.oracle-export-panel p{color:#bdb2a4;font-size:12px}
+@media(max-width:640px){.oracle-entry-fields{grid-template-columns:1fr}.oracle-feature-section{padding:15px}.oracle-section-heading{align-items:flex-start;flex-direction:column}.oracle-entry-meta{flex-direction:column}}
