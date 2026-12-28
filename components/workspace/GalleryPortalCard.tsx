@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 
-export function GalleryPortalCard({ previewSources }: { previewSources: string[] }) {
+export function GalleryPortalCard({ previewSources, className = "" }: { previewSources: string[]; className?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastIndexRef = useRef<number>(-1);
 
@@ -35,7 +35,7 @@ export function GalleryPortalCard({ previewSources }: { previewSources: string[]
 
   return (
     <Link
-      className="workspace-feature-card gallery-portal-card"
+      className={`workspace-feature-card gallery-portal-card ${className}`}
       href="/gallery"
       onMouseEnter={playPreview}
       onMouseLeave={stopPreview}
