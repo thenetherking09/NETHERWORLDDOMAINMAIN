@@ -216,3 +216,21 @@ export async function setMemberPermissionAction(formData: FormData) {
   revalidatePath("/admin");
   redirect("/admin?saved=permission");
 }
+
+export async function saveLandingFeaturedMediaAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const mediaPath = value(formData, "mediaPath");
+  const validImage = /^gallery\/Images\/Otm (?:1-1000|1001-2000)\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\.jpg$/.test(mediaPath);
+  const validVideo = OTM_VIDEO_PATHS.includes(mediaPath as (typeof OTM_VIDEO_PATHS)[number]);
+  if (mediaPath && !validImage && !validVideo) redirect("/admin?error=invalid-featured-media");
+  const { error } = await admin.from("site_content_settings").upsert({
+    setting_key: "landing_featured_media_path",
+    setting_value: mediaPath || null,
+    updated_by: memberId,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin");
+  revalidatePath("/workspace");
+  redirect("/admin?saved=landing-featured-media");
+}
