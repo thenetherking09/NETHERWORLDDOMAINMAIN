@@ -1,10 +1,10 @@
-import { addOracleChapterAction, createOracleStoryAction, deleteOracleStoryAction, restoreOracleStoryRevisionAction, updateOracleChapterAction } from "@/app/oracle/story-actions";
+import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction } from "@/app/oracle/story-actions";
 
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
 type Chapter = { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string };
-type Revision = { id: string; chapter_id: string; title: string; saved_at: string };
+type Revision = { id: string; chapter_id: string; title: string; saved_at: string };\ntype StoryElement = { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string };
 
-export function OracleStoryWorkspace({ stories, chapters, revisions }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[] }) {
+export function OracleStoryWorkspace({ stories, chapters, revisions, elements }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[] }) {
   return (
     <section className="oracle-stories" aria-labelledby="oracle-stories-title">
       <header className="oracle-stories-heading">
@@ -23,6 +23,21 @@ export function OracleStoryWorkspace({ stories, chapters, revisions }: { stories
           <article className="oracle-story-card" key={story.id}>
             <header><div><span className="oracle-story-status">{story.status.replace("_"," ")}</span><h3>{story.title}</h3><p>{story.synopsis || "No synopsis yet."}</p></div><form action={deleteOracleStoryAction}><input type="hidden" name="storyId" value={story.id} /><button type="submit" aria-label={"Delete story " + story.title}>Delete story</button></form></header>
             {story.genre ? <span className="oracle-story-genre">{story.genre}</span> : null}
+            <div className="oracle-story-tools-row">
+              <a href={"/api/oracle/story-export?storyId=" + story.id}>Export story · Markdown ↓</a>
+              <span>{storyChapters.length} chapters · {elements.filter((element) => element.story_id === story.id).length} world notes</span>
+            </div>
+            <details className="oracle-story-worldbuilding">
+              <summary>Characters &amp; places · {elements.filter((element) => element.story_id === story.id).length}</summary>
+              <div className="oracle-story-elements">{elements.filter((element) => element.story_id === story.id).map((element) => <article key={element.id}><span>{element.element_type}</span><strong>{element.name}</strong><p>{element.description}</p><form action={deleteOracleStoryElementAction}><input type="hidden" name="elementId" value={element.id} /><button type="submit">Remove</button></form></article>)}</div>
+              <form action={createOracleStoryElementAction} className="oracle-story-element-form">
+                <input type="hidden" name="storyId" value={story.id} />
+                <label>Type<select name="elementType" defaultValue="CHARACTER"><option value="CHARACTER">Character</option><option value="PLACE">Place</option></select></label>
+                <label>Name<input name="name" maxLength={120} required placeholder="Name" /></label>
+                <label>Notes<textarea name="description" rows={2} maxLength={4000} placeholder="Describe this character or place…" /></label>
+                <button type="submit">Add to story world</button>
+              </form>
+            </details>
             <div className="oracle-chapter-list">{storyChapters.map((chapter) => {
               const count = revisions.filter((revision) => revision.chapter_id === chapter.id).length;
               return <details className="oracle-chapter" key={chapter.id}>
