@@ -51,8 +51,10 @@ export async function POST(request: NextRequest) {
       telegramForm.set("chat_id", ownerChatId);
       telegramForm.set("caption", base);
       telegramForm.set("parse_mode", "HTML");
-      telegramForm.set("voice", voice, voice.name || "contacts-voice.webm");
-      const response = await fetch("https://api.telegram.org/bot" + token + "/sendVoice", {
+      const extension = (voice.name.split(".").pop() || "").toLowerCase();
+      const method = voice.type.includes("ogg") ? "sendVoice" : (voice.type.includes("mpeg") || voice.type.includes("mp4") || extension === "mp3" || extension === "m4a") ? "sendAudio" : "sendDocument";
+      telegramForm.set(method === "sendVoice" ? "voice" : method === "sendAudio" ? "audio" : "document", voice, voice.name || "contacts-voice.webm");
+      const response = await fetch("https://api.telegram.org/bot" + token + "/" + method, {
         method: "POST",
         body: telegramForm,
         cache: "no-store",
