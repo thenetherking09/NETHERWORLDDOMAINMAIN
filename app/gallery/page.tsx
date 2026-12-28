@@ -79,7 +79,8 @@ export default async function GalleryPage() {
         <h1>Gallery.</h1>
         <p>Explore the ten permanent collections. Choose a collection to enter its exhibition.</p>
       </section>
-      <GalleryDiscovery />\n      <section className="member-gallery-grid" aria-label="Gallery collections">
+      <GalleryDiscovery />
+      <section className="member-gallery-grid" aria-label="Gallery collections">
         {GALLERY_COLLECTIONS.map((gallery) => {
           const slug = slugify(gallery.name);
           return (
