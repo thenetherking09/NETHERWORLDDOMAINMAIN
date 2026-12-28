@@ -62,6 +62,9 @@ export function ContactConversation({
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [pinnedMessageIds, setPinnedMessageIds] = useState<Set<string>>(() => new Set());
   const [body, setBody] = useState("");
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editingBody, setEditingBody] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [expiryDays, setExpiryDays] = useState("0");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -173,6 +176,26 @@ export function ContactConversation({
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [loadLatestMessages, memberId, contactId, supabase]);
+
+  async function saveMessageEdit(messageId: string) {
+    const revised = editingBody.trim();
+    if (!revised || revised.length > 4000 || savingEdit) return;
+    setSavingEdit(true);
+    setError("");
+    const { data: edited, error: editError } = await supabase.rpc("edit_contact_message", {
+      p_message_id: messageId,
+      p_body: revised,
+    });
+    setSavingEdit(false);
+    if (editError || edited !== true) {
+      setError("Message could not be edited.");
+      return;
+    }
+    setEditingMessageId(null);
+    setEditingBody("");
+    setNotice("Message updated.");
+    await loadLatestMessages();
+  }
 
   async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -346,7 +369,23 @@ export function ContactConversation({
                     {message.attachment_name ?? "Download attachment"}
                   </a>
                 ) : null}
-                {message.body ? <p>{message.body}</p> : null}
+                {editingMessageId === message.id ? (
+                  <div className="contact-message-edit">
+                    <textarea
+                      value={editingBody}
+                      onChange={(event) => setEditingBody(event.target.value)}
+                      maxLength={4000}
+                      rows={3}
+                      aria-label="Edit message"
+                    />
+                    <div>
+                      <button type="button" disabled={savingEdit || !editingBody.trim()} onClick={() => void saveMessageEdit(message.id)}>
+                        {savingEdit ? "Saving…" : "Save edit"}
+                      </button>
+                      <button type="button" disabled={savingEdit} onClick={() => { setEditingMessageId(null); setEditingBody(""); }}>Cancel</button>
+                    </div>
+                  </div>
+                ) : message.body ? <p>{message.body}</p> : null}
                 {message.edited_at ? <small className="contact-message-edited">Edited</small> : null}
                 {pinnedMessageIds.has(message.id) ? <small className="contact-message-pinned">Pinned</small> : null}
                 {message.expires_at ? <small className="contact-message-expiry">Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.expires_at))}</small> : null}
@@ -355,12 +394,9 @@ export function ContactConversation({
                 </time>
                 {mine && message.read_at ? <span className="contact-message-seen">Seen</span> : null}
                 <div className="contact-message-actions" aria-label="Message actions">
-                  {mine && message.message_type === "TEXT" ? <button type="button" onClick={async () => {
-                    const revised = window.prompt("Edit your message", message.body ?? "");
-                    if (revised === null || !revised.trim() || revised.trim().length > 4000) return;
-                    const { data: edited, error: editError } = await supabase.rpc("edit_contact_message", { p_message_id: message.id, p_body: revised.trim() });
-                    if (editError || edited !== true) setError("Message could not be edited."); else { setNotice("Message updated."); await loadLatestMessages(); }
-                  }}>Edit</button> : null}
+                  {mine && message.message_type === "TEXT" && editingMessageId !== message.id ? (
+                    <button type="button" onClick={() => { setEditingMessageId(message.id); setEditingBody(message.body ?? ""); }}>Edit</button>
+                  ) : null}
                   <button type="button" onClick={async () => {
                     const isPinned = pinnedMessageIds.has(message.id);
                     const { data: pinned, error: pinError } = await supabase.rpc("set_contact_message_pin", { p_message_id: message.id, p_pinned: !isPinned });
