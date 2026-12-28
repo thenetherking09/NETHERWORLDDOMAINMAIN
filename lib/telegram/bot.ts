@@ -98,7 +98,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
     if (command === "/start") {
       await telegramCall("sendMessage", {
         chat_id: message.chat.id,
-        text: "Welcome to Netherworld Castle. This bot receives your messages and media submissions for the castle team. Please do not send sensitive personal information.",
+        text: "Welcome to Netherworld Domain. This bot connects your Telegram account with the Contacts service and receives messages or media you choose to send. Please do not send sensitive personal information.",
       });
       return;
     }
@@ -122,7 +122,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
     if (message.chat.type === "private" && command === "/help") {
       await telegramCall("sendMessage", {
         chat_id: message.chat.id,
-        text: "Send a message to contact the castle team. Send an image or video with a caption explaining your editing or purchase request. The team will be notified.",
+        text: "Send a message to contact the Netherworld Domain team. You can also link this Telegram account to your Signet on the website for Contacts notifications.",
       });
       return;
     }
@@ -142,7 +142,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       await telegramCall("sendMessage", {
         chat_id: message.chat.id,
         text: [
-          "Netherworld Castle Telegram status",
+          "Netherworld Domain Telegram status",
           `Webhook: online`,
           `Monitored chats configured: ${new Set([...envList("TELEGRAM_RELAY_SOURCE_CHAT_ID"), ...envList("TELEGRAM_RELAY_DESTINATION_CHAT_ID"), ...envList("TELEGRAM_CHAT_ID")]).size}`,
           `Owner notifications: ${Boolean(process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID) ? "configured" : "not configured"}`,
