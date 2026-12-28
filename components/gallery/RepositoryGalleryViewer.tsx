@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
 
 export type GalleryMediaItem = {
@@ -29,20 +30,38 @@ export function RepositoryGalleryViewer({
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [isSlideshow, setIsSlideshow] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+  const viewerRef = useRef<HTMLDivElement>(null);
   const activeItem = activeIndex === null ? null : items[activeIndex];
   const favorites = new Set(favoritePaths);
 
-  const closeViewer = useCallback(() => { setIsSlideshow(false); setActiveIndex(null); }, [setIsSlideshow]);
+  useEffect(() => setPortalReady(true), []);
+
+  const closeViewer = useCallback(() => {
+    if (typeof document !== "undefined" && document.fullscreenElement === viewerRef.current) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    setIsSlideshow(false);
+    setActiveIndex(null);
+  }, []);
+
   const showPrevious = useCallback(() => {
-    setActiveIndex((index) => index === null ? null : (index - 1 + items.length) % items.length);
+    setActiveIndex((index) => index === null || items.length === 0 ? null : (index - 1 + items.length) % items.length);
   }, [items.length]);
   const showNext = useCallback(() => {
-    setActiveIndex((index) => index === null ? null : (index + 1) % items.length);
+    setActiveIndex((index) => index === null || items.length === 0 ? null : (index + 1) % items.length);
   }, [items.length]);
 
+  function enterFullscreen() {
+    const viewer = viewerRef.current;
+    if (viewer?.requestFullscreen) void viewer.requestFullscreen().catch(() => {});
+  }
+
   useEffect(() => {
-    if (!isSlideshow || activeIndex === null) return;
-    const timer = window.setInterval(() => setActiveIndex((index) => index === null ? null : (index + 1) % items.length), 3500);
+    if (!isSlideshow || activeIndex === null || items.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((index) => index === null ? null : (index + 1) % items.length);
+    }, 3500);
     return () => window.clearInterval(timer);
   }, [isSlideshow, activeIndex, items.length]);
 
@@ -51,7 +70,7 @@ export function RepositoryGalleryViewer({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeViewer();
+      if (event.key === "Escape" && !document.fullscreenElement) closeViewer();
       if (event.key === "ArrowLeft") showPrevious();
       if (event.key === "ArrowRight") showNext();
     };
@@ -61,6 +80,45 @@ export function RepositoryGalleryViewer({
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [activeIndex, closeViewer, showNext, showPrevious]);
+
+  const viewer = activeItem && portalReady ? createPortal(
+    <div
+      ref={viewerRef}
+      className="gallery-fullscreen-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Gallery media viewer"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeViewer();
+      }}
+    >
+      <div className="gallery-viewer-topbar">
+        <div><span>{activeItem.type === "VIDEO" ? "FILM" : "IMAGE"}</span><strong>{activeItem.title}</strong></div>
+        <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-viewer-favorite">
+          <input type="hidden" name="repositoryPath" value={activeItem.repositoryPath} />
+          <input type="hidden" name="mediaKind" value={activeItem.type} />
+          <button type="submit" aria-pressed={favorites.has(activeItem.repositoryPath)}>
+            {favorites.has(activeItem.repositoryPath) ? "♥ Saved" : "♡ Save"}
+          </button>
+        </form>
+        <button type="button" className="gallery-viewer-control" onClick={() => setIsSlideshow((value) => !value)} aria-pressed={isSlideshow}>{isSlideshow ? "Pause" : "Slideshow"}</button>
+        <button type="button" className="gallery-viewer-control" onClick={enterFullscreen}>⛶ Fullscreen</button>
+        <span className="gallery-viewer-count">{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
+        <button type="button" className="gallery-viewer-close" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
+      </div>
+      <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={showPrevious} aria-label="Previous item">‹</button>
+      <div className="gallery-viewer-stage" key={activeItem.id}>
+        {activeItem.type === "VIDEO" ? (
+          <video src={activeItem.src} controls autoPlay playsInline preload="auto" />
+        ) : (
+          <Image src={activeItem.src} alt={activeItem.title} fill priority unoptimized sizes="100vw" />
+        )}
+      </div>
+      <button className="gallery-viewer-arrow gallery-viewer-next" type="button" onClick={showNext} aria-label="Next item">›</button>
+      <div className="gallery-viewer-bottom"><span>← → TO NAVIGATE</span><span>ESC TO CLOSE</span></div>
+    </div>,
+    document.body,
+  ) : null;
 
   return (
     <>
@@ -110,36 +168,7 @@ export function RepositoryGalleryViewer({
           {currentPage < pageCount ? <Link href={`/gallery/otm?page=${currentPage + 1}`}>Next →</Link> : <span />}
         </div>
       </div>
-
-      {activeItem ? (
-        <div className="gallery-fullscreen-viewer" role="dialog" aria-modal="true" aria-label="Gallery media viewer" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) closeViewer();
-        }}>
-          <div className="gallery-viewer-topbar">
-            <div><span>{activeItem.type === "VIDEO" ? "FILM" : "IMAGE"}</span><strong>{activeItem.title}</strong></div>
-            <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-viewer-favorite">
-              <input type="hidden" name="repositoryPath" value={activeItem.repositoryPath} />
-              <input type="hidden" name="mediaKind" value={activeItem.type} />
-              <button type="submit" aria-pressed={favorites.has(activeItem.repositoryPath)}>
-                {favorites.has(activeItem.repositoryPath) ? "♥ Saved" : "♡ Save"}
-              </button>
-            </form>
-            <button type="button" onClick={() => setIsSlideshow((value) => !value)} aria-pressed={isSlideshow}>{isSlideshow ? "Pause slideshow" : "Slideshow"}</button>
-            <span>{(activeIndex! + 1).toLocaleString("en-IN")} / {items.length.toLocaleString("en-IN")}</span>
-            <button type="button" onClick={closeViewer} aria-label="Close fullscreen viewer">×</button>
-          </div>
-          <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={showPrevious} aria-label="Previous item">‹</button>
-          <div className="gallery-viewer-stage" key={activeItem.id}>
-            {activeItem.type === "VIDEO" ? (
-              <video src={activeItem.src} controls autoPlay playsInline preload="auto" />
-            ) : (
-              <Image src={activeItem.src} alt={activeItem.title} fill priority unoptimized sizes="100vw" />
-            )}
-          </div>
-          <button className="gallery-viewer-arrow gallery-viewer-next" type="button" onClick={showNext} aria-label="Next item">›</button>
-          <div className="gallery-viewer-bottom"><span>← → TO NAVIGATE</span><span>ESC TO CLOSE</span></div>
-        </div>
-      ) : null}
+      {viewer}
     </>
   );
 }
