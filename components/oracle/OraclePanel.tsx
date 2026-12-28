@@ -44,12 +44,13 @@ function dateLabel(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export function OraclePanel({ entries, revisions, stories, chapters, storyRevisions, notice, error }: {
+export function OraclePanel({ entries, revisions, stories, chapters, storyRevisions, elements, notice, error }: {
   entries: OracleEntry[];
   revisions: OracleRevision[];
   stories: { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string }[];
   chapters: { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string }[];
   storyRevisions: { id: string; chapter_id: string; title: string; saved_at: string }[];
+  elements: { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string }[];
   notice?: string;
   error?: string;
 }) {
@@ -62,7 +63,7 @@ export function OraclePanel({ entries, revisions, stories, chapters, storyRevisi
 
   return (
     <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">
-      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} />
+      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} elements={elements} />
       <header className="oracle-chat-header">
         <div className="oracle-avatar" aria-hidden="true">✧</div>
         <div className="oracle-chat-brand">
