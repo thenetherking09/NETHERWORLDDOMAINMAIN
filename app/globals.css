@@ -2196,3 +2196,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .oracle-story-revisions>summary{color:#c7a477;font:9px Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
 .oracle-story-revisions form{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;color:#b9aea1;font:10px Arial,sans-serif}
 @media(max-width:620px){.oracle-story-tools-row{align-items:flex-start;flex-direction:column}.oracle-story-element-form{grid-template-columns:1fr}.oracle-story-element-form label:nth-child(3),.oracle-story-element-form button{grid-column:auto}}
+
+
+.gallery-resume-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:12px 14px;border:1px solid rgba(190,160,120,.26);background:rgba(36,27,25,.72);color:#cbb18c;font:9px Arial,sans-serif;letter-spacing:.1em}
+.gallery-resume-bar button{padding:8px 11px;border:1px solid rgba(190,160,120,.35);background:#211a19;color:#e6d3b4;font:10px Arial,sans-serif;cursor:pointer}
+@media(max-width:560px){.gallery-resume-bar{align-items:stretch;flex-direction:column}.gallery-resume-bar button{width:100%}}
