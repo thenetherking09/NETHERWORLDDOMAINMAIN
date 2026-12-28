@@ -1824,6 +1824,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .oracle-chat-transcript h3{margin:0 0 10px;font-size:1.25rem;font-weight:600;color:#eee5d6}
 .oracle-chat-transcript p{max-width:520px;margin:0;color:rgba(235,228,215,.62);line-height:1.75}
 .oracle-coming-soon{margin-top:24px;padding:8px 12px;border:1px solid rgba(190,164,119,.22);border-radius:999px;color:#bca47d;font-size:.66rem;letter-spacing:.14em}
+.oracle-local-message{width:min(100%,720px);align-self:flex-end;margin:8px 0;padding:14px 17px;border:1px solid rgba(198,166,111,.24);border-radius:16px 16px 4px 16px;background:rgba(117,77,45,.16);text-align:left}
+.oracle-local-message p{margin:0;color:#eee4d5;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 Georgia,serif}
+.oracle-local-message time{display:block;margin-top:7px;color:rgba(235,228,215,.45);font:10px "Courier New",monospace}
+.connection-card-actions{display:grid;justify-items:start;gap:9px}
 .oracle-chat-composer{display:flex;align-items:flex-end;gap:12px;margin:0 22px;padding:12px;border:1px solid rgba(190,164,119,.2);border-radius:18px;background:rgba(255,255,255,.035)}
 .oracle-chat-composer textarea{flex:1;min-height:42px;max-height:140px;resize:vertical;border:0;outline:0;background:transparent;color:#eee5d6;font:inherit}
 .oracle-chat-composer textarea::placeholder{color:rgba(235,228,215,.38)}
