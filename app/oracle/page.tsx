@@ -34,21 +34,36 @@ export default async function OraclePage({ searchParams }: PageProps) {
     supabase.from("oracle_entry_revisions")
       .select("id,entry_id,title,saved_at").eq("owner_id", memberId)
       .order("saved_at", { ascending: false }).limit(500),
+    supabase.from("oracle_stories").select("id,title,synopsis,genre,status,updated_at")
+      .eq("owner_id", memberId).order("updated_at", { ascending: false }).limit(100),
+  ]);
+  const storyIds = (stories ?? []).map((story) => story.id);
+  const [{ data: chapters, error: chaptersError }, { data: storyRevisions, error: storyRevisionsError }] = await Promise.all([
+    storyIds.length
+      ? supabase.from("oracle_story_chapters").select("id,story_id,title,body,chapter_order,updated_at").in("story_id", storyIds).order("chapter_order", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+    storyIds.length
+      ? supabase.from("oracle_story_revisions").select("id,chapter_id,title,saved_at").in("story_id", storyIds).order("saved_at", { ascending: false }).limit(500)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   return (
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="oracle" />
-      <section className="member-page-intro">
-        <p className="eyebrow">PRIVATE REFLECTION SPACE</p>
+      <section className="member-page-intro oracle-page-intro">
+        <p className="eyebrow">YOUR PRIVATE WRITING ROOM</p>
         <h1>The Oracle.</h1>
-        <p>A private journal with prompts, reminders, favorites, Gallery references, export and revision recovery.</p>
+        <p>Stories first. Chapters, drafts and revisions, with image discovery from every Gallery folder built into the chat.</p>
       </section>
       <div className="member-page-content">
-        {entriesError || revisionsError ? <p className="auth-error" role="alert">Oracle records could not be loaded. Check that the Oracle calendar and revision migrations have been applied.</p> : null}\n        {storiesError || chaptersError || storyRevisionsError ? <p className="auth-error" role="alert">The story library needs the Oracle story migration before it can be used.</p> : null}
+        {entriesError || revisionsError ? <p className="auth-error" role="alert">Oracle journal records could not be loaded. Check the Oracle calendar and revision migrations.</p> : null}
+        {storiesError || chaptersError || storyRevisionsError ? <p className="auth-error" role="alert">The story library needs the Oracle story migration before it can be used.</p> : null}
         <OraclePanel
           entries={(entries ?? []) as never[]}
-          revisions={(revisions ?? []) as never[]}\n          stories={(stories ?? []) as never[]}\n          chapters={(chapters ?? []) as never[]}\n          storyRevisions={(storyRevisions ?? []) as never[]}
+          revisions={(revisions ?? []) as never[]}
+          stories={(stories ?? []) as never[]}
+          chapters={(chapters ?? []) as never[]}
+          storyRevisions={(storyRevisions ?? []) as never[]}
           notice={query.message ? notices[query.message] : undefined}
           error={query.error ? errors[query.error] : undefined}
         />
