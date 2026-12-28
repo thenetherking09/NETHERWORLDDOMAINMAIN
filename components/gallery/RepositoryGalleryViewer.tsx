@@ -33,6 +33,14 @@ export function RepositoryGalleryViewer({
   const viewerRef = useRef<HTMLDivElement>(null);
   const activeItem = activeIndex === null ? null : items[activeIndex];
   const favorites = new Set(favoritePaths);
+  const resumeIndex = lastViewedPath ? items.findIndex((item) => item.repositoryPath === lastViewedPath) : -1;
+
+  function openItem(index: number) {
+    const item = items[index];
+    if (!item) return;
+    setActiveIndex(index);
+    void fetch("/api/gallery/history", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repositoryPath: item.repositoryPath, mediaKind: item.type }) }).catch(() => {});
+  }
 
   const closeViewer = useCallback(() => {
     if (typeof document !== "undefined" && document.fullscreenElement === viewerRef.current) {
@@ -119,6 +127,7 @@ export function RepositoryGalleryViewer({
 
   return (
     <>
+      {resumeIndex >= 0 ? <div className="gallery-resume-bar"><span>CONTINUE WHERE YOU LEFT OFF · {items[resumeIndex].title}</span><button type="button" onClick={() => openItem(resumeIndex)}>Resume viewing ↗</button></div> : null}
       <div className="gallery-unified-grid" aria-label="All OTM gallery media">
         {pageItems.map((item, pageIndex) => {
           const index = items.findIndex((candidate) => candidate.id === item.id);
@@ -128,7 +137,7 @@ export function RepositoryGalleryViewer({
               <button
                 className="gallery-unified-card"
                 type="button"
-                onClick={() => setActiveIndex(index)}
+                onClick={() => openItem(index)}
                 aria-label={`Open ${item.type.toLowerCase()}: ${item.title}`}
               >
                 <span className="gallery-unified-thumb">
