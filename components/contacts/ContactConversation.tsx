@@ -204,19 +204,23 @@ export function ContactConversation({
     setBusy(true);
     setError("");
     setNotice("");
-    const { error: insertError } = await supabase.from("contact_messages").insert({
+    const { data: sentMessage, error: insertError } = await supabase.from("contact_messages").insert({
       sender_id: memberId,
       recipient_id: contactId,
       message_type: "TEXT",
       body: message,
       expires_at: expiryDays === "0" ? null : new Date(Date.now() + Number(expiryDays) * 86400000).toISOString(),
-    });
+    }).select("id").single();
     setBusy(false);
     if (insertError) {
       setError("Your message was not sent. Confirm that you are still connected.");
       return;
     }
     setBody("");
+    if (sentMessage?.id) {
+      const notification = await fetch("/api/contacts/telegram-notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId: sentMessage.id }) });
+      if (!notification.ok) setNotice("Message sent. Telegram notification could not be delivered.");
+    }
     await loadLatestMessages();
   }
 
@@ -244,7 +248,7 @@ export function ContactConversation({
     }
 
     const kind = forcedType ?? attachmentKind(file);
-    const { error: insertError } = await supabase.from("contact_messages").insert({
+    const { data: sentMessage, error: insertError } = await supabase.from("contact_messages").insert({
       sender_id: memberId,
       recipient_id: contactId,
       message_type: kind,
@@ -253,7 +257,7 @@ export function ContactConversation({
       attachment_mime_type: mimeType,
       attachment_size_bytes: file.size,
       expires_at: expiryDays === "0" ? null : new Date(Date.now() + Number(expiryDays) * 86400000).toISOString(),
-    });
+    }).select("id").single();
     if (insertError) {
       await supabase.storage.from("contact-media").remove([path]);
       setBusy(false);
@@ -262,6 +266,10 @@ export function ContactConversation({
     }
     setBusy(false);
     setNotice(kind === "VOICE" ? "Voice message sent." : "Attachment sent.");
+    if (sentMessage?.id) {
+      const notification = await fetch("/api/contacts/telegram-notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId: sentMessage.id }) });
+      if (!notification.ok) setNotice("Message sent. Telegram notification could not be delivered.");
+    }
     await loadLatestMessages();
   }
 
