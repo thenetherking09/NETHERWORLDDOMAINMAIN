@@ -31,29 +31,24 @@ export async function saveLandingFeaturedCollectionAction(formData: FormData) {
 
 export async function saveFeaturedHallOfFameAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const repositoryPath = value(formData, "repositoryPath");
   const itemId = value(formData, "itemId");
-  if (itemId) {
-    const { data, error } = await admin.from("gallery_items")
-      .select("id, media_asset_id")
-      .eq("id", itemId)
-      .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
-      .eq("visibility_state", "PUBLIC")
-      .maybeSingle();
+  const validRepositoryImage = /^gallery\/Images\/Otm (?:1-1000|1001-2000)\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\.jpg$/.test(repositoryPath);
+  if (repositoryPath && !validRepositoryImage) redirect("/admin?error=invalid-featured-image");
+  if (!repositoryPath && itemId) {
+    const { data, error } = await admin.from("gallery_items").select("id,media_asset_id")
+      .eq("id", itemId).eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+      .eq("visibility_state", "PUBLIC").maybeSingle();
     if (error || !data) redirect("/admin?error=invalid-featured-image");
-    const { data: image, error: imageError } = await admin.from("media_assets")
-      .select("id")
-      .eq("id", data.media_asset_id)
-      .eq("media_type", "IMAGE")
-      .eq("processing_state", "READY")
-      .maybeSingle();
+    const { data: image, error: imageError } = await admin.from("media_assets").select("id")
+      .eq("id", data.media_asset_id).eq("media_type", "IMAGE").eq("processing_state", "READY").maybeSingle();
     if (imageError || !image) redirect("/admin?error=invalid-featured-image");
   }
-  const { error } = await admin.from("site_content_settings").upsert({
-    setting_key: "hall_of_fame_featured_item_id",
-    setting_value: itemId || null,
-    updated_by: memberId,
-    updated_at: new Date().toISOString(),
-  });
+  const updates = [
+    { setting_key: "hall_of_fame_featured_item_id", setting_value: repositoryPath ? null : (itemId || null), updated_by: memberId, updated_at: new Date().toISOString() },
+    { setting_key: "hall_of_fame_featured_repository_path", setting_value: repositoryPath || null, updated_by: memberId, updated_at: new Date().toISOString() },
+  ];
+  const { error } = await admin.from("site_content_settings").upsert(updates, { onConflict: "setting_key" });
   if (error) redirect("/admin?error=save-failed");
   revalidatePath("/admin");
   revalidatePath("/gallery");
