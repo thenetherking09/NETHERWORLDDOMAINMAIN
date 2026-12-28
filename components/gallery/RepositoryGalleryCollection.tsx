@@ -36,9 +36,13 @@ export async function RepositoryGalleryCollection({ page, supabase }: { page: nu
     title: displayName(path),
     type: "VIDEO" as const,
   }));
-  // Lead with the first repository clip, followed by the image exhibition.
-  // The viewer remains a single continuous sequence of every clip and image.
-  const items: GalleryMediaItem[] = [...videoItems, ...imageItems];
+  // Lead with one featured repository clip, then show the image exhibition.
+  // Remaining films follow the images in the same continuous fullscreen viewer.
+  const items: GalleryMediaItem[] = [
+    ...(videoItems.length ? [videoItems[0]] : []),
+    ...imageItems,
+    ...videoItems.slice(1),
+  ];
 
   const { data: favorites } = await supabase.from("gallery_favorites").select("repository_path").eq("collection_code", "OTM");
   const favoritePaths = (favorites ?? []).map((favorite) => favorite.repository_path);
