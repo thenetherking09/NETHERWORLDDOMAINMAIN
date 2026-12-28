@@ -1902,3 +1902,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .contact-message-edit>div{display:flex;gap:7px}
 .contact-message-edit button{padding:6px 10px;border:1px solid rgba(190,164,119,.3);border-radius:8px;background:rgba(190,164,119,.1);color:#eadcc8;font-size:.75rem;cursor:pointer}
 .contact-message-edit button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Always-visible Contacts inbox entry */
+
+.contacts-inbox-entry { margin: 28px 0 34px; padding: 22px; border: 1px solid rgba(190,160,120,.28); background: linear-gradient(145deg,rgba(27,21,22,.9),rgba(9,8,10,.94)); }
+.contacts-inbox-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.contacts-inbox-heading h3 { margin:0; color:#eee5d8; font:500 26px/1.15 Georgia,serif; }
+.contacts-inbox-heading > span { color:#c6a879; font:9px Arial,sans-serif; letter-spacing:.15em; }
+.contacts-no-conversation { display:grid; gap:12px; }
+.contacts-no-conversation p { margin:0; color:#bdb3a8; font:13px/1.6 Georgia,serif; }
+.contacts-no-conversation textarea { width:100%; min-height:68px; padding:13px 14px; border:1px solid rgba(190,160,120,.25); background:#090809; color:#eee5d8; resize:vertical; }
+.contacts-no-conversation > div { display:flex; flex-wrap:wrap; gap:9px; }
+.contacts-no-conversation button { min-height:38px; padding:9px 14px; border:1px solid rgba(190,160,120,.28); background:rgba(30,22,22,.7); color:#b9a58a; opacity:.65; }
+.contacts-inbox-entry .contact-chat { margin:0; }
+@media(max-width:620px){.contacts-inbox-entry{padding:15px}.contacts-inbox-heading{align-items:flex-start;flex-direction:column}}
