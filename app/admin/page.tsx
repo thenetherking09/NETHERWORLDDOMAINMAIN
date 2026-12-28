@@ -133,7 +133,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </select>
           <button className="auth-button" type="submit">Save Landing Featured</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose one existing image from the Hall of Fame collection.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose any repository OTM image as the featured Hall of Fame work.</p></div></div>
         <form action={saveFeaturedHallOfFameAction} className="admin-form">
           <label htmlFor="hof-repository-image">Featured image from the repository Gallery</label>
           <select id="hof-repository-image" name="repositoryPath" defaultValue={featuredRepositoryPath}>
