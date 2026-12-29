@@ -53,13 +53,22 @@ export async function POST(request: NextRequest) {
     escapeHtml(messagePreview),
     `<a href="${siteUrl}/contacts/${message.sender_id}">Open conversation</a>`,
   ].join("\n");
-  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: telegramLink.telegram_user_id, text, parse_mode: "HTML", disable_web_page_preview: true }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) return NextResponse.json({ error: "Telegram could not deliver the notification. Start the bot and check its configuration." }, { status: 502 });
-  return NextResponse.json({ ok: true, notified: true });
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: telegramLink.telegram_user_id, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) {
+      console.error("Contacts Telegram notification rejected:", result?.description ?? response.status);
+      return NextResponse.json({ error: "Telegram could not deliver the notification. Start the bot and check its configuration." }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true, notified: true });
+  } catch (error) {
+    console.error("Contacts Telegram notification failed:", error);
+    return NextResponse.json({ error: "Telegram could not deliver the notification. Please try again." }, { status: 502 });
+  }
 }
