@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./landing-layout.css";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { WorkspaceHomeCustomizer } from "@/components/workspace/WorkspaceHomeCustomizer";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
