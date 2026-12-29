@@ -150,3 +150,24 @@ export async function saveStoryTimelineAction(form: FormData) {
   if (error) redirect("/oracle?error=story-save-failed");
   revalidatePath("/oracle"); redirect("/oracle?message=timeline-saved");
 }
+
+export async function createOracleRelationshipAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const storyId = field(form, "storyId");
+  const sourceElementId = field(form, "sourceElementId");
+  const targetElementId = field(form, "targetElementId");
+  const relationshipType = field(form, "relationshipType");
+  const description = field(form, "description");
+  const validId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  if (!validId(storyId) || !validId(sourceElementId) || !validId(targetElementId) || sourceElementId === targetElementId || !relationshipType || relationshipType.length > 100 || description.length > 2000) redirect("/oracle?error=story-invalid");
+  const { data: story } = await supabase.from("oracle_stories").select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
+  if (!story) redirect("/oracle?error=story-save-failed");
+  const { data: elements } = await supabase.from("oracle_story_elements").select("id").eq("story_id", storyId).eq("owner_id", ownerId).in("id", [sourceElementId, targetElementId]);
+  if ((elements ?? []).length !== 2) redirect("/oracle?error=story-invalid");
+  const { error } = await supabase.from("oracle_story_relationships").insert({
+    story_id: storyId, owner_id: ownerId, source_element_id: sourceElementId,
+    target_element_id: targetElementId, relationship_type: relationshipType, description,
+  });
+  if (error) redirect("/oracle?error=story-save-failed");
+  revalidatePath("/oracle"); redirect("/oracle?message=relationship-saved");
+}
