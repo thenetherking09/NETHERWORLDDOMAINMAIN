@@ -32,11 +32,11 @@ export async function saveOracleReflectionAction(formData: FormData) {
   const scheduledForInput = read(formData, "scheduledFor");
   const scheduledForDate = scheduledForInput ? new Date(scheduledForInput + ":00Z") : null;
   const allowedMoods = ["CALM", "HOPEFUL", "FOCUSED", "UNCERTAIN", "GRATEFUL", "LOW"];
-  const prompt = PROMPTS[promptCode];
+  const prompt = promptCode ? PROMPTS[promptCode] : "Open reflection";
   const selectedIds = [...new Set(formData.getAll("galleryMediaId")
     .filter((value): value is string => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value)))].slice(0, 8);
 
-  if (!prompt || reflection.length < 1 || reflection.length > 8000 || (moodCode && !allowedMoods.includes(moodCode)) || intention.length > 300 || (scheduledForInput && (!scheduledForDate || Number.isNaN(scheduledForDate.getTime())))) {
+  if ((promptCode && !prompt) || reflection.length < 1 || reflection.length > 8000 || (moodCode && !allowedMoods.includes(moodCode)) || intention.length > 300 || (scheduledForInput && (!scheduledForDate || Number.isNaN(scheduledForDate.getTime())))) {
     redirect("/oracle?error=invalid-reflection");
   }
 
@@ -79,8 +79,8 @@ export async function saveOracleReflectionAction(formData: FormData) {
   const { error } = await supabase.from("oracle_entries").insert({
     owner_id: memberId,
     entry_type: "NOTE",
-    title: prompt,
-    content: { prompt_code: promptCode, prompt, reflection, gallery_media: galleryMedia },
+    title: read(formData, "title") || "Reflection",
+    content: { prompt_code: promptCode || null, prompt, reflection, gallery_media: galleryMedia },
     tags,
     mood_code: moodCode || null,
     intention: intention || null,
