@@ -63,7 +63,7 @@ export async function submitArchiveAssetAction(form: FormData) {
   const assetId = field(form, "assetId");
   const folderId = field(form, "folderId");
   const note = field(form, "note");
-  if (!uuid(assetId) || (folderId && !uuid(folderId)) || note.length > 2000) redirect("/archive?error=invalid-submission");
+  if (!uuid(assetId) || !uuid(folderId) || note.length > 2000) redirect("/archive?error=invalid-submission");
   const { data: asset } = await supabase.from("media_assets").select("id,processing_state,visibility_state").eq("id", assetId).eq("owner_id", ownerId).maybeSingle();
   if (!asset || asset.processing_state !== "READY") redirect("/archive?error=asset-not-ready");
   if (folderId) {
