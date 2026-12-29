@@ -5,7 +5,9 @@ import { addOracleChapterAction, createOracleStoryAction, createOracleStoryEleme
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
 type Chapter = { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string };
 type Revision = { id: string; chapter_id: string; title: string; saved_at: string };
-type StoryElement = { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string };\ntype Lore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };\ntype TimelineEvent = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
+type StoryElement = { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string };
+type Lore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };
+type TimelineEvent = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
 
 export function OracleStoryWorkspace({ stories, chapters, revisions, elements, lore, timeline }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[]; lore: Lore[]; timeline: TimelineEvent[] }) {
   return (
