@@ -10,6 +10,10 @@ import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEdito
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin | Netherworld Domain" };
 
+function isScheduledAnnouncement(publishAt: string): boolean {
+  return new Date(publishAt).getTime() > Date.now();
+}
+
 type Search = { saved?: string; error?: string };
 const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
@@ -180,7 +184,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <button className="auth-button" type="submit">Save announcement</button>
         </form>
         <div className="admin-announcement-list">
-          {(announcements ?? []).map((item) => <article key={item.id}><div><span className="admin-announcement-status">{(item.status === "PUBLISHED" && new Date(item.publish_at).getTime() > Date.now() ? "SCHEDULED" : item.status)} · {new Date(item.publish_at).toLocaleString("en-IN", { timeZone: "UTC" })} UTC</span><h3>{item.title}</h3><p>{item.body}</p>{item.expires_at ? <small>Expires {new Date(item.expires_at).toLocaleString("en-IN", { timeZone: "UTC" })} UTC</small> : null}</div>{item.status !== "ARCHIVED" ? <form action={archiveAnnouncementAction}><input type="hidden" name="announcementId" value={item.id} /><button type="submit">Archive</button></form> : null}</article>)}
+          {(announcements ?? []).map((item) => <article key={item.id}><div><span className="admin-announcement-status">{(item.status === "PUBLISHED" && isScheduledAnnouncement(item.publish_at) ? "SCHEDULED" : item.status)} · {new Date(item.publish_at).toLocaleString("en-IN", { timeZone: "UTC" })} UTC</span><h3>{item.title}</h3><p>{item.body}</p>{item.expires_at ? <small>Expires {new Date(item.expires_at).toLocaleString("en-IN", { timeZone: "UTC" })} UTC</small> : null}</div>{item.status !== "ARCHIVED" ? <form action={archiveAnnouncementAction}><input type="hidden" name="announcementId" value={item.id} /><button type="submit">Archive</button></form> : null}</article>)}
           {!announcements?.length ? <p>No announcements created yet.</p> : null}
         </div>
       </section> : null}
