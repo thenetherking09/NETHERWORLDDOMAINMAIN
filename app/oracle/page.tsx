@@ -19,7 +19,9 @@ const notices: Record<string, string> = {
   "story-deleted": "The story and its chapters were deleted.",
   "story-revision-restored": "The selected chapter version has been restored. The replaced version remains in history.",
   "story-element-created": "Your character or place has been added to the story world.",
-  "story-element-deleted": "The story world note was removed.",\n  "lore-saved": "The lore entry has been saved.",\n  "timeline-saved": "The timeline event has been added.",
+  "story-element-deleted": "The story world note was removed.",
+  "lore-saved": "The lore entry has been saved.",
+  "timeline-saved": "The timeline event has been added.",
 };
 const errors: Record<string, string> = {
   "invalid-reflection": "Check the reflection fields and try again.",
@@ -76,7 +78,9 @@ export default async function OraclePage({ searchParams }: PageProps) {
           stories={(stories ?? []) as never[]}
           chapters={(chapters ?? []) as never[]}
           storyRevisions={(storyRevisions ?? []) as never[]}
-          elements={(elements ?? []) as never[]}\n          lore={(lore ?? []) as never[]}\n          timeline={(timeline ?? []) as never[]}
+          elements={(elements ?? []) as never[]}
+          lore={(lore ?? []) as never[]}
+          timeline={(timeline ?? []) as never[]}
           notice={query.message ? notices[query.message] : undefined}
           error={query.error ? errors[query.error] : undefined}
         />
