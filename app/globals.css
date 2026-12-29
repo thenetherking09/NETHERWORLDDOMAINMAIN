@@ -2243,3 +2243,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .archive-review-form>div{display:flex;gap:8px}
 .archive-review-form button[name=decision][value=REJECTED]{border-color:rgba(190,100,90,.45)}
 @media(max-width:620px){.archive-create-folder,.archive-submit-form{grid-template-columns:1fr}.archive-create-folder label:nth-child(3),.archive-create-folder button,.archive-submit-form label:last-of-type,.archive-submit-form button{grid-column:auto}.archive-submission-list article,.archive-link-list article{align-items:flex-start;flex-direction:column}.archive-admin-item-heading{flex-direction:column}.archive-admin-item-heading code{max-width:100%}}
+
+.archive-community-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.archive-community-grid article{overflow:hidden;border:1px solid rgba(190,160,120,.24);background:rgba(12,10,10,.75)}
+.archive-community-grid img,.archive-community-grid video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#050505}
+.archive-community-grid article>div{padding:12px}
+.archive-community-grid strong{color:#e6d5bb;font:15px Georgia,serif}
+.archive-community-grid p{margin:6px 0;color:#b6a895;font:11px/1.5 Georgia,serif}
+.archive-community-grid small{color:#8f8376;font:9px Arial,sans-serif}
+.archive-empty{padding:24px;border:1px dashed rgba(190,160,120,.25);color:#b7a58d;text-align:center;font:13px Georgia,serif}
