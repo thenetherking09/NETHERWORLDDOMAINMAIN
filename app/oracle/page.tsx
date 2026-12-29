@@ -22,6 +22,7 @@ const notices: Record<string, string> = {
   "story-element-deleted": "The story world note was removed.",
   "lore-saved": "The lore entry has been saved.",
   "timeline-saved": "The timeline event has been added.",
+  "relationship-saved": "The story relationship has been saved.",
 };
 const errors: Record<string, string> = {
   "invalid-reflection": "Check the reflection fields and try again.",
