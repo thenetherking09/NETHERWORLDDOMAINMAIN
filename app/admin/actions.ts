@@ -234,3 +234,67 @@ export async function saveLandingFeaturedMediaAction(formData: FormData) {
   revalidatePath("/workspace");
   redirect("/admin?saved=landing-featured-media");
 }
+
+
+export async function saveLandingEditorialAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const eyebrow = value(formData, "eyebrow").slice(0, 80);
+  const headline = value(formData, "headline").slice(0, 100);
+  const intro = value(formData, "intro").slice(0, 300);
+  if (!eyebrow || !headline || !intro) redirect("/admin?error=invalid-editorial");
+  const now = new Date().toISOString();
+  const updates = [
+    { setting_key: "landing_eyebrow", setting_value: eyebrow, updated_by: memberId, updated_at: now },
+    { setting_key: "landing_headline", setting_value: headline, updated_by: memberId, updated_at: now },
+    { setting_key: "landing_intro", setting_value: intro, updated_by: memberId, updated_at: now },
+  ];
+  const { error } = await admin.from("site_content_settings").upsert(updates, { onConflict: "setting_key" });
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin");
+  revalidatePath("/workspace");
+  redirect("/admin?saved=landing-editorial");
+}
+
+export async function saveAnnouncementAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const title = value(formData, "title").slice(0, 120);
+  const body = value(formData, "body").slice(0, 2000);
+  const ctaLabel = value(formData, "ctaLabel").slice(0, 40);
+  const ctaHref = value(formData, "ctaHref").slice(0, 300);
+  const publishAtInput = value(formData, "publishAt");
+  const expiresAtInput = value(formData, "expiresAt");
+  const publishAt = publishAtInput ? new Date(publishAtInput) : new Date();
+  const expiresAt = expiresAtInput ? new Date(expiresAtInput) : null;
+  if (!title || !body || Number.isNaN(publishAt.getTime()) || (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= publishAt)) || Boolean(ctaLabel) !== Boolean(ctaHref) || (ctaHref && (!ctaHref.startsWith("/") || ctaHref.startsWith("//") || /\\s/.test(ctaHref)))) {
+    redirect("/admin?error=invalid-announcement");
+  }
+  const status = publishAt > new Date() ? "DRAFT" : "PUBLISHED";
+  const { error } = await admin.from("site_announcements").insert({
+    title, body, cta_label: ctaLabel, cta_href: ctaHref,
+    status, publish_at: publishAt.toISOString(), expires_at: expiresAt?.toISOString() ?? null,
+    created_by: memberId, updated_by: memberId,
+  });
+  if (error) redirect("/admin?error=announcement-save-failed");
+  await admin.from("admin_action_audit").insert({
+    actor_id: memberId, action_code: "LANDING_ANNOUNCEMENT_CREATED",
+    target_type: "SITE_ANNOUNCEMENT", details: { title, status, publishAt: publishAt.toISOString() },
+  });
+  revalidatePath("/admin");
+  revalidatePath("/workspace");
+  redirect("/admin?saved=announcement");
+}
+
+export async function archiveAnnouncementAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const id = value(formData, "announcementId");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) redirect("/admin?error=invalid-announcement");
+  const { error } = await admin.from("site_announcements").update({ status: "ARCHIVED", updated_by: memberId, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) redirect("/admin?error=announcement-save-failed");
+  await admin.from("admin_action_audit").insert({
+    actor_id: memberId, action_code: "LANDING_ANNOUNCEMENT_ARCHIVED",
+    target_type: "SITE_ANNOUNCEMENT", target_id: id,
+  });
+  revalidatePath("/admin");
+  revalidatePath("/workspace");
+  redirect("/admin?saved=announcement");
+}
