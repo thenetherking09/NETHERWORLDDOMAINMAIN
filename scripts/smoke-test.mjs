@@ -11,7 +11,7 @@ const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "star
     NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "ci-only-anon-key",
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "", SUPABASE_SECRET_KEY: "", SUPABASE_SERVICE_ROLE_KEY: "",
-    TELEGRAM_TOKEN: "ci-only-telegram-bot-token", NEXT_TELEMETRY_DISABLED: "1",
+    TELEGRAM_TOKEN: "ci-only-telegram-bot-token", TELEGRAM_WEBHOOK_SECRET: "ci-only-webhook-secret", NEXT_TELEMETRY_DISABLED: "1",
   },
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -101,6 +101,17 @@ async function run() {
     body: JSON.stringify({ update_id: 1 }),
   });
   assert.equal(unauthorizedTelegramWebhook.status, 401, "The Telegram webhook must reject requests without its shared secret.");
+
+  const malformedTelegramWebhook = await fetch(`${baseUrl}/api/telegram/webhook`, {
+    method: "POST",
+    headers: {
+      origin: baseUrl,
+      "content-type": "application/json",
+      "x-telegram-bot-api-secret-token": "ci-only-webhook-secret",
+    },
+    body: JSON.stringify({ update_id: "not-an-integer" }),
+  });
+  assert.equal(malformedTelegramWebhook.status, 400, "The Telegram webhook must validate update payloads after authenticating the shared secret.");
 
   const retiredBootstrap = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
