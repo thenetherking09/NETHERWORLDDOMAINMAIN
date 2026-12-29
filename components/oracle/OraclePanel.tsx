@@ -29,7 +29,9 @@ type OracleEntry = {
   updated_at: string;
   is_favorite: boolean | null;
 };
-type OracleRevision = { id: string; entry_id: string; title: string; saved_at: string };\ntype OracleLore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };\ntype OracleTimeline = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
+type OracleRevision = { id: string; entry_id: string; title: string; saved_at: string };
+type OracleLore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };
+type OracleTimeline = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
 
 const PROMPTS = [
   ["CONSIDER_A_CHOICE", "Consider a choice"],
@@ -50,7 +52,9 @@ export function OraclePanel({ entries, revisions, stories, chapters, storyRevisi
   stories: { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string }[];
   chapters: { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string }[];
   storyRevisions: { id: string; chapter_id: string; title: string; saved_at: string }[];
-  elements: { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string }[];\n  lore: OracleLore[];\n  timeline: OracleTimeline[];
+  elements: { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string }[];
+  lore: OracleLore[];
+  timeline: OracleTimeline[];
   notice?: string;
   error?: string;
 }) {
