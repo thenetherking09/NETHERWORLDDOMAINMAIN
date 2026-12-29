@@ -265,7 +265,7 @@ export async function saveAnnouncementAction(formData: FormData) {
   const expiresAtInput = value(formData, "expiresAt");
   const publishAt = publishAtInput ? new Date(publishAtInput) : new Date();
   const expiresAt = expiresAtInput ? new Date(expiresAtInput) : null;
-  if (!title || !body || Number.isNaN(publishAt.getTime()) || (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= publishAt)) || Boolean(ctaLabel) !== Boolean(ctaHref) || (ctaHref && (!ctaHref.startsWith("/") || ctaHref.startsWith("//") || /\\s/.test(ctaHref)))) {
+  if (!title || !body || Number.isNaN(publishAt.getTime()) || (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= publishAt)) || Boolean(ctaLabel) !== Boolean(ctaHref) || (ctaHref && (!ctaHref.startsWith("/") || ctaHref.startsWith("//") || ctaHref.split("").some((character) => character.trim() === "")))) {
     redirect("/admin?error=invalid-announcement");
   }
   // Future-dated announcements are published records with a future publish_at; RLS hides them until their scheduled time.\n  const status = "PUBLISHED";
