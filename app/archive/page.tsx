@@ -57,7 +57,7 @@ export default async function ArchivePage({ searchParams }: Props) {
             <label>Organize in folder<select name="folderId" required defaultValue=""><option value="" disabled>Select a folder</option>{(folders ?? []).map(folder => <option key={folder.id} value={folder.id}>{folder.title}</option>)}</select></label>
             <label>Note for the admin<textarea name="note" rows={3} maxLength={2000} placeholder="Add context or a description (optional)." /></label>
             <button type="submit">Submit for review</button>
-          </form> : <p>No ready media assets were found in your account. Upload media through the existing Gallery workflow first; repository media is not copied or moved.</p>}
+          </form> : <p>No other ready media assets were found. Use the uploader above to add your own images or videos; repository media is not copied or moved.</p>}
           {linksError ? <p role="alert">Archive organization links could not be loaded.</p> : links?.length ? <div className="archive-link-list"><h3>Organized items</h3>{links.map(link => <article key={link.id}><strong>{assets?.find(asset => asset.id === link.media_asset_id)?.title || link.media_asset_id}</strong><span>{folders?.find(folder => folder.id === link.folder_id)?.title || "Unfiled"}</span><small>{link.caption}</small></article>)}</div> : null}
         </section>
         <section className="archive-section">
