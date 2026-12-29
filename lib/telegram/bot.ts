@@ -135,7 +135,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       if (!isOwner) {
         await telegramCall("sendMessage", {
           chat_id: message.chat.id,
-          text: "This command is reserved for the Castle operator.",
+          text: "This command is reserved for the Netherworld Domain administrator.",
         });
         return;
       }
