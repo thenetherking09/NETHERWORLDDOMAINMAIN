@@ -7,7 +7,7 @@ type ParsedLink = { url: string; host: string; contentPath: string; title: strin
 function parseZee5Link(value: string): ParsedLink | null {
   try {
     const candidate = new URL(value.trim());
-    if (candidate.protocol !== "https:" || !/(^|\\.)zee5\\.com$/i.test(candidate.hostname)) return null;
+    if (candidate.protocol !== "https:" || !/(^|\.)zee5\.com$/i.test(candidate.hostname)) return null;
     const parts = candidate.pathname.split("/").filter(Boolean);
     const contentPath = parts.join("/");
     const slug = parts.at(-1)?.replace(/-\d+$/, "").replace(/[-_]+/g, " ") ?? "ZEE5 content";
