@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "next";\nimport Image from "next/image";
 import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
@@ -31,7 +31,7 @@ export default async function CommunityArchivePage() {
           const asset = assetMap.get(link.media_asset_id)!;
           const src = urlMap.get(link.media_asset_id)!;
           return <article key={link.id}>
-            {asset.media_type === "VIDEO" ? <video src={src} controls preload="metadata" /> : asset.media_type === "IMAGE" ? <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={asset.title || "Community archive contribution"} loading="lazy" /></a> : <a href={src} target="_blank" rel="noreferrer">Open {asset.media_type.toLowerCase()}</a>}
+            {asset.media_type === "VIDEO" ? <video src={src} controls preload="metadata" /> : asset.media_type === "IMAGE" ? <a href={src} target="_blank" rel="noreferrer"><Image src={src} alt={asset.title || "Community archive contribution"} width={960} height={720} unoptimized /></a> : <a href={src} target="_blank" rel="noreferrer">Open {asset.media_type.toLowerCase()}</a>}
             <div><strong>{asset.title || "Untitled contribution"}</strong><p>{link.caption || "Shared by a Netherworld Domain member."}</p><small>{new Date(link.created_at).toLocaleDateString("en-IN")}</small></div>
           </article>;
         })}</div> : <p className="archive-empty">No approved contributions have been published yet.</p>}
