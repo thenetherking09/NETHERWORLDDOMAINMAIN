@@ -51,7 +51,7 @@ export default async function ArchivePage({ searchParams }: Props) {
           <header><p className="eyebrow">MEMBER CONTRIBUTIONS</p><h2>Submit media for review</h2><p>Select a media asset already uploaded to your account. Original files remain in their existing storage or repository location.</p></header>
           {assetsError ? <p role="alert">Your media library could not be loaded.</p> : assets?.length ? <form action={submitArchiveAssetAction} className="archive-submit-form">
             <label>Media asset<select name="assetId" required defaultValue=""><option value="" disabled>Select your media</option>{assets.map(asset => <option key={asset.id} value={asset.id}>{asset.title || asset.id} · {asset.media_type}</option>)}</select></label>
-            <label>Organize in folder<select name="folderId" defaultValue=""><option value="">No folder yet</option>{(folders ?? []).map(folder => <option key={folder.id} value={folder.id}>{folder.title}</option>)}</select></label>
+            <label>Organize in folder<select name="folderId" required defaultValue=""><option value="" disabled>Select a folder</option>{(folders ?? []).map(folder => <option key={folder.id} value={folder.id}>{folder.title}</option>)}</select></label>
             <label>Note for the admin<textarea name="note" rows={3} maxLength={2000} placeholder="Add context or a description (optional)." /></label>
             <button type="submit">Submit for review</button>
           </form> : <p>No ready media assets were found in your account. Upload media through the existing Gallery workflow first; repository media is not copied or moved.</p>}
