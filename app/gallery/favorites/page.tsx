@@ -55,7 +55,7 @@ export default async function GalleryFavoritesPage({ searchParams }: {
   const parsedPage = Number(query.page);
   const page = Number.isFinite(parsedPage) ? Math.max(1, Math.floor(parsedPage)) : 1;
   const { data: lastView } = await supabase.from("gallery_view_history").select("repository_path")
-    .eq("member_id", memberId).eq("collection_code", "OTM").order("viewed_at", { ascending: false }).limit(1).maybeSingle();
+    .eq("member_id", memberId).order("viewed_at", { ascending: false }).limit(1).maybeSingle();
 
   return (
     <main className="workspace-page member-area-page">
