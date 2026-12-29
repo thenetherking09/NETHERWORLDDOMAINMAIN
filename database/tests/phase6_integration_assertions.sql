@@ -93,6 +93,18 @@ begin
     raise exception 'Contacts private attachment upload/read policies are missing.';
   end if;
 
+  if exists (
+    select tablename, cmd
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('contact_presence', 'member_preferences')
+      and permissive = 'PERMISSIVE'
+    group by tablename, cmd
+    having count(*) > 1
+  ) then
+    raise exception 'Overlapping permissive member/Contacts policies remain.';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname = 'public'
