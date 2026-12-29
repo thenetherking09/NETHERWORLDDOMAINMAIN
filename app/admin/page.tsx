@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction } from "./actions";
+import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction } from "./actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -15,6 +15,8 @@ const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
   "landing-featured": "Landing Featured collection updated.",
   "landing-featured-media": "Landing featured media updated.",
+  "landing-editorial": "Landing editorial content updated.",
+  announcement: "Landing announcement saved.",
   "gallery-video": "Gallery hover video pool updated.",
   "gallery-portal": "Collection portal hover video updated.",
   member: "Member record updated.",
@@ -24,6 +26,9 @@ const errors: Record<string, string> = {
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
   "invalid-featured-collection": "Choose a valid Gallery collection for Landing.",
   "invalid-featured-media": "Choose a valid OTM image or clip for the Landing feature.",
+  "invalid-editorial": "Provide all Landing editorial fields within the character limits.",
+  "invalid-announcement": "Check the announcement text, CTA, and publication/expiry dates.",
+  "announcement-save-failed": "The announcement could not be saved. Apply the Phase 5 migration first.",
   "invalid-hover-video": "Choose valid public Gallery clips.",
   "invalid-hover-pool": "Choose at least one clip for this portal.",
   "invalid-gallery-portal": "Choose a valid Gallery collection.",
@@ -43,7 +48,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const canGallery = permissions.has("ADMIN_GALLERY");
   const canStatistics = permissions.has("ADMIN_STATISTICS");
   const canSystem = permissions.has("ADMIN_SYSTEM");
-  const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
+  const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }, { data: announcements }] = await Promise.all([
     canUsers || canSystem
       ? admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250)
       : Promise.resolve({ data: [], error: null }),
@@ -54,7 +59,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     canGallery
-      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
+      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["landing_eyebrow", "landing_headline", "landing_intro", "hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
+      : Promise.resolve({ data: [] }),
+    canGallery
+      ? admin.from("site_announcements").select("id,title,body,cta_label,cta_href,status,publish_at,expires_at").order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] }),
   ]);
   const memberIds = (profiles ?? []).map((profile) => profile.id);
@@ -77,6 +85,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const isSovereignFounder = Boolean(sovereignAssignment);
 
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
+  const landingEyebrow = settingsMap.get("landing_eyebrow") ?? "YOUR PRIVATE SPACE";
+  const landingHeadline = settingsMap.get("landing_headline") ?? "Welcome";
+  const landingIntro = settingsMap.get("landing_intro") ?? "Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.";
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
   const featuredRepositoryPath = settingsMap.get("hall_of_fame_featured_repository_path") ?? "";
   const landingFeaturedId = settingsMap.get("landing_featured_collection_id") ?? GALLERY_COLLECTIONS[0]?.id ?? "";
@@ -123,7 +134,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
         <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
-        <nav className="member-main-nav" aria-label="Admin navigation">{permissions.has("ADMIN_GALLERY") ? <><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a></> : null}{canUsers ? <a href="#members">Members</a> : null}{permissions.has("ADMIN_MODERATION") ? <Link href="/admin/archive">Archive moderation</Link> : null}</nav>
+        <nav className="member-main-nav" aria-label="Admin navigation">{canGallery ? <><a href="#landing-editorial">Landing</a><a href="#announcements">Announcements</a><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a></> : null}{canUsers ? <a href="#members">Members</a> : null}{permissions.has("ADMIN_MODERATION") ? <Link href="/admin/archive">Archive moderation</Link> : null}</nav>
         <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
       </header>
       <section className="member-page-intro admin-intro">
@@ -146,6 +157,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {canSystem ? <section id="audit" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">ACCOUNTABILITY</p><h2>Recent admin actions</h2></div></div>
         {auditRows?.length ? <div className="admin-audit-list">{auditRows.map((row) => <article key={row.id}><strong>{row.action_code}</strong><span>{row.target_type ?? "SITE"} {row.target_id ?? ""}</span><time>{new Date(row.created_at).toLocaleString()}</time></article>)}</div> : <p>No administrative actions have been recorded yet.</p>}
+      </section> : null}
+      {canGallery ? <section id="landing-editorial" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · EDITORIAL</p><h2>Homepage introduction</h2><p>Set the heading and introduction members see immediately after signing in.</p></div></div>
+        <form action={saveLandingEditorialAction} className="admin-form admin-editorial-form">
+          <label htmlFor="landing-eyebrow">Eyebrow</label><input id="landing-eyebrow" name="eyebrow" maxLength={80} required defaultValue={landingEyebrow} />
+          <label htmlFor="landing-headline">Headline</label><input id="landing-headline" name="headline" maxLength={100} required defaultValue={landingHeadline} />
+          <label htmlFor="landing-intro">Introduction</label><textarea id="landing-intro" name="intro" maxLength={300} rows={3} required defaultValue={landingIntro} />
+          <button className="auth-button" type="submit">Save Landing copy</button>
+        </form>
+      </section> : null}
+      {canGallery ? <section id="announcements" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · BROADCAST</p><h2>Announcements</h2><p>Publish immediately or schedule a message for a future UTC time. Expiry is optional.</p></div></div>
+        <form action={saveAnnouncementAction} className="admin-form admin-announcement-form">
+          <label htmlFor="announcement-title">Title</label><input id="announcement-title" name="title" maxLength={120} required />
+          <label htmlFor="announcement-body">Message</label><textarea id="announcement-body" name="body" maxLength={2000} rows={4} required />
+          <label htmlFor="announcement-cta-label">Optional link label</label><input id="announcement-cta-label" name="ctaLabel" maxLength={40} placeholder="Open Gallery" />
+          <label htmlFor="announcement-cta-href">Optional internal link</label><input id="announcement-cta-href" name="ctaHref" maxLength={300} placeholder="/gallery" pattern="/(?!/).*" />
+          <label htmlFor="announcement-publish-at">Publish at (UTC; blank means now)</label><input id="announcement-publish-at" name="publishAt" type="datetime-local" />
+          <label htmlFor="announcement-expires-at">Expires at (UTC; optional)</label><input id="announcement-expires-at" name="expiresAt" type="datetime-local" />
+          <button className="auth-button" type="submit">Save announcement</button>
+        </form>
+        <div className="admin-announcement-list">
+          {(announcements ?? []).map((item) => <article key={item.id}><div><span className="admin-announcement-status">{item.status} · {new Date(item.publish_at).toLocaleString("en-IN", { timeZone: "UTC" })} UTC</span><h3>{item.title}</h3><p>{item.body}</p>{item.expires_at ? <small>Expires {new Date(item.expires_at).toLocaleString("en-IN", { timeZone: "UTC" })} UTC</small> : null}</div>{item.status !== "ARCHIVED" ? <form action={archiveAnnouncementAction}><input type="hidden" name="announcementId" value={item.id} /><button type="submit">Archive</button></form> : null}</article>)}
+          {!announcements?.length ? <p>No announcements created yet.</p> : null}
+        </div>
       </section> : null}
       {canGallery ? <section id="featured" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED</p><h2>Featured collection</h2><p>Choose which Gallery collection appears in the Featured section on every member&apos;s Landing page.</p></div></div>
