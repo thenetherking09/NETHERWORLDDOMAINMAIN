@@ -14,7 +14,7 @@ export default async function Zee5Page() {
       <section className="member-page-intro">
         <p className="eyebrow">MEDIA UTILITIES</p>
         <h1>ZEE5 Tool.</h1>
-        <p>Paste a ZEE5 movie, show or episode link to inspect it and open the matching page.</p>
+        <p>Inspect ZEE5 movie, series and episode links, copy them, and revisit your recent links.</p>
       </section>
       <Zee5Tool />
     </main>
