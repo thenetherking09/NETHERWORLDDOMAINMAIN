@@ -36,11 +36,25 @@ async function run() {
   await waitForServer();
   const signet = await fetch(`${baseUrl}/signet`);
   assert.equal(signet.status, 200, "The Signet account page must render.");
+  assert.equal(signet.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(signet.headers.get("x-frame-options"), "DENY");
+  assert.equal(signet.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(signet.headers.get("permissions-policy"), "camera=(), microphone=(self), geolocation=()");
+  assert.equal(signet.headers.get("content-security-policy"), "frame-ancestors 'none'");
   const signetHtml = await signet.text();
   assert.match(signetHtml, /Your account\./);
   assert.match(signetHtml, /Signet name/);
   assert.match(signetHtml, /signet-account-name/);
   assert.match(signetHtml, /Enter the Signet name and password you registered with/);
+
+  const repositoryImage = await fetch(
+    `${baseUrl}/api/gallery/repository-media/gallery/Images/Otm%201-1000/1.jpg`,
+    { redirect: "manual" },
+  );
+  assert.equal(repositoryImage.status, 307, "Public repository images must redirect to GitHub media.");
+  assert.match(repositoryImage.headers.get("location") ?? "", /^https:\/\/raw\.githubusercontent\.com\//);
+  assert.match(repositoryImage.headers.get("cache-control") ?? "", /public/);
+  assert.match(repositoryImage.headers.get("cache-control") ?? "", /s-maxage=3600/);
 
   const home = await fetch(baseUrl, { redirect: "manual" });
   assert.equal(home.status, 307, "Unauthenticated visitors must be redirected to Signet.");
@@ -76,7 +90,7 @@ async function run() {
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
   assert.equal(retiredBootstrap.status, 404, "The founder bootstrap endpoint must be removed.");
-  process.stdout.write("HTTP smoke tests passed: Signet-first routing, removed castle routes, callback guard and Telegram account linking.\n");
+  process.stdout.write("HTTP smoke tests passed: security headers, GitHub media caching, Signet-first routing, callback guard and Telegram account linking.\n");
 }
 try { await run(); }
 finally {
