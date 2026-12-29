@@ -12,10 +12,11 @@ export default async function WorkspacePage() {
   const displayName = profile.display_name ?? profile.signet ?? "Member";
   const { data: authData } = await supabase.auth.getUser();
   const memberId = authData.user?.id ?? "";
-  const [{ data: contentSettings }, { data: preferences }, unreadResult, requestResult] = await Promise.all([
+  const [{ data: contentSettings }, { data: preferences }, { data: announcements }, unreadResult, requestResult] = await Promise.all([
     supabase.from("site_content_settings").select("setting_key, setting_value")
-      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id", "landing_featured_media_path"]),
+      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id", "landing_featured_media_path", "landing_eyebrow", "landing_headline", "landing_intro"]),
     supabase.from("member_preferences").select("home_sections, theme_code").eq("member_id", memberId).maybeSingle(),
+    supabase.from("site_announcements").select("id,title,body,cta_label,cta_href,publish_at").eq("status", "PUBLISHED").lte("publish_at", new Date().toISOString()).or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).order("publish_at", { ascending: false }).limit(3),
     supabase.from("contact_messages").select("id", { count: "exact", head: true })
       .eq("recipient_id", memberId).is("read_at", null),
     supabase.from("family_connections").select("id", { count: "exact", head: true })
@@ -46,6 +47,9 @@ export default async function WorkspacePage() {
   const featuredMediaSrc = typeof featuredMediaPath === "string" && featuredMediaPath
     ? "/api/gallery/repository-media/" + featuredMediaPath.split("/").map(encodeURIComponent).join("/") : undefined;
   const featuredMediaType = typeof featuredMediaPath === "string" && /\.mp4$/i.test(featuredMediaPath) ? "VIDEO" as const : "IMAGE" as const;
+  const landingEyebrow = typeof settings.get("landing_eyebrow") === "string" && settings.get("landing_eyebrow") ? settings.get("landing_eyebrow") as string : "YOUR PRIVATE SPACE";
+  const landingHeadline = typeof settings.get("landing_headline") === "string" && settings.get("landing_headline") ? settings.get("landing_headline") as string : "Welcome";
+  const landingIntro = typeof settings.get("landing_intro") === "string" && settings.get("landing_intro") ? settings.get("landing_intro") as string : "Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.";
   const featuredMediaTitle = typeof featuredMediaPath === "string"
     ? featuredMediaPath.split("/").pop()?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") : undefined;
 
@@ -53,10 +57,11 @@ export default async function WorkspacePage() {
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={displayName} active="landing" />
       <section className="workspace-intro">
-        <p className="eyebrow">YOUR PRIVATE SPACE</p>
-        <h1>Welcome<br /><em>{profile.signet ?? displayName}.</em></h1>
-        <p>Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.</p>
+        <p className="eyebrow">{landingEyebrow}</p>
+        <h1>{landingHeadline}<br /><em>{profile.signet ?? displayName}.</em></h1>
+        <p>{landingIntro}</p>
       </section>
+      {announcements?.length ? <section className="landing-announcements" aria-label="Site announcements"><div className="landing-announcements-heading"><p className="eyebrow">FROM THE DOMAIN</p><h2>Announcements</h2></div><div className="landing-announcement-list">{announcements.map((announcement) => <article key={announcement.id}><div><h3>{announcement.title}</h3><p>{announcement.body}</p></div>{announcement.cta_label && announcement.cta_href ? <a href={announcement.cta_href}>{announcement.cta_label}</a> : null}</article>)}</div></section> : null}
       <WorkspaceHomeCustomizer
         initialSections={[...sections]}
         initialTheme={theme}
