@@ -268,7 +268,8 @@ export async function saveAnnouncementAction(formData: FormData) {
   if (!title || !body || Number.isNaN(publishAt.getTime()) || (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= publishAt)) || Boolean(ctaLabel) !== Boolean(ctaHref) || (ctaHref && (!ctaHref.startsWith("/") || ctaHref.startsWith("//") || ctaHref.split("").some((character) => character.trim() === "")))) {
     redirect("/admin?error=invalid-announcement");
   }
-  // Future-dated announcements are published records with a future publish_at; RLS hides them until their scheduled time.\n  const status = "PUBLISHED";
+  // Future-dated announcements are published records with a future publish_at; RLS hides them until their scheduled time.
+  const status = "PUBLISHED";
   const { error } = await admin.from("site_announcements").insert({
     title, body, cta_label: ctaLabel, cta_href: ctaHref,
     status, publish_at: publishAt.toISOString(), expires_at: expiresAt?.toISOString() ?? null,
