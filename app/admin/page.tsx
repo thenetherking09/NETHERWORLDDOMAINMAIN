@@ -104,7 +104,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
         <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
-        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a><a href="#members">Members</a></nav>
+        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a><a href="#members">Members</a><Link href="/admin/archive">Archive moderation</Link></nav>
         <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
       </header>
       <section className="member-page-intro admin-intro">
