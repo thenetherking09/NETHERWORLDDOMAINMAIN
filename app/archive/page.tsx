@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { createArchiveFolderAction, submitArchiveAssetAction } from "@/app/archive/actions";
@@ -31,7 +32,7 @@ export default async function ArchivePage({ searchParams }: Props) {
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
       <section className="member-page-intro">
-        <p className="eyebrow">SEPARATE MEMBER ARCHIVE</p><h1>Visual Archive.</h1><p><a href="/archive/community">Explore the shared Community Archive →</a></p>
+        <p className="eyebrow">SEPARATE MEMBER ARCHIVE</p><h1>Visual Archive.</h1><p><Link href="/archive/community">Explore the shared Community Archive →</Link></p>
         <p>Organize your own media and submit work for publication. Admins review submissions before anything is approved for the shared archive.</p>
       </section>
       <div className="member-page-content archive-page-content">
