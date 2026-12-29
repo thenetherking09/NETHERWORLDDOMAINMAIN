@@ -43,7 +43,7 @@ export default async function OraclePage({ searchParams }: PageProps) {
       .eq("owner_id", memberId).order("updated_at", { ascending: false }).limit(100),
   ]);
   const storyIds = (stories ?? []).map((story) => story.id);
-  const [{ data: chapters, error: chaptersError }, { data: storyRevisions, error: storyRevisionsError }, { data: elements, error: elementsError }, { data: lore, error: loreError }, { data: timeline, error: timelineError }] = await Promise.all([
+  const [{ data: chapters, error: chaptersError }, { data: storyRevisions, error: storyRevisionsError }, { data: elements, error: elementsError }, { data: lore, error: loreError }, { data: timeline, error: timelineError }, { data: relationships, error: relationshipsError }] = await Promise.all([
     storyIds.length
       ? supabase.from("oracle_story_chapters").select("id,story_id,title,body,chapter_order,updated_at").in("story_id", storyIds).order("chapter_order", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
@@ -59,6 +59,9 @@ export default async function OraclePage({ searchParams }: PageProps) {
     storyIds.length
       ? supabase.from("oracle_story_timeline_events").select("id,story_id,title,description,occurred_at,canon_state").in("story_id", storyIds).order("occurred_at", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
+    storyIds.length
+      ? supabase.from("oracle_story_relationships").select("id,story_id,source_element_id,target_element_id,relationship_type,description").in("story_id", storyIds).order("created_at", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   return (
@@ -71,7 +74,7 @@ export default async function OraclePage({ searchParams }: PageProps) {
       </section>
       <div className="member-page-content">
         {entriesError || revisionsError ? <p className="auth-error" role="alert">Oracle journal records could not be loaded. Check the Oracle calendar and revision migrations.</p> : null}
-        {storiesError || chaptersError || storyRevisionsError || elementsError || loreError || timelineError ? <p className="auth-error" role="alert">The story library needs the Oracle story migration before it can be used.</p> : null}
+        {storiesError || chaptersError || storyRevisionsError || elementsError || loreError || timelineError || relationshipsError ? <p className="auth-error" role="alert">The story library needs the Oracle story migration before it can be used.</p> : null}
         <OraclePanel
           entries={(entries ?? []) as never[]}
           revisions={(revisions ?? []) as never[]}
@@ -81,6 +84,7 @@ export default async function OraclePage({ searchParams }: PageProps) {
           elements={(elements ?? []) as never[]}
           lore={(lore ?? []) as never[]}
           timeline={(timeline ?? []) as never[]}
+          relationships={(relationships ?? []) as never[]}
           notice={query.message ? notices[query.message] : undefined}
           error={query.error ? errors[query.error] : undefined}
         />
