@@ -13,7 +13,7 @@ function repositoryMediaUrl(path: string) {
 
 function displayName(path: string) {
   const filename = path.split("/").pop() ?? path;
-  return filename.replace(/\\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\\s+/g, " ").trim();
+  return filename.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export async function RepositoryGalleryCollection({ page, supabase }: { page: number; supabase: import("@supabase/supabase-js").SupabaseClient }) {
