@@ -71,7 +71,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const activePermissions = new Map<string, string[]>();
   for (const row of permissionRows ?? []) activePermissions.set(row.member_id, [...(activePermissions.get(row.member_id) ?? []), row.permission_code]);
   const permissionOptions = (permissionCatalog ?? []).length ? permissionCatalog ?? [] : ADMIN_PERMISSION_CODES.map((permission_code) => ({ permission_code, description: "" }));
-  const isSovereignFounder = (profiles ?? []).some((profile) => profile.id === memberId && profile.signet?.toLocaleLowerCase("en-US") === "netherworld domain");
+  const { data: sovereignAssignment } = canSystem
+    ? await admin.from("authority_assignments").select("member_id").eq("member_id", memberId).eq("authority_code", "SOVEREIGN").is("revoked_at", null).maybeSingle()
+    : { data: null };
+  const isSovereignFounder = Boolean(sovereignAssignment);
 
   const settingsMap = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value as string | null]));
   const featuredItemId = settingsMap.get("hall_of_fame_featured_item_id") ?? "";
