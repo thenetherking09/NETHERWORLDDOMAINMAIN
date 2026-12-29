@@ -31,7 +31,7 @@ export default async function ArchivePage({ searchParams }: Props) {
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
       <section className="member-page-intro">
-        <p className="eyebrow">SEPARATE MEMBER ARCHIVE</p><h1>Visual Archive.</h1>
+        <p className="eyebrow">SEPARATE MEMBER ARCHIVE</p><h1>Visual Archive.</h1><p><a href="/archive/community">Explore the shared Community Archive →</a></p>
         <p>Organize your own media and submit work for publication. Admins review submissions before anything is approved for the shared archive.</p>
       </section>
       <div className="member-page-content archive-page-content">
