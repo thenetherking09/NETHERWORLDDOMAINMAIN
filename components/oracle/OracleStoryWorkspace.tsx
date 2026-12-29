@@ -1,13 +1,13 @@
 "use client";
 
-import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction } from "@/app/oracle/story-actions";
+import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction, saveStoryLoreAction, saveStoryTimelineAction } from "@/app/oracle/story-actions";
 
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
 type Chapter = { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string };
 type Revision = { id: string; chapter_id: string; title: string; saved_at: string };
-type StoryElement = { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string };
+type StoryElement = { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string };\ntype Lore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };\ntype TimelineEvent = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
 
-export function OracleStoryWorkspace({ stories, chapters, revisions, elements }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[] }) {
+export function OracleStoryWorkspace({ stories, chapters, revisions, elements, lore, timeline }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[]; lore: Lore[]; timeline: TimelineEvent[] }) {
   return (
     <section className="oracle-stories" aria-labelledby="oracle-stories-title">
       <header className="oracle-stories-heading">
@@ -39,6 +39,20 @@ export function OracleStoryWorkspace({ stories, chapters, revisions, elements }:
                 <label>Name<input name="name" maxLength={120} required placeholder="Name" /></label>
                 <label>Notes<textarea name="description" rows={2} maxLength={4000} placeholder="Describe this character or place…" /></label>
                 <button type="submit">Add to story world</button>
+              </form>
+            </details>
+            <details className="oracle-story-worldbuilding"><summary>Canon &amp; lore · {lore.filter((item) => item.story_id === story.id).length}</summary>
+              <div className="oracle-story-elements">{lore.filter((item) => item.story_id === story.id).map((item) => <article key={item.id}><span>{item.canon_state}</span><strong>{item.title}</strong><p>{item.content}</p>{item.source_note ? <small>{item.source_note}</small> : null}</article>)}</div>
+              <form action={saveStoryLoreAction} className="oracle-story-element-form"><input type="hidden" name="storyId" value={story.id} />
+                <label>Entry title<input name="title" maxLength={180} required /></label><label>Canon state<select name="canonState" defaultValue="PROPOSED"><option value="PROPOSED">Proposed</option><option value="CONFIRMED">Confirmed</option><option value="RETIRED">Retired</option></select></label>
+                <label>World lore<textarea name="content" rows={4} maxLength={20000} required /></label><label>Source note<input name="sourceNote" maxLength={2000} /></label><button type="submit">Save lore entry</button>
+              </form>
+            </details>
+            <details className="oracle-story-worldbuilding"><summary>Timeline · {timeline.filter((item) => item.story_id === story.id).length} events</summary>
+              <div className="oracle-story-elements">{timeline.filter((item) => item.story_id === story.id).map((item) => <article key={item.id}><span>{item.canon_state}</span><strong>{item.title}</strong><p>{item.description}</p><small>{item.occurred_at ? new Date(item.occurred_at).toLocaleString() : "Date not set"}</small></article>)}</div>
+              <form action={saveStoryTimelineAction} className="oracle-story-element-form"><input type="hidden" name="storyId" value={story.id} />
+                <label>Event title<input name="title" maxLength={180} required /></label><label>Canon state<select name="canonState" defaultValue="PROPOSED"><option value="PROPOSED">Proposed</option><option value="CONFIRMED">Confirmed</option><option value="RETIRED">Retired</option></select></label>
+                <label>When (optional)<input name="occurredAt" type="datetime-local" /></label><label>Description<textarea name="description" rows={3} maxLength={6000} /></label><button type="submit">Add timeline event</button>
               </form>
             </details>
             <div className="oracle-chapter-list">{storyChapters.map((chapter) => {
