@@ -1,6 +1,6 @@
 "use client";
 
-import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction, saveStoryLoreAction, saveStoryTimelineAction } from "@/app/oracle/story-actions";
+import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction, saveStoryLoreAction, saveStoryTimelineAction, createOracleRelationshipAction } from "@/app/oracle/story-actions";
 
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
 type Chapter = { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string };
@@ -8,8 +8,9 @@ type Revision = { id: string; chapter_id: string; title: string; saved_at: strin
 type StoryElement = { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string };
 type Lore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };
 type TimelineEvent = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
+type StoryRelationship = { id: string; story_id: string; source_element_id: string; target_element_id: string; relationship_type: string; description: string };
 
-export function OracleStoryWorkspace({ stories, chapters, revisions, elements, lore, timeline }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[]; lore: Lore[]; timeline: TimelineEvent[] }) {
+export function OracleStoryWorkspace({ stories, chapters, revisions, elements, lore, timeline, relationships }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[]; lore: Lore[]; timeline: TimelineEvent[]; relationships: StoryRelationship[] }) {
   return (
     <section className="oracle-stories" aria-labelledby="oracle-stories-title">
       <header className="oracle-stories-heading">
@@ -42,6 +43,13 @@ export function OracleStoryWorkspace({ stories, chapters, revisions, elements, l
                 <label>Notes<textarea name="description" rows={2} maxLength={4000} placeholder="Describe this character or place…" /></label>
                 <button type="submit">Add to story world</button>
               </form>
+              <div className="oracle-story-elements">{relationships.filter((item) => item.story_id === story.id).map((item) => <article key={item.id}><span>RELATIONSHIP</span><strong>{elements.find(element => element.id === item.source_element_id)?.name || "Unknown"} → {elements.find(element => element.id === item.target_element_id)?.name || "Unknown"}</strong><p>{item.relationship_type}{item.description ? " · " + item.description : ""}</p></article>)}</div>
+              {elements.filter(element => element.story_id === story.id).length > 1 ? <form action={createOracleRelationshipAction} className="oracle-story-element-form"><input type="hidden" name="storyId" value={story.id} />
+                <label>From<select name="sourceElementId" required>{elements.filter(element => element.story_id === story.id).map(element => <option key={element.id} value={element.id}>{element.name}</option>)}</select></label>
+                <label>To<select name="targetElementId" required>{elements.filter(element => element.story_id === story.id).map(element => <option key={element.id} value={element.id}>{element.name}</option>)}</select></label>
+                <label>Relationship<input name="relationshipType" maxLength={100} required placeholder="Allies, family, located in…" /></label>
+                <label>Description<textarea name="description" rows={2} maxLength={2000} /></label><button type="submit">Add relationship</button>
+              </form> : <p>Add at least two characters or places to connect them.</p>}
             </details>
             <details className="oracle-story-worldbuilding"><summary>Canon &amp; lore · {lore.filter((item) => item.story_id === story.id).length}</summary>
               <div className="oracle-story-elements">{lore.filter((item) => item.story_id === story.id).map((item) => <article key={item.id}><span>{item.canon_state}</span><strong>{item.title}</strong><p>{item.content}</p>{item.source_note ? <small>{item.source_note}</small> : null}</article>)}</div>
