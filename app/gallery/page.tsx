@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
@@ -79,6 +80,7 @@ export default async function GalleryPage() {
         <h1>Gallery.</h1>
         <p>Explore the ten permanent collections. Choose a collection to enter its exhibition.</p>
       </section>
+      <div className="gallery-favorites-entry"><Link href="/gallery/favorites">♡ View your saved favorites →</Link></div>
       <GalleryDiscovery />
       <section className="member-gallery-grid" aria-label="Gallery collections">
         {GALLERY_COLLECTIONS.map((gallery) => {
