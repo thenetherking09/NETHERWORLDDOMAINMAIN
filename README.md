@@ -1,19 +1,17 @@
 # Netherworld Domain
 
-A straightforward 2D web application inspired by the original OGCODE layout. The main page is a simple portal to Gallery, Oracle, Contacts and Telegram account linking.
+Netherworld Domain is a 2D member workspace for Gallery, Oracle, Contacts, and account management.
 
 ## Projects
 
-- **Main 2D application:** this repository.
-- **Separate 3D renderer / backup:** [NETHERWORDDOMAIN3D](https://github.com/thenetherking09/NETHERWORDDOMAIN3D). It remains independent and is not bundled into the main application.
+- **Main application:** this repository.
+- **Separate 3D renderer / backup:** [NETHERWORDDOMAIN3D](https://github.com/thenetherking09/NETHERWORDDOMAIN3D). It remains independent and is not bundled into this application.
 
 ## Stack
 
-- Next.js 16
-- React 19
-- TypeScript
-- Supabase Auth and database
-- Telegram bot webhook and account-linking integration
+- Next.js 16, React 19, TypeScript
+- Supabase Auth and PostgreSQL with row-level security
+- Telegram bot webhook and optional account linking
 - Vercel deployment
 
 ## Local development
@@ -25,17 +23,35 @@ npm run dev
 
 Set environment variables from `.env.example`. Never commit secrets.
 
+## Member workspace
+
+- **Gallery:** separate visual collections, member media submissions, admin publication review, favorites, viewing history, and slideshow/fullscreen viewing.
+- **Oracle:** a manual writing and story workspace with worldbuilding, timeline, calendar, revisions, and export. Provider-based AI is intentionally deferred; no AI API key is required for the current experience.
+- **Contacts:** member messaging, attachments, voice messages, editing, pins, and expiry controls.
+- **Security:** authenticator MFA, device/session visibility, and session revocation at `/workspace/security`.
+
+## Media storage and delivery
+
+Original repository media stays in GitHub where practical. OTM repository media is delivered directly from GitHub's raw/LFS media endpoints through a narrowly allowlisted redirect route; large media bodies are not proxied through application functions. Public repository media responses use browser/CDN caching to reduce repeat transfer costs. Member-submitted managed media continues to use the configured Supabase media pipeline and publication controls.
+
 ## Telegram
 
-The Telegram webhook, bot processing, account-linking endpoint, and Signet account notifications remain in the main application. Keep the existing Telegram environment variables and webhook configuration when deploying.
+The Telegram webhook and optional account-linking endpoint are part of the main application. Keep the existing Telegram environment variables and webhook configuration when deploying. See [Telegram operations](docs/telegram-operations.md) for setup and privacy details.
 
-## Notes
+## Administration
 
-The main application is intentionally a simple 2D portal. The separate 3D repository is retained as a backup/reference project; no 3D code is imported into this app.
+The admin console is available at `/admin`. Access is controlled by active granular permissions in the database. `DOMAIN_ADMIN_USER_IDS` remains a server-only emergency allowlist for explicitly configured administrator UUIDs; never expose it with a `NEXT_PUBLIC_` prefix. Role delegation requires system-administrator permission and verified sovereign authority.
 
+Apply the SQL migrations in `database/migrations` in filename order before deploying a database-dependent feature. Never expose service-role credentials to the browser.
 
-## Admin panel
+## Verification
 
-The separate admin console is available at `/admin`. Access is allowlisted on the server using the comma-separated Vercel environment variable `DOMAIN_ADMIN_USER_IDS` (Supabase Auth UUIDs only). Never expose this variable with a `NEXT_PUBLIC_` prefix.
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm run test:smoke
+npm run test:e2e
+```
 
-Before using the panel, apply `database/migrations/20261227_admin_content_settings.sql` in the Supabase SQL editor. The panel can select an existing Hall of Fame image, choose the Gallery hover-preview video, inspect the member directory, update display names, and change account status. Member account changes do not delete Auth users or stored media.
+GitHub Actions runs the type, lint, build, security smoke, browser acceptance, and database/RLS validation checks.
