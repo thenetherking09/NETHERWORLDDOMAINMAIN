@@ -39,18 +39,34 @@ const errors: Record<string, string> = {
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ admin, memberId, permissions }, query] = await Promise.all([requireDomainAdmin(), searchParams]);
+  const canUsers = permissions.has("ADMIN_USERS");
+  const canGallery = permissions.has("ADMIN_GALLERY");
+  const canStatistics = permissions.has("ADMIN_STATISTICS");
+  const canSystem = permissions.has("ADMIN_SYSTEM");
   const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
-    admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
-    admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
-    admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false }),
-    admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])]),
+    canUsers || canSystem
+      ? admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250)
+      : Promise.resolve({ data: [], error: null }),
+    canGallery
+      ? admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+    canGallery
+      ? admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    canGallery
+      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
+      : Promise.resolve({ data: [] }),
   ]);
   const memberIds = (profiles ?? []).map((profile) => profile.id);
   const [{ data: permissionRows }, { data: permissionCatalog }] = await Promise.all([
-    memberIds.length ? admin.from("member_permissions").select("member_id,permission_code,granted,expires_at,revoked_at")
-      .in("member_id", memberIds).eq("granted", true).is("revoked_at", null)
-      .or("expires_at.is.null,expires_at.gt." + new Date().toISOString()) : Promise.resolve({ data: [] }),
-    admin.from("permission_catalog").select("permission_code,description").eq("is_admin_permission", true).order("permission_code"),
+    canSystem && memberIds.length
+      ? admin.from("member_permissions").select("member_id,permission_code,granted,expires_at,revoked_at")
+        .in("member_id", memberIds).eq("granted", true).is("revoked_at", null)
+        .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
+      : Promise.resolve({ data: [] }),
+    canSystem
+      ? admin.from("permission_catalog").select("permission_code,description").eq("is_admin_permission", true).order("permission_code")
+      : Promise.resolve({ data: [] }),
   ]);
   const activePermissions = new Map<string, string[]>();
   for (const row of permissionRows ?? []) activePermissions.set(row.member_id, [...(activePermissions.get(row.member_id) ?? []), row.permission_code]);
@@ -95,9 +111,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const videoUrlById = new Map(videoPreviews);
 
   const [{ count: activeMembers }, { count: openReports }, { data: auditRows }] = await Promise.all([
-    admin.from("profiles").select("id", { count: "exact", head: true }).eq("account_status", "ACTIVE"),
-    admin.from("gallery_media_reports").select("id", { count: "exact", head: true }).in("status", ["OPEN", "REVIEWING"]),
-    admin.from("admin_action_audit").select("id, action_code, target_type, target_id, created_at").order("created_at", { ascending: false }).limit(12),
+    canStatistics ? admin.from("profiles").select("id", { count: "exact", head: true }).eq("account_status", "ACTIVE") : Promise.resolve({ count: null }),
+    canStatistics ? admin.from("gallery_media_reports").select("id", { count: "exact", head: true }).in("status", ["OPEN", "REVIEWING"]) : Promise.resolve({ count: null }),
+    canSystem ? admin.from("admin_action_audit").select("id, action_code, target_type, target_id, created_at").order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
   ]);
 
   return (
