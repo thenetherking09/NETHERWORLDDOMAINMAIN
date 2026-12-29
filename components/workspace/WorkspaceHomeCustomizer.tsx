@@ -13,6 +13,7 @@ const THEMES: { id: Theme; label: string }[] = [
 
 export function WorkspaceHomeCustomizer({
   initialTheme, previewSources, unreadMessages, pendingRequests,
+  featuredName, featuredHref,
 }: {
   initialSections: ("contacts" | "gallery" | "oracle")[]; initialTheme: Theme; previewSources: string[];
   unreadMessages: number; pendingRequests: number; featuredName: string; featuredHref: string;
@@ -59,7 +60,17 @@ export function WorkspaceHomeCustomizer({
           <h1>The Domain<span>.</span></h1>
           <p>One private space for your stories, your archive and your people.</p>
         </header>
+
+        <Link className="domain-featured-strip" href={featuredHref} aria-label={`Explore featured collection: ${featuredName}`}>
+          <span>FEATURED COLLECTION</span>
+          <strong>{featuredName}</strong>
+          <span className="domain-featured-arrow" aria-hidden="true">↗</span>
+        </Link>
+
         <div className="domain-portal-grid">
+          <div className="domain-portal-gallery">
+            <GalleryPortalCard previewSources={previewSources} className="landing-gallery-portal" />
+          </div>
           <Link className="domain-portal-card domain-portal-oracle" href="/oracle">
             <span className="domain-portal-index">01 / CREATE</span>
             <span className="domain-portal-symbol" aria-hidden="true">✧</span>
@@ -67,9 +78,8 @@ export function WorkspaceHomeCustomizer({
             <span className="domain-portal-description">A single conversation for ideas, stories and everything you create.</span>
             <span className="domain-portal-enter">ENTER ORACLE ↗</span>
           </Link>
-          <div className="domain-portal-gallery"><GalleryPortalCard previewSources={previewSources} className="landing-gallery-portal" /></div>
           <Link className="domain-portal-card domain-portal-contacts" href="/contacts">
-            <span className="domain-portal-index">03 / CONNECT</span>
+            <span className="domain-portal-index">02 / CONNECT</span>
             <span className="domain-portal-symbol" aria-hidden="true">⌁</span>
             <span className="domain-portal-name">Contacts</span>
             <span className="domain-portal-description">Private messages and voice notes, kept within the Domain.</span>
