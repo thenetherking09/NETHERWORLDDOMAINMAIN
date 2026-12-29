@@ -2252,3 +2252,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .archive-community-grid p{margin:6px 0;color:#b6a895;font:11px/1.5 Georgia,serif}
 .archive-community-grid small{color:#8f8376;font:9px Arial,sans-serif}
 .archive-empty{padding:24px;border:1px dashed rgba(190,160,120,.25);color:#b7a58d;text-align:center;font:13px Georgia,serif}
+
+.archive-upload-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0;padding:16px;border:1px solid rgba(190,160,120,.24);background:rgba(30,22,20,.5)}
+.archive-upload-form>div,.archive-upload-form label:nth-of-type(3),.archive-upload-form>button,.archive-upload-form>p,.archive-upload-form>small{grid-column:1/-1}
+.archive-upload-form h3{margin:5px 0;color:#eadbc5;font:17px Georgia,serif}
+.archive-upload-form p{color:#a99b8b;font:11px/1.5 Georgia,serif}
+.archive-upload-form label{display:grid;gap:6px;color:#c9ad83;font:9px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.archive-upload-form input,.archive-upload-form select,.archive-upload-form textarea{width:100%;padding:10px;border:1px solid rgba(190,160,120,.25);background:#100e0e;color:#eee2d2;font:12px Georgia,serif}
+.archive-upload-form button{justify-self:start;padding:10px 14px;border:1px solid rgba(190,160,120,.45);background:#2b211d;color:#ead7b9;font:10px Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+.archive-upload-form button:disabled{opacity:.55;cursor:wait}
+.archive-upload-form small{color:#958879;font:9px Arial,sans-serif}
+.archive-upload-form .archive-upload-error{color:#e3a19a}
+@media(max-width:620px){.archive-upload-form{grid-template-columns:1fr}.archive-upload-form>div,.archive-upload-form label:nth-of-type(3),.archive-upload-form>button,.archive-upload-form>p,.archive-upload-form>small{grid-column:auto}}
