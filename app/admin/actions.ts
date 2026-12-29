@@ -177,7 +177,7 @@ export async function saveGalleryCollectionHoverVideoAction(formData: FormData) 
 
 
 export async function setMemberPermissionAction(formData: FormData) {
-  const { admin, memberId } = await requireAdminPermission("ADMIN_USERS");
+  const { admin, memberId } = await requireAdminPermission("ADMIN_SYSTEM");
   const targetId = value(formData, "memberId");
   const permissionCode = value(formData, "permissionCode");
   const granted = value(formData, "granted") === "true";
