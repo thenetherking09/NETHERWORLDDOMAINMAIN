@@ -64,16 +64,18 @@ export async function submitArchiveAssetAction(form: FormData) {
   const folderId = field(form, "folderId");
   const note = field(form, "note");
   if (!uuid(assetId) || !uuid(folderId) || note.length > 2000) redirect("/archive?error=invalid-submission");
-  const { data: asset } = await supabase.from("media_assets").select("id,processing_state,visibility_state").eq("id", assetId).eq("owner_id", ownerId).maybeSingle();
+  const { data: asset } = await supabase.from("media_assets").select("id,processing_state").eq("id", assetId).eq("owner_id", ownerId).maybeSingle();
   if (!asset || asset.processing_state !== "READY") redirect("/archive?error=asset-not-ready");
-  if (folderId) {
-    const { data: folder } = await supabase.from("archive_folders").select("id").eq("id", folderId).eq("owner_id", ownerId).maybeSingle();
-    if (!folder) redirect("/archive?error=invalid-submission");
-  }
+  const { data: folder } = await supabase.from("archive_folders").select("id").eq("id", folderId).eq("owner_id", ownerId).maybeSingle();
+  if (!folder) redirect("/archive?error=invalid-submission");
+  const { data: link, error: linkError } = await supabase.from("archive_asset_links")
+    .insert({ media_asset_id: assetId, folder_id: folderId, owner_id: ownerId, caption: note })
+    .select("id").single();
+  if (linkError || !link) redirect("/archive?error=archive-save-failed");
   const { error } = await supabase.from("archive_submissions").insert({ media_asset_id: assetId, submitted_by: ownerId, submitter_note: note });
-  if (error) redirect("/archive?error=archive-save-failed");
-  if (folderId) {
-    await supabase.from("archive_asset_links").insert({ media_asset_id: assetId, folder_id: folderId, owner_id: ownerId, caption: note });
+  if (error) {
+    await supabase.from("archive_asset_links").delete().eq("id", link.id).eq("owner_id", ownerId);
+    redirect("/archive?error=archive-save-failed");
   }
   revalidatePath("/archive"); revalidatePath("/admin/archive"); redirect("/archive?message=submitted");
 }
