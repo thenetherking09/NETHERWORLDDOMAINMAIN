@@ -49,6 +49,19 @@ function formatRecordingTime(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+async function notifyTelegramMessage(messageId: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/contacts/telegram-notify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messageId }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function ContactConversation({
   memberId,
   contactId,
@@ -218,8 +231,9 @@ export function ContactConversation({
     }
     setBody("");
     if (sentMessage?.id) {
-      const notification = await fetch("/api/contacts/telegram-notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId: sentMessage.id }) });
-      if (!notification.ok) setNotice("Message sent. Telegram notification could not be delivered.");
+      if (!(await notifyTelegramMessage(sentMessage.id))) {
+        setNotice("Message sent. Telegram notification could not be delivered.");
+      }
     }
     await loadLatestMessages();
   }
@@ -267,8 +281,9 @@ export function ContactConversation({
     setBusy(false);
     setNotice(kind === "VOICE" ? "Voice message sent." : "Attachment sent.");
     if (sentMessage?.id) {
-      const notification = await fetch("/api/contacts/telegram-notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId: sentMessage.id }) });
-      if (!notification.ok) setNotice("Message sent. Telegram notification could not be delivered.");
+      if (!(await notifyTelegramMessage(sentMessage.id))) {
+        setNotice("Message sent. Telegram notification could not be delivered.");
+      }
     }
     await loadLatestMessages();
   }
