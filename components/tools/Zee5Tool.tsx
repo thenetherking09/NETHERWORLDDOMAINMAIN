@@ -84,25 +84,29 @@ export function Zee5Tool() {
   const parsed = useMemo(() => parseZee5Link(submitted), [submitted]);
 
   useEffect(() => {
-    setHistory(readHistory());
+    // Defer browser-only storage hydration until after the initial render.
+    const timer = window.setTimeout(() => setHistory(readHistory()), 0);
+    return () => window.clearTimeout(timer);
   }, []);
-
-  useEffect(() => {
-    if (!parsed) return;
-    setHistory((current) => {
-      const next = [
-        { url: parsed.url, title: parsed.title, kind: parsed.kind },
-        ...current.filter((item) => item.url !== parsed.url),
-      ].slice(0, MAX_HISTORY);
-      try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
-      return next;
-    });
-  }, [parsed]);
 
   function inspect(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCopyState("idle");
-    setSubmitted(input.trim());
+    const value = input.trim();
+    setSubmitted(value);
+    const inspected = parseZee5Link(value);
+    if (inspected) rememberLink(inspected);
+  }
+
+  function rememberLink(item: Pick<ParsedLink, "url" | "title" | "kind">) {
+    setHistory((current) => {
+      const next = [
+        { url: item.url, title: item.title, kind: item.kind },
+        ...current.filter((entry) => entry.url !== item.url),
+      ].slice(0, MAX_HISTORY);
+      try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+      return next;
+    });
   }
 
   async function copyLink() {
