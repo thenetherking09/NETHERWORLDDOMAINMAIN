@@ -5,7 +5,8 @@ import { AdminTitleTrigger } from "@/components/workspace/AdminTitleTrigger";
 const LINKS = [
   { href: "/workspace", label: "Landing", key: "landing" },
   { href: "/contacts", label: "Contacts", key: "contacts" },
-  { href: "/gallery", label: "Gallery", key: "gallery" },\n  { href: "/archive", label: "Visual Archive", key: "archive" },
+  { href: "/gallery", label: "Gallery", key: "gallery" },
+  { href: "/archive", label: "Visual Archive", key: "archive" },
   { href: "/oracle", label: "Oracle", key: "oracle" },
 ] as const;
 
