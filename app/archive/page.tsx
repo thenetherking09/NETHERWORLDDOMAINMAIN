@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
+import { ArchiveUploadForm } from "@/components/archive/ArchiveUploadForm";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { createArchiveFolderAction, submitArchiveAssetAction } from "@/app/archive/actions";
 
@@ -50,6 +51,7 @@ export default async function ArchivePage({ searchParams }: Props) {
         </section>
         <section className="archive-section">
           <header><p className="eyebrow">MEMBER CONTRIBUTIONS</p><h2>Submit media for review</h2><p>Select a media asset already uploaded to your account. Original files remain in their existing storage or repository location.</p></header>
+          <ArchiveUploadForm memberId={memberId} folders={(folders ?? []).map(folder => ({ id: folder.id, title: folder.title }))} />
           {assetsError ? <p role="alert">Your media library could not be loaded.</p> : assets?.length ? <form action={submitArchiveAssetAction} className="archive-submit-form">
             <label>Media asset<select name="assetId" required defaultValue=""><option value="" disabled>Select your media</option>{assets.map(asset => <option key={asset.id} value={asset.id}>{asset.title || asset.id} · {asset.media_type}</option>)}</select></label>
             <label>Organize in folder<select name="folderId" required defaultValue=""><option value="" disabled>Select a folder</option>{(folders ?? []).map(folder => <option key={folder.id} value={folder.id}>{folder.title}</option>)}</select></label>
