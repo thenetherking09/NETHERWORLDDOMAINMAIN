@@ -25,6 +25,7 @@ Set environment variables from `.env.example`. Never commit secrets.
 
 ## Member workspace
 
+- **Landing:** admin-managed editorial copy, featured Gallery media, and member-visible announcements with scheduled publication and automatic expiry.
 - **Gallery:** separate visual collections, member media submissions, admin publication review, favorites, viewing history, and slideshow/fullscreen viewing.
 - **Oracle:** a manual writing and story workspace with worldbuilding, timeline, calendar, revisions, and export. Provider-based AI is intentionally deferred; no AI API key is required for the current experience.
 - **Contacts:** member messaging, attachments, voice messages, editing, pins, and expiry controls.
@@ -40,7 +41,7 @@ The Telegram webhook and optional account-linking endpoint are part of the main 
 
 ## Administration
 
-The admin console is available at `/admin`. Access is controlled by active granular permissions in the database. `DOMAIN_ADMIN_USER_IDS` remains a server-only emergency allowlist for explicitly configured administrator UUIDs; never expose it with a `NEXT_PUBLIC_` prefix. Role delegation requires system-administrator permission and verified sovereign authority.
+The admin console is available at `/admin`. Landing editorial and featured media are managed with `ADMIN_GALLERY`; scheduled announcements use `ADMIN_BROADCAST`; archive review uses `ADMIN_MODERATION`. Access is controlled by active granular permissions in the database. `DOMAIN_ADMIN_USER_IDS` remains a server-only emergency allowlist for explicitly configured administrator UUIDs; never expose it with a `NEXT_PUBLIC_` prefix. Role delegation requires system-administrator permission and verified sovereign authority.
 
 Apply the SQL migrations in `database/migrations` in filename order before deploying a database-dependent feature. Never expose service-role credentials to the browser.
 
