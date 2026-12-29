@@ -38,7 +38,7 @@ const errors: Record<string, string> = {
 };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const [{ admin, memberId }, query] = await Promise.all([requireDomainAdmin(), searchParams]);
+  const [{ admin, memberId, permissions }, query] = await Promise.all([requireDomainAdmin(), searchParams]);
   const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }] = await Promise.all([
     admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250),
     admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true }),
@@ -104,7 +104,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
         <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
-        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a><a href="#members">Members</a><Link href="/admin/archive">Archive moderation</Link></nav>
+        <nav className="member-main-nav" aria-label="Admin navigation"><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a><a href="#members">Members</a>{permissions.has("ADMIN_MODERATION") ? <Link href="/admin/archive">Archive moderation</Link> : null}</nav>
         <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
       </header>
       <section className="member-page-intro admin-intro">
