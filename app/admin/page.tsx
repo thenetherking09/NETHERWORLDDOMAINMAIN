@@ -46,6 +46,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [{ admin, memberId, permissions }, query] = await Promise.all([requireDomainAdmin(), searchParams]);
   const canUsers = permissions.has("ADMIN_USERS");
   const canGallery = permissions.has("ADMIN_GALLERY");
+  const canBroadcast = permissions.has("ADMIN_BROADCAST");
   const canStatistics = permissions.has("ADMIN_STATISTICS");
   const canSystem = permissions.has("ADMIN_SYSTEM");
   const [{ data: profiles, error: profilesError }, { data: hofItems, error: hofError }, { data: videos, error: videosError }, { data: settings }, { data: announcements }] = await Promise.all([
@@ -61,7 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     canGallery
       ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["landing_eyebrow", "landing_headline", "landing_intro", "hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
       : Promise.resolve({ data: [] }),
-    canGallery
+    canBroadcast
       ? admin.from("site_announcements").select("id,title,body,cta_label,cta_href,status,publish_at,expires_at").order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] }),
   ]);
@@ -134,7 +135,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
         <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
-        <nav className="member-main-nav" aria-label="Admin navigation">{canGallery ? <><a href="#landing-editorial">Landing</a><a href="#announcements">Announcements</a><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a></> : null}{canUsers ? <a href="#members">Members</a> : null}{permissions.has("ADMIN_MODERATION") ? <Link href="/admin/archive">Archive moderation</Link> : null}</nav>
+        <nav className="member-main-nav" aria-label="Admin navigation">{canGallery ? <><a href="#landing-editorial">Landing</a><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a></> : null}{canBroadcast ? <a href="#announcements">Announcements</a> : null}{canUsers ? <a href="#members">Members</a> : null}{permissions.has("ADMIN_MODERATION") ? <Link href="/admin/archive">Archive moderation</Link> : null}</nav>
         <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
       </header>
       <section className="member-page-intro admin-intro">
@@ -167,7 +168,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <button className="auth-button" type="submit">Save Landing copy</button>
         </form>
       </section> : null}
-      {canGallery ? <section id="announcements" className="admin-section">
+      {canBroadcast ? <section id="announcements" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · BROADCAST</p><h2>Announcements</h2><p>Publish immediately or schedule a message for a future UTC time. Expiry is optional.</p></div></div>
         <form action={saveAnnouncementAction} className="admin-form admin-announcement-form">
           <label htmlFor="announcement-title">Title</label><input id="announcement-title" name="title" maxLength={120} required />
