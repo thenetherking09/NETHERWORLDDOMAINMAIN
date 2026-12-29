@@ -15,7 +15,7 @@ create table if not exists public.site_announcements (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (expires_at is null or expires_at > publish_at),
-  check (cta_href = '' or cta_href ~ '^/(?!/)[^[:space:]]*$')
+  check (cta_href = '' or (left(cta_href, 1) = '/' and left(cta_href, 2) <> '//' and cta_href !~ '[[:space:]]'))
 );
 
 create index if not exists site_announcements_publication_idx
