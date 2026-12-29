@@ -143,7 +143,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {canSystem ? <section id="audit" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">ACCOUNTABILITY</p><h2>Recent admin actions</h2></div></div>
         {auditRows?.length ? <div className="admin-audit-list">{auditRows.map((row) => <article key={row.id}><strong>{row.action_code}</strong><span>{row.target_type ?? "SITE"} {row.target_id ?? ""}</span><time>{new Date(row.created_at).toLocaleString()}</time></article>)}</div> : <p>No administrative actions have been recorded yet.</p>}
-      </section>
       </section> : null}
       {canGallery ? <section id="featured" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED</p><h2>Featured collection</h2><p>Choose which Gallery collection appears in the Featured section on every member&apos;s Landing page.</p></div></div>
@@ -221,8 +220,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           })}
         </div>
         {(hofItems ?? []).length === 0 ? <p className="admin-empty">No Hall of Fame images have been added to the collection yet.</p> : null}
-      </section>
-
       </section> : null}
       {canGallery ? <section id="gallery" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">MAIN GALLERY PORTAL</p><h2>Gallery hover video pool</h2><p>Choose any number of OTM repository clips for the main Gallery portal. Preview each clip before adding it to the pool.</p></div></div>
@@ -238,8 +235,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           selectedValues={hoverVideoIds}
           action={saveGalleryHoverVideoAction}
         />
-      </section>
-
       </section> : null}
       {canGallery ? <section id="collection-portals" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Subfolder hover previews</h2><p>Configure each collection independently. OTM uses its repository clips; the other collections use ready, public video assets. Preview first, then add as many clips as you want to each portal.</p></div></div>
@@ -276,8 +271,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             );
           })}
         </div>
-      </section>
-
       </section> : null}
       {canUsers ? <section id="members" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">ACCOUNT DIRECTORY</p><h2>Members</h2><p>Showing up to 250 accounts. Sensitive authentication credentials are never displayed.</p></div><span className="admin-count">{profiles?.length ?? 0} members</span></div>
@@ -321,12 +314,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             })}
           </div>
         )}
-      </section>
       </section> : null}
       {canSystem ? <section className="admin-section admin-coming-soon">
         <p className="eyebrow">NEXT CONTROL MODULES</p><h2>More administration</h2>
         <p>Announcement publishing, gallery item ordering, moderation queues, and account audit history can be added here without changing the member-facing navigation.</p>
-      </section>
       </section> : null}
       <p className="admin-footnote">Authorized admin user: {memberId}</p>
     </main>
