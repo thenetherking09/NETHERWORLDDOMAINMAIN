@@ -256,7 +256,7 @@ export async function saveLandingEditorialAction(formData: FormData) {
 }
 
 export async function saveAnnouncementAction(formData: FormData) {
-  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const { admin, memberId } = await requireAdminPermission("ADMIN_BROADCAST");
   const title = value(formData, "title").slice(0, 120);
   const body = value(formData, "body").slice(0, 2000);
   const ctaLabel = value(formData, "ctaLabel").slice(0, 40);
@@ -268,7 +268,7 @@ export async function saveAnnouncementAction(formData: FormData) {
   if (!title || !body || Number.isNaN(publishAt.getTime()) || (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= publishAt)) || Boolean(ctaLabel) !== Boolean(ctaHref) || (ctaHref && (!ctaHref.startsWith("/") || ctaHref.startsWith("//") || /\\s/.test(ctaHref)))) {
     redirect("/admin?error=invalid-announcement");
   }
-  const status = publishAt > new Date() ? "DRAFT" : "PUBLISHED";
+  // Future-dated announcements are published records with a future publish_at; RLS hides them until their scheduled time.\n  const status = "PUBLISHED";
   const { error } = await admin.from("site_announcements").insert({
     title, body, cta_label: ctaLabel, cta_href: ctaHref,
     status, publish_at: publishAt.toISOString(), expires_at: expiresAt?.toISOString() ?? null,
@@ -285,7 +285,7 @@ export async function saveAnnouncementAction(formData: FormData) {
 }
 
 export async function archiveAnnouncementAction(formData: FormData) {
-  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+  const { admin, memberId } = await requireAdminPermission("ADMIN_BROADCAST");
   const id = value(formData, "announcementId");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) redirect("/admin?error=invalid-announcement");
   const { error } = await admin.from("site_announcements").update({ status: "ARCHIVED", updated_by: memberId, updated_at: new Date().toISOString() }).eq("id", id);
