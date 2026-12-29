@@ -2643,3 +2643,91 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .workspace-featured-media img, .workspace-featured-media video { transition: none; }
 }
+
+
+/* Domain portal reset: the landing is a full entrance, not a featured-media billboard. */
+.domain-portal-home { width:min(100% - 44px, 1280px); margin:0 auto; }
+.domain-portal-tools { justify-content:space-between; margin:0; padding:18px 0; border-top:0; }
+.domain-portal-tools>div { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; }
+.domain-portal-tools>span,.domain-portal-tools>div>span { color:#a99a84; font:9px Arial,sans-serif; letter-spacing:.16em; text-transform:uppercase; }
+.domain-portal-stage {
+  min-height:min(760px,calc(100svh - 205px)); margin:14px 0 54px; padding:clamp(28px,5vw,66px);
+  display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden;
+  border:1px solid rgba(198,160,105,.32);
+  background:radial-gradient(ellipse at 50% 0%,rgba(116,76,43,.22),transparent 52%),linear-gradient(145deg,#17120d,#090807 72%);
+  box-shadow:0 32px 100px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.035);
+}
+.domain-portal-stage:before { content:""; position:absolute; inset:14px; border:1px solid rgba(207,174,126,.07); pointer-events:none; }
+.domain-portal-heading { position:relative; z-index:1; text-align:center; padding:8px 0 34px; }
+.domain-portal-heading h1 { margin:10px 0; color:#f0e5d4; font:500 clamp(48px,8vw,94px)/.98 Georgia,serif; letter-spacing:-.045em; }
+.domain-portal-heading h1 span { color:#c7a16c; }
+.domain-portal-heading>p:last-child { color:#b5aa9a; font:15px/1.7 Georgia,serif; }
+.domain-portal-grid { position:relative; z-index:1; display:grid; grid-template-columns:1fr 1.18fr 1fr; gap:14px; min-height:clamp(300px,40vh,440px); }
+.domain-portal-card,.domain-portal-gallery { min-width:0; min-height:100%; position:relative; overflow:hidden; }
+.domain-portal-card {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:15px; padding:clamp(20px,3vw,34px);
+  border:1px solid rgba(198,160,105,.27); color:#eee5d4; text-decoration:none;
+  background:radial-gradient(ellipse at 80% 10%,rgba(120,76,43,.2),transparent 50%),linear-gradient(155deg,#211910,#0c0a08 75%);
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+.domain-portal-card:hover,.domain-portal-card:focus-visible { transform:translateY(-5px); border-color:#d3ad78; box-shadow:0 22px 55px rgba(0,0,0,.4); outline:none; }
+.domain-portal-index,.domain-portal-enter { color:#c4a174; font:9px Arial,sans-serif; letter-spacing:.2em; }
+.domain-portal-symbol { margin-top:auto; color:#d0ae7a; font:clamp(38px,5vw,64px) Georgia,serif; }
+.domain-portal-name { color:#f0e5d4; font:500 clamp(30px,3.4vw,44px)/1 Georgia,serif; }
+.domain-portal-description { max-width:260px; color:#b1a594; font:13px/1.8 Georgia,serif; }
+.domain-portal-gallery .landing-gallery-portal { height:100%; min-height:100%; margin:0; border-color:rgba(198,160,105,.34); }
+.domain-portal-gallery .landing-gallery-portal:after { background:linear-gradient(0deg,rgba(0,0,0,.86),rgba(0,0,0,.08) 72%); }
+.domain-portal-foot { position:relative; z-index:1; display:flex; justify-content:space-between; gap:16px; margin-top:30px; padding-top:16px; border-top:1px solid var(--line-soft); color:#867a69; font:8px Arial,sans-serif; letter-spacing:.18em; }
+.domain-portal-home .workspace-count-pill { margin-top:8px; }
+.oracle-chat-page { min-height:100svh; display:flex; flex-direction:column; }
+.oracle-chat-shell { width:min(100% - 36px,900px); min-height:calc(100svh - 82px); margin:0 auto; display:flex; flex:1; align-items:stretch; padding:clamp(22px,5vh,54px) 0; }
+.oracle-single-chat {
+  width:100%; min-height:min(760px,calc(100svh - 150px)); display:flex; flex-direction:column; overflow:hidden;
+  border:1px solid rgba(190,153,103,.24); border-radius:18px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(100,65,38,.12),transparent 42%),rgba(13,11,9,.96);
+  box-shadow:0 30px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.025);
+}
+.oracle-chat-topline { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:20px 24px; border-bottom:1px solid rgba(190,153,103,.15); }
+.oracle-chat-identity { display:flex; align-items:center; gap:12px; }
+.oracle-chat-identity>div { display:grid; gap:4px; }
+.oracle-chat-identity strong { color:#e9dfce; font:10px Arial,sans-serif; letter-spacing:.2em; }
+.oracle-chat-identity small { color:#8e8375; font:11px Georgia,serif; }
+.oracle-chat-mark { display:grid; place-items:center; width:38px; height:38px; border:1px solid rgba(198,160,105,.35); border-radius:50%; color:#d5b27d; font:22px Georgia,serif; }
+.oracle-chat-state { color:#9b8d7b; font:8px Arial,sans-serif; letter-spacing:.16em; }
+.oracle-chat-history { width:min(100% - 48px,700px); flex:1; align-self:center; display:grid; align-content:start; gap:26px; padding:38px 0 30px; }
+.oracle-welcome-message,.oracle-saved-message { display:flex; align-items:flex-start; gap:14px; }
+.oracle-chat-avatar { flex:none; display:grid; place-items:center; width:32px; height:32px; border:1px solid rgba(198,160,105,.3); border-radius:50%; color:#d6b47f; font:15px Georgia,serif; }
+.oracle-user-avatar { color:#b8aa96; border-color:rgba(190,180,160,.22); font:10px Arial,sans-serif; }
+.oracle-chat-author,.oracle-saved-message-meta span { color:#c4a174; font:9px Arial,sans-serif; letter-spacing:.16em; }
+.oracle-welcome-message p { margin:8px 0; color:#eee5d4; font:21px/1.5 Georgia,serif; }
+.oracle-welcome-message small { color:#958a7c; font:12px/1.6 Georgia,serif; }
+.oracle-message-body { min-width:0; flex:1; }
+.oracle-saved-message-meta { display:flex; align-items:center; gap:12px; margin:2px 0 8px; }
+.oracle-saved-message-meta time { color:#82786c; font:10px Arial,sans-serif; }
+.oracle-saved-message h2 { margin:0 0 8px; color:#e8dece; font:18px Georgia,serif; }
+.oracle-saved-message p { margin:0; color:#d2c8b9; font:14px/1.85 Georgia,serif; white-space:pre-wrap; overflow-wrap:anywhere; }
+.oracle-single-composer { width:min(100% - 32px,740px); align-self:center; margin:0 auto 14px; padding:14px 16px 12px; border:1px solid rgba(190,153,103,.35); border-radius:14px; background:#0a0908; box-shadow:0 12px 36px rgba(0,0,0,.28); }
+.oracle-single-composer textarea { display:block; width:100%; min-height:78px; max-height:220px; resize:vertical; border:0; outline:0; background:transparent; color:#eee5d4; font:14px/1.7 Georgia,serif; }
+.oracle-single-composer textarea::placeholder { color:#81786e; }
+.oracle-composer-bottom { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:10px; border-top:1px solid rgba(190,153,103,.12); }
+.oracle-composer-bottom span { color:#83796d; font:10px Arial,sans-serif; }
+.oracle-composer-bottom button { width:38px; height:38px; border:1px solid rgba(208,173,119,.55); border-radius:10px; background:linear-gradient(135deg,#79502e,#38251a); color:#fff0d5; font:23px Georgia,serif; cursor:pointer; }
+.oracle-composer-bottom button:hover { background:linear-gradient(135deg,#96663b,#513322); }
+.oracle-chat-privacy { margin:0 18px 16px; color:#82786c; text-align:center; font:10px/1.5 Arial,sans-serif; }
+@media(max-width:850px) { .domain-portal-grid { grid-template-columns:1fr 1fr; } .domain-portal-gallery { grid-column:1/-1; grid-row:1; min-height:280px; } .domain-portal-card { min-height:290px; } }
+@media(max-width:600px) {
+ .domain-portal-home { width:min(100% - 28px,1280px); }
+ .domain-portal-tools,.domain-portal-tools>div { align-items:flex-start; flex-direction:column; }
+ .domain-portal-stage { min-height:0; margin-top:8px; padding:24px 18px; }
+ .domain-portal-heading { padding:18px 0 26px; }
+ .domain-portal-grid { grid-template-columns:1fr; }
+ .domain-portal-gallery { grid-column:auto; grid-row:auto; min-height:260px; }
+ .domain-portal-card { min-height:230px; }
+ .domain-portal-foot { font-size:7px; }
+ .oracle-chat-shell { width:min(100% - 20px,900px); min-height:calc(100svh - 70px); padding:12px 0; }
+ .oracle-single-chat { min-height:calc(100svh - 94px); border-radius:13px; }
+ .oracle-chat-topline { padding:15px; }
+ .oracle-chat-history { width:calc(100% - 30px); padding:25px 0; }
+ .oracle-single-composer { width:calc(100% - 18px); }
+}
+@media(prefers-reduced-motion:reduce) { .domain-portal-card { transition:none; } .domain-portal-card:hover { transform:none; } }
