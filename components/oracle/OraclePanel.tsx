@@ -32,6 +32,7 @@ type OracleEntry = {
 type OracleRevision = { id: string; entry_id: string; title: string; saved_at: string };
 type OracleLore = { id: string; story_id: string; title: string; content: string; canon_state: string; source_note: string };
 type OracleTimeline = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
+type OracleRelationship = { id: string; story_id: string; source_element_id: string; target_element_id: string; relationship_type: string; description: string };
 
 const PROMPTS = [
   ["CONSIDER_A_CHOICE", "Consider a choice"],
@@ -46,7 +47,7 @@ function dateLabel(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export function OraclePanel({ entries, revisions, stories, chapters, storyRevisions, elements, lore, timeline, notice, error }: {
+export function OraclePanel({ entries, revisions, stories, chapters, storyRevisions, elements, lore, timeline, relationships, notice, error }: {
   entries: OracleEntry[];
   revisions: OracleRevision[];
   stories: { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string }[];
@@ -55,6 +56,7 @@ export function OraclePanel({ entries, revisions, stories, chapters, storyRevisi
   elements: { id: string; story_id: string; element_type: "CHARACTER" | "PLACE"; name: string; description: string }[];
   lore: OracleLore[];
   timeline: OracleTimeline[];
+  relationships: OracleRelationship[];
   notice?: string;
   error?: string;
 }) {
@@ -67,7 +69,7 @@ export function OraclePanel({ entries, revisions, stories, chapters, storyRevisi
 
   return (
     <section className="oracle-chat-shell" aria-labelledby="oracle-chat-title">
-      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} elements={elements} lore={lore} timeline={timeline} />
+      <OracleStoryWorkspace stories={stories} chapters={chapters} revisions={storyRevisions} elements={elements} lore={lore} timeline={timeline} relationships={relationships} />
       <header className="oracle-chat-header">
         <div className="oracle-avatar" aria-hidden="true">✧</div>
         <div className="oracle-chat-brand">
