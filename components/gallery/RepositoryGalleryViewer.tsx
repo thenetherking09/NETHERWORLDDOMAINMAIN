@@ -118,7 +118,7 @@ export function RepositoryGalleryViewer({
         {activeItem.type === "VIDEO" ? (
           <video src={activeItem.src} controls autoPlay playsInline preload="auto" />
         ) : (
-          <Image src={activeItem.src} alt={activeItem.title} fill priority unoptimized sizes="100vw" />
+          <Image src={activeItem.src} alt={activeItem.title} fill priority sizes="100vw" />
         )}
       </div>
       <button className="gallery-viewer-arrow gallery-viewer-next" type="button" onClick={showNext} aria-label="Next item">›</button>
@@ -132,7 +132,7 @@ export function RepositoryGalleryViewer({
       {resumeIndex >= 0 ? <div className="gallery-resume-bar"><span>CONTINUE WHERE YOU LEFT OFF · {items[resumeIndex].title}</span><button type="button" onClick={() => openItem(resumeIndex)}>Resume viewing ↗</button></div> : null}
       <div className="gallery-unified-grid" aria-label="All OTM gallery media">
         {pageItems.map((item, pageIndex) => {
-          const index = items.findIndex((candidate) => candidate.id === item.id);
+          const index = (currentPage - 1) * PAGE_SIZE + pageIndex;
           const isFavorite = favorites.has(item.repositoryPath);
           return (
             <div className={`gallery-unified-item ${pageIndex === 0 && item.type === "VIDEO" ? "gallery-unified-item-lead-film" : ""}`} key={item.id}>
@@ -149,7 +149,7 @@ export function RepositoryGalleryViewer({
                       <span className="gallery-video-mark" aria-hidden="true">▶</span>
                     </>
                   ) : (
-                    <Image src={item.src} alt="" fill sizes="(max-width: 620px) 50vw, (max-width: 1000px) 33vw, 25vw" unoptimized />
+                    <Image src={item.src} alt="" fill sizes="(max-width: 620px) 50vw, (max-width: 1000px) 33vw, 25vw" />
                   )}
                 </span>
                 <span className="gallery-unified-caption">
