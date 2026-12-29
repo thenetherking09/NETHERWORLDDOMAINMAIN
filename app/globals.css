@@ -2264,3 +2264,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .archive-upload-form small{color:#958879;font:9px Arial,sans-serif}
 .archive-upload-form .archive-upload-error{color:#e3a19a}
 @media(max-width:620px){.archive-upload-form{grid-template-columns:1fr}.archive-upload-form>div,.archive-upload-form label:nth-of-type(3),.archive-upload-form>button,.archive-upload-form>p,.archive-upload-form>small{grid-column:auto}}
+
+.gallery-favorites-entry{display:flex;justify-content:flex-end;margin:10px 0 18px}
+.gallery-favorites-entry a{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid rgba(190,160,120,.28);color:#d8c5a8;text-decoration:none;font:10px/1.2 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.gallery-item-card{position:relative}
+.gallery-item-card>.gallery-favorite-form{display:flex;justify-content:flex-end;padding:0 12px 12px}
+.gallery-item-card>.gallery-favorite-form button{width:36px;height:34px;border:1px solid rgba(190,160,120,.3);background:rgba(20,16,15,.85);color:#e8c7b1;font-size:20px;cursor:pointer}
+.gallery-item-card>.gallery-favorite-form button[aria-pressed="true"]{color:#e6a0a4;border-color:rgba(230,160,164,.55)}
