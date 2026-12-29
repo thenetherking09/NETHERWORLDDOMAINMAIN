@@ -47,7 +47,7 @@ async function redirectToRepositoryMedia(segments: string[]) {
     status: 307,
     headers: {
       location: sourceUrl,
-      "cache-control": "private, no-store",
+      "cache-control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
       "x-content-type-options": "nosniff",
     },
   });
