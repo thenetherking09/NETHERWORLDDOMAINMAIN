@@ -85,12 +85,29 @@ async function run() {
   });
   assert.ok([401, 503].includes(optionalTelegramLink.status), "Telegram linking must reject unauthenticated requests.");
 
+  const unauthenticatedContactRelay = await fetch(`${baseUrl}/api/contacts/send-to-owner`, {
+    method: "POST", headers: { origin: baseUrl }, body: new FormData(),
+  });
+  assert.equal(unauthenticatedContactRelay.status, 401, "The Contacts owner relay must reject unauthenticated requests.");
+
+  const unauthenticatedContactNotification = await fetch(`${baseUrl}/api/contacts/telegram-notify`, {
+    method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
+    body: JSON.stringify({ messageId: "00000000-0000-4000-8000-000000000001" }),
+  });
+  assert.equal(unauthenticatedContactNotification.status, 401, "Telegram message notifications must reject unauthenticated requests.");
+
+  const unauthorizedTelegramWebhook = await fetch(`${baseUrl}/api/telegram/webhook`, {
+    method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
+    body: JSON.stringify({ update_id: 1 }),
+  });
+  assert.equal(unauthorizedTelegramWebhook.status, 401, "The Telegram webhook must reject requests without its shared secret.");
+
   const retiredBootstrap = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "POST", headers: { origin: baseUrl, "content-type": "application/json" },
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
   assert.equal(retiredBootstrap.status, 404, "The founder bootstrap endpoint must be removed.");
-  process.stdout.write("HTTP smoke tests passed: security headers, GitHub media caching, Signet-first routing, callback guard and Telegram account linking.\n");
+  process.stdout.write("HTTP smoke tests passed: security headers, GitHub media caching, Signet-first routing, callback guard, Telegram account linking, Contacts relays and webhook authentication.\n");
 }
 try { await run(); }
 finally {
