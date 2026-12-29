@@ -17,36 +17,6 @@ async function member() {
 }
 function uuid(value: string) { return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value); }
 
-export async function saveStoryLoreAction(form: FormData) {
-  const { supabase, ownerId } = await member();
-  const storyId = field(form, "storyId");
-  const title = field(form, "title");
-  const content = field(form, "content");
-  const canonState = field(form, "canonState") || "PROPOSED";
-  const sourceNote = field(form, "sourceNote");
-  if (!uuid(storyId) || !title || title.length > 180 || !content || content.length > 20000 || sourceNote.length > 2000 || !["CONFIRMED","PROPOSED","RETIRED"].includes(canonState)) redirect("/oracle?error=story-invalid");
-  const { data: story } = await supabase.from("oracle_stories").select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
-  if (!story) redirect("/oracle?error=story-save-failed");
-  const { error } = await supabase.from("oracle_story_lore").insert({ story_id: storyId, owner_id: ownerId, title, content, canon_state: canonState, source_note: sourceNote });
-  if (error) redirect("/oracle?error=story-save-failed");
-  revalidatePath("/oracle"); redirect("/oracle?message=lore-saved");
-}
-
-export async function saveStoryTimelineAction(form: FormData) {
-  const { supabase, ownerId } = await member();
-  const storyId = field(form, "storyId");
-  const title = field(form, "title");
-  const description = field(form, "description");
-  const occurredAt = field(form, "occurredAt");
-  const canonState = field(form, "canonState") || "PROPOSED";
-  if (!uuid(storyId) || !title || title.length > 180 || description.length > 6000 || (occurredAt && Number.isNaN(new Date(occurredAt).getTime())) || !["CONFIRMED","PROPOSED","RETIRED"].includes(canonState)) redirect("/oracle?error=story-invalid");
-  const { data: story } = await supabase.from("oracle_stories").select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
-  if (!story) redirect("/oracle?error=story-save-failed");
-  const { error } = await supabase.from("oracle_story_timeline_events").insert({ story_id: storyId, owner_id: ownerId, title, description, occurred_at: occurredAt ? new Date(occurredAt).toISOString() : null, canon_state: canonState });
-  if (error) redirect("/oracle?error=story-save-failed");
-  revalidatePath("/oracle"); redirect("/oracle?message=timeline-saved");
-}
-
 export async function createArchiveFolderAction(form: FormData) {
   const { supabase, ownerId } = await member();
   const title = field(form, "title");
