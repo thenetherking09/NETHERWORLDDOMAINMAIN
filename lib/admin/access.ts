@@ -72,9 +72,7 @@ async function getAdminContext() {
 /** The current admin page includes both account and gallery controls. */
 export async function requireDomainAdmin() {
   const context = await getAdminContext();
-  if (!context.permissions.has("ADMIN_USERS") || !context.permissions.has("ADMIN_GALLERY")) {
-    redirect("/workspace?error=admin-required");
-  }
+  if (context.permissions.size === 0) redirect("/workspace?error=admin-required");
   return context;
 }
 
