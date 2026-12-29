@@ -83,6 +83,8 @@ jobs:
         run: |
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/netherworld_castle_completion.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/netherworld_domain_update.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228100000_oracle_story_library.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228103000_oracle_story_worldbuilding.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228110000_domain_core_foundation.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229120000_phase5_landing_announcements.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/assertions.sql
