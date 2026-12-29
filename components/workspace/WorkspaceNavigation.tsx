@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/archive", label: "Visual Archive", key: "archive" },
   { href: "/oracle", label: "Oracle", key: "oracle" },
   { href: "/workspace/security", label: "Security", key: "security" },
+  { href: "/tools/zee5", label: "Tools", key: "tools" },
 ] as const;
 
 export function WorkspaceNavigation({
