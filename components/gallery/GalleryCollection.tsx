@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
+import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function GalleryCollection({
@@ -32,15 +33,17 @@ export async function GalleryCollection({
     );
   }
 
-  const [{ data: items, error: itemsError, count: itemCount }, { data: featureSetting }] = await Promise.all([
+  const [{ data: items, error: itemsError, count: itemCount }, { data: featureSetting }, { data: savedFavorites }] = await Promise.all([
     supabase.from("gallery_items")
       .select("id, media_asset_id, title, description, visibility_state, display_order, created_at", { count: "exact" })
       .eq("corridor_id", locationId).order("display_order", { ascending: true })
       .order("created_at", { ascending: false }).range(from, to),
     supabase.from("site_content_settings").select("setting_key,setting_value")
       .in("setting_key", ["hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path"]),
+    supabase.from("gallery_favorites").select("repository_path").eq("collection_code", locationId),
   ]);
   const featureSettings = new Map((featureSetting ?? []).map((setting) => [setting.setting_key, setting.setting_value]));
+  const favoritePaths = new Set((savedFavorites ?? []).map((favorite) => favorite.repository_path));
   const featuredItemId = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSettings.get("hall_of_fame_featured_item_id") === "string"
     ? featureSettings.get("hall_of_fame_featured_item_id") as string : null;
   const featuredRepositoryPath = locationId === "SECOND_GALLERY_HALL_OF_FAME" && typeof featureSettings.get("hall_of_fame_featured_repository_path") === "string"
@@ -193,6 +196,13 @@ export async function GalleryCollection({
                   <span className="gallery-item-status">{item.visibility_state}</span>
                 ) : null}
               </div>
+              {assetById.get(item.media_asset_id) ? <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-favorite-form">
+                <input type="hidden" name="repositoryPath" value={"asset:" + item.media_asset_id} />
+                <input type="hidden" name="mediaKind" value={assetById.get(item.media_asset_id)?.media_type === "VIDEO" ? "VIDEO" : "IMAGE"} />
+                <button type="submit" aria-label={favoritePaths.has("asset:" + item.media_asset_id) ? "Remove from favorites" : "Add to favorites"} aria-pressed={favoritePaths.has("asset:" + item.media_asset_id)}>
+                  {favoritePaths.has("asset:" + item.media_asset_id) ? "♥" : "♡"}
+                </button>
+              </form> : null}
             </article>
           ))}
         </div>
