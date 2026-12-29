@@ -2210,3 +2210,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .oracle-message-gallery-attachments img,.oracle-message-gallery-attachments video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid rgba(190,160,120,.28);background:#050505}
 .oracle-message-gallery-attachments strong{overflow:hidden;font:10px Arial,sans-serif;text-overflow:ellipsis;white-space:nowrap}
 .oracle-message-gallery-attachments>div>span{padding:6px 8px;border:1px solid rgba(190,160,120,.2);color:#c9b89e;font:10px Georgia,serif}
+
+
+/* Phase 2 · Visual Archive */
+.archive-page-content{display:grid;gap:22px}
+.archive-section{padding:clamp(16px,3vw,26px);border:1px solid rgba(190,160,120,.22);background:rgba(12,10,10,.72)}
+.archive-section>header{margin-bottom:16px}
+.archive-section>header h2{margin:4px 0 7px;color:#eadbc5;font:clamp(20px,3vw,27px) Georgia,serif}
+.archive-section>header p:last-child{max-width:760px;color:#a99b8b;font:12px/1.6 Georgia,serif}
+.archive-create-folder,.archive-submit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.archive-create-folder label,.archive-submit-form label,.archive-review-form label{display:grid;gap:6px;color:#c9ad83;font:9px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.archive-create-folder label:nth-child(3),.archive-create-folder button,.archive-submit-form label:last-of-type,.archive-submit-form button{grid-column:1/-1}
+.archive-create-folder input,.archive-create-folder select,.archive-create-folder textarea,.archive-submit-form input,.archive-submit-form select,.archive-submit-form textarea,.archive-review-form textarea{width:100%;min-width:0;padding:11px;border:1px solid rgba(190,160,120,.25);background:#100e0e;color:#eee2d2;font:12px Georgia,serif}
+.archive-create-folder button,.archive-submit-form button,.archive-review-form button{justify-self:start;padding:10px 14px;border:1px solid rgba(190,160,120,.45);background:#2b211d;color:#ead7b9;font:10px Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+.archive-folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:16px}
+.archive-folder-grid article,.archive-admin-queue>article{padding:14px;border:1px solid rgba(190,160,120,.2);background:rgba(35,26,24,.4)}
+.archive-folder-grid article>span,.archive-admin-item-heading .eyebrow{color:#c6a477;font:8px Arial,sans-serif;letter-spacing:.12em}
+.archive-folder-grid h3,.archive-admin-queue h3{margin:7px 0;color:#eadbc5;font:17px Georgia,serif}
+.archive-folder-grid p,.archive-admin-queue p{color:#b7aa9a;font:11px/1.5 Georgia,serif}
+.archive-folder-grid small,.archive-admin-queue small{color:#9b8d7c;font:9px Arial,sans-serif}
+.archive-link-list,.archive-submission-list{display:grid;gap:8px;margin-top:16px}
+.archive-link-list article,.archive-submission-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid rgba(190,160,120,.17);color:#d9c8af;font:11px Arial,sans-serif}
+.archive-link-list article span,.archive-link-list article small{color:#9f927f}
+.archive-submission-list article>div{min-width:0}
+.archive-submission-list article p{margin:5px 0;color:#a99b8b}
+.archive-status{flex:none;padding:5px 8px;border:1px solid rgba(190,160,120,.25);font:8px Arial,sans-serif;letter-spacing:.1em}
+.archive-status-pending{color:#e1c38e}.archive-status-approved{color:#9bc6a0}.archive-status-rejected{color:#d99b91}
+.archive-admin-queue{display:grid;gap:12px}
+.archive-admin-item-heading{display:flex;justify-content:space-between;gap:12px}
+.archive-admin-item-heading code{max-width:38%;overflow-wrap:anywhere;color:#8f8376;font-size:9px}
+.archive-review-form{display:grid;gap:10px;margin-top:14px}
+.archive-review-form>div{display:flex;gap:8px}
+.archive-review-form button[name=decision][value=REJECTED]{border-color:rgba(190,100,90,.45)}
+@media(max-width:620px){.archive-create-folder,.archive-submit-form{grid-template-columns:1fr}.archive-create-folder label:nth-child(3),.archive-create-folder button,.archive-submit-form label:last-of-type,.archive-submit-form button{grid-column:auto}.archive-submission-list article,.archive-link-list article{align-items:flex-start;flex-direction:column}.archive-admin-item-heading{flex-direction:column}.archive-admin-item-heading code{max-width:100%}}
