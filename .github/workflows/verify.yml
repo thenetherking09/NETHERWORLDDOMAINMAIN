@@ -86,6 +86,10 @@ jobs:
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228100936_oracle_story_library.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228101057_oracle_story_worldbuilding.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228105142_domain_core_foundation.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229053405_phase2_archive_publication.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229053455_phase2_archive_review_transaction.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229053800_phase2_archive_policy_consolidation.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229053859_phase2_archive_member_media_access.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229115839_phase5_landing_announcements.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229115938_phase6_policy_performance_cleanup.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231054740_integrity_policy_scope_fixes.sql
