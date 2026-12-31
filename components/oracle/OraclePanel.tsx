@@ -92,7 +92,7 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
             <div className="oracle-output-copy">
               <span className="oracle-chat-author">ORACLE · PRIVATE ARCHIVE</span>
               <h2>Your writing is saved.</h2>
-              <p>Continue with another thought or open Story Studio to develop a longer work. AI replies remain disabled while the self-hosted writing engine is being prepared.</p>
+              <p>Continue with another thought or open Story Studio to develop a longer work. Your writing, Gallery references and revisions remain in your private workspace.</p>
               <span className="oracle-output-state"><span aria-hidden="true">✓</span> SAVED TO YOUR ORACLE</span>
             </div>
           </article>
@@ -119,7 +119,7 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         <div className="oracle-composer-bottom"><span>Private · Saved when you send</span><button type="submit" aria-label="Save writing">↑</button></div>
       </form>
       </div>
-      <p className="oracle-chat-privacy">Manual writing, editing, favorites, scheduling and revision recovery are available. AI-generated replies are not enabled yet.</p>
+      <p className="oracle-chat-privacy">Private writing, Gallery attachments, editing, favorites, scheduling and revision recovery.</p>
     </section>
   );
 }
