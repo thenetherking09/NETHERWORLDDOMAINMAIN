@@ -1,20 +1,27 @@
 // File-based storage layer for Oracle content
 // Supabase handles auth/permissions, GitHub repo stores actual content
-import { readFile, writeFile, mkdir, readdir } from 'fs/promises';
+import { readFile, writeFile, mkdir, readdir, rm, unlink } from 'fs/promises';
 import { existsSync } from 'fs';
 import { join } from 'path';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { randomUUID } from 'crypto';
 
 const ORACLE_BASE = join(process.cwd(), 'oracle');
 const STORIES_DIR = join(ORACLE_BASE, 'stories');
 const ENTRIES_DIR = join(ORACLE_BASE, 'entries');
 const SETTINGS_DIR = join(ORACLE_BASE, 'settings');
 
-// Ensure directories exist
 async function ensureDir(path: string) {
   if (!existsSync(path)) {
     await mkdir(path, { recursive: true });
   }
+}
+
+// ──────────────────────────────────────────────
+// ID Generation (compatible with UUID format used in Supabase)
+// ──────────────────────────────────────────────
+
+export function generateId(): string {
+  return randomUUID();
 }
 
 // ──────────────────────────────────────────────
@@ -31,114 +38,128 @@ export interface StoryMeta {
   updated_at: string;
 }
 
-export interface StoryContent {
+export interface ChapterData {
+  id: string;
+  title: string;
+  body: string;
+  chapter_order: number;
+  updated_at: string;
+}
+
+export interface ChapterRevision {
+  id: string;
+  chapter_id: string;
+  title: string;
+  body: string;
+  saved_at: string;
+}
+
+export interface StoryElement {
+  id: string;
+  element_type: 'CHARACTER' | 'PLACE';
+  name: string;
+  description: string;
+}
+
+export interface StoryLore {
+  id: string;
+  title: string;
+  content: string;
+  canon_state: string;
+  source_note: string;
+}
+
+export interface TimelineEvent {
+  id: string;
+  title: string;
+  description: string;
+  occurred_at: string | null;
+  canon_state: string;
+  sort_order: number;
+}
+
+export interface StoryRelationship {
+  id: string;
+  source_element_id: string;
+  target_element_id: string;
+  relationship_type: string;
+  description: string;
+}
+
+export interface VisualReference {
+  id: string;
+  title: string;
+  media_type: 'IMAGE' | 'VIDEO';
+  source_type: 'REPOSITORY' | 'GALLERY';
+  repository_path: string | null;
+  gallery_item_id: string | null;
+}
+
+export interface StorySubmission {
+  id: string;
+  story_id: string;
+  status: string;
+  created_at: string;
+  moderator_note: string;
+}
+
+export interface StoryData {
   meta: StoryMeta;
-  chapters: Array<{
-    id: string;
-    title: string;
-    order: number;
-    content: string;
-    updated_at: string;
-  }>;
-  lore: Array<{
-    id: string;
-    title: string;
-    content: string;
-    canon_state: string;
-  }>;
-  timeline: Array<{
-    id: string;
-    title: string;
-    description: string;
-    occurred_at: string | null;
-  }>;
-  elements: Array<{
-    id: string;
-    type: 'CHARACTER' | 'PLACE';
-    name: string;
-    description: string;
-  }>;
-  relationships: Array<{
-    id: string;
-    source: string;
-    target: string;
-    type: string;
-    description: string;
-  }>;
-  visual_refs: Array<{
-    id: string;
-    title: string;
-    type: 'IMAGE' | 'VIDEO';
-    source: 'REPOSITORY' | 'GALLERY';
-    path: string;
-  }>;
+  chapters: ChapterData[];
+  chapter_revisions: ChapterRevision[];
+  elements: StoryElement[];
+  lore: StoryLore[];
+  timeline: TimelineEvent[];
+  relationships: StoryRelationship[];
+  visual_references: VisualReference[];
+  submission: StorySubmission | null;
 }
 
-export async function saveStory(memberId: string, storyId: string, content: StoryContent) {
-  const storyDir = join(STORIES_DIR, memberId, storyId);
-  await ensureDir(storyDir);
-  await ensureDir(join(storyDir, 'chapters'));
-  
-  // Save metadata
-  await writeFile(join(storyDir, 'meta.json'), JSON.stringify(content.meta, null, 2));
-  
-  // Save chapters as Markdown
-  for (const chapter of content.chapters) {
-    const chapterFile = join(storyDir, 'chapters', `chapter-${chapter.order}.md`);
-    const md = `# ${chapter.title}\n\n${chapter.content}`;
-    await writeFile(chapterFile, md);
-  }
-  
-  // Save structured data as JSON
-  await writeFile(join(storyDir, 'lore.json'), JSON.stringify(content.lore, null, 2));
-  await writeFile(join(storyDir, 'timeline.json'), JSON.stringify(content.timeline, null, 2));
-  await writeFile(join(storyDir, 'elements.json'), JSON.stringify(content.elements, null, 2));
-  await writeFile(join(storyDir, 'relationships.json'), JSON.stringify(content.relationships, null, 2));
-  await writeFile(join(storyDir, 'visual-refs.json'), JSON.stringify(content.visual_refs, null, 2));
+function storyDir(memberId: string, storyId: string): string {
+  return join(STORIES_DIR, memberId, storyId);
 }
 
-export async function loadStory(memberId: string, storyId: string): Promise<StoryContent | null> {
-  const storyDir = join(STORIES_DIR, memberId, storyId);
-  if (!existsSync(storyDir)) return null;
-  
+export async function saveStoryFull(memberId: string, storyId: string, data: StoryData) {
+  const dir = storyDir(memberId, storyId);
+  await ensureDir(dir);
+  await ensureDir(join(dir, 'chapters'));
+  await ensureDir(join(dir, 'revisions'));
+
+  await writeFile(join(dir, 'meta.json'), JSON.stringify(data.meta, null, 2));
+  await writeFile(join(dir, 'chapters.json'), JSON.stringify(data.chapters, null, 2));
+  await writeFile(join(dir, 'chapter-revisions.json'), JSON.stringify(data.chapter_revisions, null, 2));
+  await writeFile(join(dir, 'elements.json'), JSON.stringify(data.elements, null, 2));
+  await writeFile(join(dir, 'lore.json'), JSON.stringify(data.lore, null, 2));
+  await writeFile(join(dir, 'timeline.json'), JSON.stringify(data.timeline, null, 2));
+  await writeFile(join(dir, 'relationships.json'), JSON.stringify(data.relationships, null, 2));
+  await writeFile(join(dir, 'visual-references.json'), JSON.stringify(data.visual_references, null, 2));
+  await writeFile(join(dir, 'submission.json'), JSON.stringify(data.submission, null, 2));
+}
+
+export async function loadStoryFull(memberId: string, storyId: string): Promise<StoryData | null> {
+  const dir = storyDir(memberId, storyId);
+  if (!existsSync(dir)) return null;
+
   try {
-    const metaRaw = await readFile(join(storyDir, 'meta.json'), 'utf-8');
-    const meta = JSON.parse(metaRaw) as StoryMeta;
-    
-    // Load chapters
-    const chaptersDir = join(storyDir, 'chapters');
-    const chapterFiles = await readdir(chaptersDir).catch(() => []);
-    const chapters = [];
-    for (const file of chapterFiles.filter(f => f.endsWith('.md')).sort()) {
-      const md = await readFile(join(chaptersDir, file), 'utf-8');
-      const lines = md.split('\n');
-      const title = lines[0].replace(/^# /, '');
-      const content = lines.slice(2).join('\n');
-      const orderMatch = file.match(/chapter-(\d+)/);
-      chapters.push({
-        id: `${storyId}-${orderMatch?.[1]}`,
-        title,
-        order: Number(orderMatch?.[1]),
-        content,
-        updated_at: meta.updated_at,
-      });
-    }
-    
-    const loadJson = async (file: string) => {
-      const path = join(storyDir, file);
-      if (!existsSync(path)) return [];
-      const raw = await readFile(path, 'utf-8');
-      return JSON.parse(raw);
+    const load = async (file: string) => {
+      const path = join(dir, file);
+      if (!existsSync(path)) return null;
+      return JSON.parse(await readFile(path, 'utf-8'));
     };
-    
+
+    const meta = await load('meta.json') as StoryMeta | null;
+    if (!meta) return null;
+
     return {
       meta,
-      chapters,
-      lore: await loadJson('lore.json'),
-      timeline: await loadJson('timeline.json'),
-      elements: await loadJson('elements.json'),
-      relationships: await loadJson('relationships.json'),
-      visual_refs: await loadJson('visual-refs.json'),
+      chapters: (await load('chapters.json')) ?? [],
+      chapter_revisions: (await load('chapter-revisions.json')) ?? [],
+      elements: (await load('elements.json')) ?? [],
+      lore: (await load('lore.json')) ?? [],
+      timeline: (await load('timeline.json')) ?? [],
+      relationships: (await load('relationships.json')) ?? [],
+      visual_references: (await load('visual-references.json')) ?? [],
+      submission: await load('submission.json'),
     };
   } catch {
     return null;
@@ -148,9 +169,9 @@ export async function loadStory(memberId: string, storyId: string): Promise<Stor
 export async function listStories(memberId: string): Promise<StoryMeta[]> {
   const memberDir = join(STORIES_DIR, memberId);
   if (!existsSync(memberDir)) return [];
-  
+
   const dirs = await readdir(memberDir).catch(() => []);
-  const stories = [];
+  const stories: StoryMeta[] = [];
   for (const dir of dirs) {
     const metaPath = join(memberDir, dir, 'meta.json');
     if (existsSync(metaPath)) {
@@ -161,11 +182,47 @@ export async function listStories(memberId: string): Promise<StoryMeta[]> {
   return stories.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
 }
 
+export async function createStory(memberId: string, title: string, synopsis: string, genre: string): Promise<StoryMeta> {
+  const id = generateId();
+  const now = new Date().toISOString();
+  const meta: StoryMeta = {
+    id,
+    title,
+    synopsis,
+    genre,
+    status: 'DRAFT',
+    created_at: now,
+    updated_at: now,
+  };
+
+  const firstChapter: ChapterData = {
+    id: generateId(),
+    title: 'Chapter One',
+    body: '',
+    chapter_order: 1,
+    updated_at: now,
+  };
+
+  const data: StoryData = {
+    meta,
+    chapters: [firstChapter],
+    chapter_revisions: [],
+    elements: [],
+    lore: [],
+    timeline: [],
+    relationships: [],
+    visual_references: [],
+    submission: null,
+  };
+
+  await saveStoryFull(memberId, id, data);
+  return meta;
+}
+
 export async function deleteStory(memberId: string, storyId: string) {
-  const { rm } = await import('fs/promises');
-  const storyDir = join(STORIES_DIR, memberId, storyId);
-  if (existsSync(storyDir)) {
-    await rm(storyDir, { recursive: true, force: true });
+  const dir = storyDir(memberId, storyId);
+  if (existsSync(dir)) {
+    await rm(dir, { recursive: true, force: true });
   }
 }
 
@@ -173,10 +230,24 @@ export async function deleteStory(memberId: string, storyId: string) {
 // Oracle Entries (reflections)
 // ──────────────────────────────────────────────
 
+export interface OracleEntryContent {
+  prompt_code: string | null;
+  prompt: string;
+  reflection: string;
+  gallery_media: Array<{
+    title: string;
+    media_type: string;
+    repository_path?: string;
+    item_id?: string;
+    asset_id?: string;
+  }>;
+}
+
 export interface OracleEntry {
   id: string;
+  owner_id: string;
   title: string;
-  content: string;
+  content: OracleEntryContent;
   tags: string[];
   mood_code: string | null;
   intention: string | null;
@@ -186,45 +257,124 @@ export interface OracleEntry {
   updated_at: string;
 }
 
+export interface OracleEntryRevision {
+  id: string;
+  entry_id: string;
+  title: string;
+  content: Record<string, unknown>;
+  tags: string[];
+  mood_code: string | null;
+  intention: string | null;
+  scheduled_for: string | null;
+  saved_at: string;
+}
+
+function entryPath(memberId: string, entryId: string): string {
+  return join(ENTRIES_DIR, memberId, `${entryId}.json`);
+}
+
+function revisionsPath(memberId: string, entryId: string): string {
+  return join(ENTRIES_DIR, memberId, `${entryId}-revisions.json`);
+}
+
 export async function saveEntry(memberId: string, entry: OracleEntry) {
-  const entryDir = join(ENTRIES_DIR, memberId);
-  await ensureDir(entryDir);
-  await writeFile(join(entryDir, `${entry.id}.json`), JSON.stringify(entry, null, 2));
+  await ensureDir(join(ENTRIES_DIR, memberId));
+  entry.owner_id = memberId;
+  await writeFile(entryPath(memberId, entry.id), JSON.stringify(entry, null, 2));
 }
 
 export async function loadEntry(memberId: string, entryId: string): Promise<OracleEntry | null> {
-  const path = join(ENTRIES_DIR, memberId, `${entryId}.json`);
+  const path = entryPath(memberId, entryId);
   if (!existsSync(path)) return null;
   const raw = await readFile(path, 'utf-8');
   return JSON.parse(raw);
 }
 
+export async function updateEntry(memberId: string, entryId: string, updates: Partial<OracleEntry>) {
+  const entry = await loadEntry(memberId, entryId);
+  if (!entry) return null;
+  const updated = { ...entry, ...updates, updated_at: new Date().toISOString() };
+  await saveEntry(memberId, updated);
+  return updated;
+}
+
+export async function deleteEntry(memberId: string, entryId: string) {
+  const path = entryPath(memberId, entryId);
+  const revisionsFile = revisionsPath(memberId, entryId);
+  if (existsSync(path)) await unlink(path);
+  if (existsSync(revisionsFile)) await unlink(revisionsFile);
+}
+
 export async function listEntries(memberId: string): Promise<OracleEntry[]> {
   const entryDir = join(ENTRIES_DIR, memberId);
   if (!existsSync(entryDir)) return [];
-  
+
   const files = await readdir(entryDir).catch(() => []);
-  const entries = [];
-  for (const file of files.filter(f => f.endsWith('.json'))) {
-    const raw = await readFile(join(entryDir, file), 'utf-8');
-    entries.push(JSON.parse(raw));
+  const entries: OracleEntry[] = [];
+  for (const file of files.filter(f => f.endsWith('.json') && !f.includes('-revisions'))) {
+    try {
+      const raw = await readFile(join(entryDir, file), 'utf-8');
+      entries.push(JSON.parse(raw));
+    } catch { /* skip corrupted files */ }
   }
   return entries.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 }
 
-export async function deleteEntry(memberId: string, entryId: string) {
-  const { unlink } = await import('fs/promises');
-  const path = join(ENTRIES_DIR, memberId, `${entryId}.json`);
-  if (existsSync(path)) {
-    await unlink(path);
+export async function saveEntryRevision(memberId: string, entry: OracleEntry): Promise<OracleEntryRevision> {
+  const revision: OracleEntryRevision = {
+    id: generateId(),
+    entry_id: entry.id,
+    title: entry.title,
+    content: entry.content as unknown as Record<string, unknown>,
+    tags: entry.tags,
+    mood_code: entry.mood_code,
+    intention: entry.intention,
+    scheduled_for: entry.scheduled_for,
+    saved_at: new Date().toISOString(),
+  };
+
+  const rPath = revisionsPath(memberId, entry.id);
+  let revisions: OracleEntryRevision[] = [];
+  if (existsSync(rPath)) {
+    const raw = await readFile(rPath, 'utf-8');
+    revisions = JSON.parse(raw);
   }
+  revisions.unshift(revision);
+  await writeFile(rPath, JSON.stringify(revisions, null, 2));
+  return revision;
+}
+
+export async function listEntryRevisions(memberId: string, entryId: string): Promise<OracleEntryRevision[]> {
+  const path = revisionsPath(memberId, entryId);
+  if (!existsSync(path)) return [];
+  const raw = await readFile(path, 'utf-8');
+  return JSON.parse(raw);
+}
+
+export async function loadEntryRevision(memberId: string, revisionId: string): Promise<OracleEntryRevision | null> {
+  const entryDir = join(ENTRIES_DIR, memberId);
+  if (!existsSync(entryDir)) return null;
+
+  const files = await readdir(entryDir).catch(() => []);
+  for (const file of files.filter(f => f.endsWith('-revisions.json'))) {
+    const raw = await readFile(join(entryDir, file), 'utf-8');
+    const revisions: OracleEntryRevision[] = JSON.parse(raw);
+    const found = revisions.find(r => r.id === revisionId);
+    if (found) return found;
+  }
+  return null;
 }
 
 // ──────────────────────────────────────────────
 // Settings
 // ──────────────────────────────────────────────
 
-export async function loadAdminSettings() {
+export interface OracleAdminSettingsData {
+  admin_defaults: Record<string, unknown>;
+  updated_at: string;
+}
+
+export async function loadAdminSettings(): Promise<OracleAdminSettingsData> {
   const path = join(SETTINGS_DIR, 'admin-defaults.json');
   if (!existsSync(path)) {
     return {
@@ -245,21 +395,21 @@ export async function loadAdminSettings() {
   return JSON.parse(raw);
 }
 
-export async function saveAdminSettings(settings: any) {
+export async function saveAdminSettings(settings: OracleAdminSettingsData) {
   await ensureDir(SETTINGS_DIR);
   settings.updated_at = new Date().toISOString();
   await writeFile(join(SETTINGS_DIR, 'admin-defaults.json'), JSON.stringify(settings, null, 2));
 }
 
-export async function loadMemberSettings(memberId: string) {
+export async function loadMemberSettings(memberId: string): Promise<Record<string, unknown> | null> {
   const path = join(SETTINGS_DIR, `${memberId}.json`);
   if (!existsSync(path)) return null;
   const raw = await readFile(path, 'utf-8');
   return JSON.parse(raw);
 }
 
-export async function saveMemberSettings(memberId: string, settings: any) {
+export async function saveMemberSettings(memberId: string, settings: Record<string, unknown>) {
   await ensureDir(SETTINGS_DIR);
-  settings.updated_at = new Date().toISOString();
+  (settings as Record<string, unknown>).updated_at = new Date().toISOString();
   await writeFile(join(SETTINGS_DIR, `${memberId}.json`), JSON.stringify(settings, null, 2));
 }
