@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
 import { saveHallOfFameImagesAction, cleanHallOfFameDuplicatesAction } from "./hall-of-fame-actions";
@@ -84,6 +86,36 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? admin.from("site_announcements").select("id,title,body,cta_label,cta_href,status,publish_at,expires_at").order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] }),
   ]);
+  // Auto-clean duplicate HOF entries on load (keep lowest display_order per media_asset_id)
+  if (canGallery && hofItems) {
+    const seenAssets = new Set<string>();
+    const duplicatesToRemove: string[] = [];
+    for (const item of hofItems) {
+      if (seenAssets.has(item.media_asset_id)) {
+        duplicatesToRemove.push(item.id);
+      } else {
+        seenAssets.add(item.media_asset_id);
+      }
+    }
+    if (duplicatesToRemove.length > 0) {
+      await admin.from("gallery_items").delete().in("id", duplicatesToRemove);
+      // Renumber display_order sequentially
+      const { data: remaining } = await admin
+        .from("gallery_items")
+        .select("id, display_order")
+        .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+        .order("display_order", { ascending: true });
+      if (remaining) {
+        const updates = remaining.map((item, idx) => ({ id: item.id, display_order: idx + 1 }));
+        for (const u of updates) {
+          await admin.from("gallery_items").update({ display_order: u.display_order }).eq("id", u.id);
+        }
+      }
+      revalidatePath("/admin");
+      redirect("/admin?saved=hof-duplicates-cleaned");
+    }
+  }
+
   const memberIds = (profiles ?? []).map((profile) => profile.id);
   const [{ data: permissionRows }, { data: permissionCatalog }] = await Promise.all([
     canSystem && memberIds.length
