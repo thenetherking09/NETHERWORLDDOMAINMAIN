@@ -12,7 +12,7 @@ Project: main Netherworld Domain Supabase project (`fjipcfsdbwxtkptxsvyy`).
 - Public tables with RLS disabled: **0**.
 - RLS-enabled public tables without policies: **3**, all intentionally private/service-managed (details below).
 - Migration ledger before this audit: **32** entries.
-- Migration ledger after this audit: **36** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, moderation audit is `20261231055649_story_library_moderation_audit`, and private Visual Studio references are `20261231060016_oracle_story_visual_references`.
+- Migration ledger after this audit: **37** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, moderation audit is `20261231055649_story_library_moderation_audit`, private Visual Studio references are `20261231060016_oracle_story_visual_references`, and visual publication snapshots are `20261231060334_story_library_visual_snapshot`.
 - Repository migration directory before this audit: **26** SQL files. It now includes both new applied migrations (**28** files total); both filenames match their live migration versions.
 - No existing rows were found with cross-owner archive parent links, cross-owner archive asset references, cross-story Oracle relationships, or cross-story Oracle revision references.
 
@@ -116,3 +116,6 @@ The SQL review does not replace full multi-account authorization tests. Those re
 ## Visual Studio references — 2026-12-31
 
 The additive migration `20261231060016_oracle_story_visual_references` creates an owner-scoped table linking a private Oracle story to either an approved Gallery item or a validated OTM repository media path. RLS is enabled; authenticated members can select, insert and delete only their own story references, and cannot update rows or access another member's references. The server action validates repository paths against the OTM media allowlist and checks Gallery items are public and ready before saving. CI assertions cover RLS and table grants.
+
+
+The follow-up migration `20261231060334_story_library_visual_snapshot` adds saved Visual Studio references to approved Story Library publication snapshots. The public reader can now display repository-backed images and films alongside the approved story text.
