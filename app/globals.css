@@ -1658,6 +1658,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .oracle-composer-wrap .oracle-chat-privacy{margin:0 0 8px;text-align:left}
 @media(max-width:600px){.oracle-composer-wrap{width:calc(100% - 18px)}.oracle-composer-gallery-heading small{display:none}.oracle-composer-gallery .oracle-gallery-command-form{grid-template-columns:1fr}.oracle-composer-gallery .oracle-gallery-command-form label{grid-column:auto}}
 
+/* Deterministic instruction interpretation, displayed within the chat composer. */
+.oracle-instruction-readout{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:10px 14px;margin:0 0 12px;border-left:2px solid rgba(190,153,103,.55);background:rgba(190,153,103,.055)}
+.oracle-instruction-readout>span{grid-column:1/-1;color:#bda174;font:9px Arial,sans-serif;letter-spacing:.15em}
+.oracle-instruction-readout>strong{color:#e1c99f;font:12px Georgia,serif}
+.oracle-instruction-readout>small{color:#92877a;font:11px/1.5 Arial,sans-serif}
+
 /* Oracle command-driven fullscreen Gallery viewer */
 .oracle-gallery-command {
   margin: 24px 0 30px;
