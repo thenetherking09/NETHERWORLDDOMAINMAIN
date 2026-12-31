@@ -7,7 +7,7 @@ import { requireActiveMember } from "@/lib/workspace/member";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Oracle | Netherworld Domain" };
 
-export default async function OraclePage() {
+type OraclePageProps = { searchParams: Promise<{ message?: string; error?: string }> };\n\nexport default async function OraclePage({ searchParams }: OraclePageProps) {\n  const query = await searchParams;
   const { profile, supabase, memberId } = await requireActiveMember();
   const [{ data: entries, error }, { data: stories, error: storiesError }] = await Promise.all([
     supabase.from("oracle_entries")
