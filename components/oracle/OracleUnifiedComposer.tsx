@@ -5,7 +5,7 @@ import { parseOracleInstruction } from "@/lib/oracle/intelligence";
 import { generateOracleDraft } from "@/lib/oracle/response-engine";
 import { saveOracleReflectionAction } from "@/app/oracle/actions";
 import type { OracleResolvedSettings } from "@/lib/oracle/settings";
-import { buildContextSummary, findRelevantStories, extractMentionedNames, extractMentionedPlaces, type StoryContext } from "@/lib/oracle/context-manager";
+import { buildContextSummary, findRelevantStories, extractMentionedNames, extractMentionedPlaces, type StoryContext } from "@/lib/oracle/context-utils";
 
 type GalleryItem = {
   id: string;
