@@ -19,6 +19,7 @@ export function generateOracleDraft(input: string, instruction: OracleInstructio
     : "";
   const length = instruction.sceneLength ?? "medium";
   const openingByTone: Record<string, string> = {
+    "dark fantasy": "The last light withdrew from the old kingdom, where forgotten magic still moved beneath the ruins.",
     dark: "The last light withdrew from the world, leaving every familiar shape altered.",
     fantasy: "Beyond the edge of the mapped world, old magic stirred beneath the stone.",
     mysterious: "No one could explain the sign, but everyone knew it had been left deliberately.",
