@@ -4,29 +4,28 @@ import { createClient } from "@/lib/supabase/server";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { DEFAULT_ADMIN_SETTINGS, type OracleAdminSettings, WRITING_STYLE_LABELS, CREATIVITY_LABELS, DETAIL_LABELS, TONE_LABELS } from "@/lib/oracle/settings";
 import { saveAdminOracleSettingsAction } from "@/app/oracle/settings-actions";
+import { loadAdminSettings as loadAdminSettingsFromFile } from "@/lib/oracle/file-storage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Oracle Settings | Admin | Netherworld Domain" };
 
 async function loadAdminSettings(): Promise<OracleAdminSettings> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("oracle_admin_settings")
-    .select("*").eq("singleton", true).maybeSingle();
-  if (!data) return DEFAULT_ADMIN_SETTINGS;
+  const data = await loadAdminSettingsFromFile();
+  const defaults = data.admin_defaults;
   return {
-    default_writing_style: data.default_writing_style ?? DEFAULT_ADMIN_SETTINGS.default_writing_style,
-    default_creativity_level: data.default_creativity_level ?? DEFAULT_ADMIN_SETTINGS.default_creativity_level,
-    default_scene_length: data.default_scene_length ?? DEFAULT_ADMIN_SETTINGS.default_scene_length,
-    default_detail_level: data.default_detail_level ?? DEFAULT_ADMIN_SETTINGS.default_detail_level,
-    default_content_boundary: data.default_content_boundary ?? DEFAULT_ADMIN_SETTINGS.default_content_boundary,
-    continuity_enforcement: data.continuity_enforcement ?? DEFAULT_ADMIN_SETTINGS.continuity_enforcement,
-    character_consistency: data.character_consistency ?? DEFAULT_ADMIN_SETTINGS.character_consistency,
-    gallery_match_priority: data.gallery_match_priority ?? DEFAULT_ADMIN_SETTINGS.gallery_match_priority,
-    default_tone_profile: data.default_tone_profile ?? DEFAULT_ADMIN_SETTINGS.default_tone_profile,
-    max_scene_paragraphs: data.max_scene_paragraphs ?? DEFAULT_ADMIN_SETTINGS.max_scene_paragraphs,
-    enable_draft_footer: data.enable_draft_footer ?? DEFAULT_ADMIN_SETTINGS.enable_draft_footer,
-    enable_instruction_readout: data.enable_instruction_readout ?? DEFAULT_ADMIN_SETTINGS.enable_instruction_readout,
-    auto_attach_gallery: data.auto_attach_gallery ?? DEFAULT_ADMIN_SETTINGS.auto_attach_gallery,
+    default_writing_style: (defaults.writing_style as OracleAdminSettings["default_writing_style"]) ?? DEFAULT_ADMIN_SETTINGS.default_writing_style,
+    default_creativity_level: (defaults.creativity_level as OracleAdminSettings["default_creativity_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_creativity_level,
+    default_scene_length: (defaults.scene_length as OracleAdminSettings["default_scene_length"]) ?? DEFAULT_ADMIN_SETTINGS.default_scene_length,
+    default_detail_level: (defaults.detail_level as OracleAdminSettings["default_detail_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_detail_level,
+    default_content_boundary: (defaults.content_boundary as OracleAdminSettings["default_content_boundary"]) ?? DEFAULT_ADMIN_SETTINGS.default_content_boundary,
+    continuity_enforcement: (defaults.continuity_enforcement as OracleAdminSettings["continuity_enforcement"]) ?? DEFAULT_ADMIN_SETTINGS.continuity_enforcement,
+    character_consistency: (defaults.character_consistency as OracleAdminSettings["character_consistency"]) ?? DEFAULT_ADMIN_SETTINGS.character_consistency,
+    gallery_match_priority: (defaults.gallery_match_priority as OracleAdminSettings["gallery_match_priority"]) ?? DEFAULT_ADMIN_SETTINGS.gallery_match_priority,
+    default_tone_profile: (defaults.tone_profile as OracleAdminSettings["default_tone_profile"]) ?? DEFAULT_ADMIN_SETTINGS.default_tone_profile,
+    max_scene_paragraphs: (defaults.max_paragraphs as number) ?? DEFAULT_ADMIN_SETTINGS.max_scene_paragraphs,
+    enable_draft_footer: (defaults.enable_draft_footer as boolean) ?? DEFAULT_ADMIN_SETTINGS.enable_draft_footer,
+    enable_instruction_readout: (defaults.enable_instruction_readout as boolean) ?? DEFAULT_ADMIN_SETTINGS.enable_instruction_readout,
+    auto_attach_gallery: (defaults.auto_attach_gallery as boolean) ?? DEFAULT_ADMIN_SETTINGS.auto_attach_gallery,
   };
 }
 
