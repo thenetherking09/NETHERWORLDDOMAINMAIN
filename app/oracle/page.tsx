@@ -7,7 +7,10 @@ import { requireActiveMember } from "@/lib/workspace/member";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Oracle | Netherworld Domain" };
 
-type OraclePageProps = { searchParams: Promise<{ message?: string; error?: string }> };\n\nexport default async function OraclePage({ searchParams }: OraclePageProps) {\n  const query = await searchParams;
+type OraclePageProps = { searchParams: Promise<{ message?: string; error?: string }> };
+
+export default async function OraclePage({ searchParams }: OraclePageProps) {
+  const query = await searchParams;
   const { profile, supabase, memberId } = await requireActiveMember();
   const [{ data: entries, error }, { data: stories, error: storiesError }] = await Promise.all([
     supabase.from("oracle_entries")
@@ -25,7 +28,10 @@ type OraclePageProps = { searchParams: Promise<{ message?: string; error?: strin
         .order("saved_at", { ascending: false }).limit(500)
     : { data: [], error: null };
 
-  const storyIds = (stories ?? []).map((story) => story.id);\n  const { data: storySubmissions, error: storySubmissionsError } = await supabase.from("story_library_submissions")\n    .select("id,story_id,status,created_at,moderator_note")\n    .eq("submitted_by", memberId).order("created_at", { ascending: false }).limit(100);
+  const storyIds = (stories ?? []).map((story) => story.id);
+  const { data: storySubmissions, error: storySubmissionsError } = await supabase.from("story_library_submissions")
+    .select("id,story_id,status,created_at,moderator_note")
+    .eq("submitted_by", memberId).order("created_at", { ascending: false }).limit(100);
   const [chaptersResult, revisionsResult, elementsResult, loreResult, timelineResult, relationshipsResult] = storyIds.length
     ? await Promise.all([
         supabase.from("oracle_story_chapters")
