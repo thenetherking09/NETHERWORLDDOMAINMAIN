@@ -299,3 +299,29 @@ export async function archiveAnnouncementAction(formData: FormData) {
   revalidatePath("/workspace");
   redirect("/admin?saved=announcement");
 }
+
+
+export async function reviewStoryLibrarySubmissionAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_MODERATION");
+  const submissionId = value(formData, "submissionId");
+  const decision = value(formData, "decision");
+  const moderatorNote = value(formData, "moderatorNote").slice(0, 2000);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId) ||
+      !["APPROVED", "REJECTED"].includes(decision)) {
+    redirect("/admin/story-library?error=invalid-review");
+  }
+  const { error } = await admin.rpc("admin_review_story_library_submission", {
+    p_submission_id: submissionId,
+    p_reviewer_id: memberId,
+    p_decision: decision,
+    p_moderator_note: moderatorNote,
+  });
+  if (error) {
+    console.error("Story library review failed:", error);
+    redirect("/admin/story-library?error=review-failed");
+  }
+  revalidatePath("/admin/story-library");
+  revalidatePath("/archive/stories");
+  revalidatePath("/oracle");
+  redirect("/admin/story-library?saved=" + decision.toLowerCase());
+}
