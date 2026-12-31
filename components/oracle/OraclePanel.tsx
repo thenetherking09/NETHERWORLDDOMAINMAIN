@@ -36,7 +36,7 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
     <section className="oracle-single-chat" aria-label="Oracle writing space">
       <header className="oracle-chat-topline">
         <div className="oracle-chat-identity"><span className="oracle-chat-mark" aria-hidden="true">✧</span><div><strong>ORACLE</strong><small>Your private creative space</small></div></div>
-        <span className="oracle-chat-state">PRIVATE SESSION</span>
+        <div className="oracle-chat-export-links"><a href="/api/oracle/export?format=csv">Export CSV</a><a href="/api/oracle/export?format=ics">Calendar ICS</a></div><span className="oracle-chat-state">PRIVATE SESSION</span>
       </header>
 
       <div className="oracle-chat-history" aria-live="polite">
