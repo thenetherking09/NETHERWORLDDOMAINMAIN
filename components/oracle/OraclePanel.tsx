@@ -5,7 +5,6 @@ import { OracleUnifiedComposer } from "@/components/oracle/OracleUnifiedComposer
 import {
   deleteOracleEntryAction,
   restoreOracleRevisionAction,
-  saveOracleReflectionAction,
   toggleOracleFavoriteAction,
   updateOracleReflectionAction,
 } from "@/app/oracle/actions";
