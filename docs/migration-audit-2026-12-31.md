@@ -1,0 +1,90 @@
+# Production migration audit — 2026-12-31
+
+## Scope
+
+Compared the main repository's `database/migrations/*.sql` files with the live Supabase migration ledger and inspected the live public schema, RLS state, selected policies, foreign keys, indexes, and relevant cross-record references.
+
+Project: main Netherworld Domain Supabase project (`fjipcfsdbwxtkptxsvyy`).
+
+## Summary
+
+- Public base tables: **68**.
+- Public tables with RLS disabled: **0**.
+- RLS-enabled public tables without policies: **3**, all intentionally private/service-managed (details below).
+- Migration ledger before this audit: **32** entries.
+- Migration ledger after this audit: **33** entries; the new policy-scope correction is recorded as `20261231054740_integrity_policy_scope_fixes`.
+- Repository migration directory before this audit: **26** SQL files. It now includes the policy-scope correction, and its filename matches the live migration version.
+- No existing rows were found with cross-owner archive parent links, cross-owner archive asset references, cross-story Oracle relationships, or cross-story Oracle revision references.
+
+## Migration-history reconciliation
+
+The repository directory and live migration ledger are not a one-to-one match.
+
+### Applied in Supabase but source file not present in the current repository migration directory
+
+- `telegram_capture_all_monitored_messages` (version `20261220121305`)
+- `signet_recovery_serialization_and_rate_limits` (version `20261227085945`)
+
+These are already applied in production. Do not recreate, reapply, or mark them as new migrations. Their original source SQL should be recovered from the historical commit/artifact if possible and restored to version control for reproducibility.
+
+### Repository SQL file not present as a Supabase migration-ledger entry
+
+- `20261221_reseed_world_foundation.sql`
+
+This is an idempotent static data seed/upsert script, not a schema migration. Its presence in the migrations directory is misleading. It should be treated as a controlled seed/reconciliation script, not run blindly against production; it updates canonical descriptive seed values on conflict.
+
+### Initial baseline
+
+The first five live migration entries are the original core schema bootstrap:
+- `netherworld_castle_core_identity_and_rank`
+- `netherworld_castle_features_and_rls`
+- `netherworld_castle_rls_hardening_and_signup_provisioning`
+- `netherworld_castle_private_schema_and_policy_cleanup`
+- `netherworld_castle_final_security_and_index_pass`
+
+Their source is not represented as individual files in the current `database/migrations` directory. Preserve the live ledger as authoritative and recover the baseline SQL from repository history/backups before attempting any clean-room rebuild.
+
+The remaining tracked migrations were matched by their migration names/versions to the live ledger, including Telegram Signet, recovery keys, unique Signet names, admin settings, founder bootstrap, Contacts, MFA/session controls, Oracle story library/worldbuilding, domain core, archive publication, announcements, and policy cleanup.
+
+## RLS findings
+
+All 68 public base tables currently have RLS enabled.
+
+Three tables have no RLS policies:
+- `founder_admin_claims`: intentionally has no client access; privileges were revoked from client roles and service role. A narrowly scoped SECURITY DEFINER bootstrap RPC owns the operation.
+- `telegram_identity_links`: intended to be server-managed; table privileges are granted to service_role and no client policy exists.
+- `telegram_operations_events`: intended to be server-managed; table privileges are granted to service_role and no client policy exists.
+
+These are not accidental policy omissions. Keep them private. The application should continue using server-only credentials for these operations.
+
+## Defects found and corrected
+
+Four policy areas had unsafe or incomplete cross-record checks:
+
+1. `archive_folders_owner_insert` used an unqualified `parent_id` inside a subquery, which resolved to the inner alias and compared `p.id = p.parent_id` rather than comparing the child folder's parent reference. Nested folder creation could be incorrectly rejected.
+2. `archive_folders_owner_update` did not revalidate that a changed parent belonged to the same owner.
+3. `archive_asset_links_owner_update` checked owner and private publication state but did not revalidate every associated media/folder/story/chapter/element reference.
+4. `oracle_story_relationships_owner_all` had unqualified story references inside element subqueries, allowing the comparison to collapse into a tautology. `oracle_story_revisions_owner_all` did not verify that the referenced chapter belonged to the same story.
+
+The additive migration `20261231054740_integrity_policy_scope_fixes.sql` was applied successfully to production and recorded in Supabase. It qualifies outer references, checks same-owner and same-story relationships, and preserves existing data. Pre-apply queries returned zero invalid cross-owner/story rows.
+
+## Operational cautions
+
+- Do not run old root SQL scripts `database/netherworld_castle_completion.sql` or `database/netherworld_domain_update.sql` as migrations without reviewing them against the live schema and ledger.
+- Do not use `migration repair` to force ledger alignment. It changes history metadata, not database objects.
+- Do not reapply already-recorded migrations.
+- The successful encrypted PostgreSQL export is useful recovery coverage, but it is not a full Supabase project backup: Auth, Storage object bytes, Edge Function source, and project settings require separate export/recovery paths.
+- The three policy-less tables above must remain inaccessible to anon/authenticated roles.
+- Existing Supabase advisor findings about foreign-key indexing should be evaluated against query plans and workload before adding indexes wholesale.
+
+## Next audit items
+
+1. Recover the two applied-but-untracked migration sources from history.
+2. Review every SECURITY DEFINER function and trigger body, especially privileged bootstrap, archive moderation, Signet recovery, and session revocation functions.
+3. Run authenticated/anon integration tests for owner isolation, archive publication, nested folders, story relationships, revision ownership, Contact edits/pins, and session revocation.
+4. Reconcile root SQL scripts and seed data with the live schema without replaying them.
+5. Run CI and production deployment checks after the application changes.
+
+## Completion boundary
+
+This audit verifies the current live schema and records the policy corrections. It does not claim a clean-room rebuild has been proven, and it does not claim all application feature phases are complete. A successful migration application is not a substitute for end-to-end authorization and UI tests.
