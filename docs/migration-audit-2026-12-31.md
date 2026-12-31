@@ -12,7 +12,7 @@ Project: main Netherworld Domain Supabase project (`fjipcfsdbwxtkptxsvyy`).
 - Public tables with RLS disabled: **0**.
 - RLS-enabled public tables without policies: **3**, all intentionally private/service-managed (details below).
 - Migration ledger before this audit: **32** entries.
-- Migration ledger after this audit: **35** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, and moderation audit is `20261231055649_story_library_moderation_audit`.
+- Migration ledger after this audit: **36** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, moderation audit is `20261231055649_story_library_moderation_audit`, and private Visual Studio references are `20261231060016_oracle_story_visual_references`.
 - Repository migration directory before this audit: **26** SQL files. It now includes both new applied migrations (**28** files total); both filenames match their live migration versions.
 - No existing rows were found with cross-owner archive parent links, cross-owner archive asset references, cross-story Oracle relationships, or cross-story Oracle revision references.
 
@@ -111,3 +111,8 @@ Reviewed all current SECURITY DEFINER functions in the `public` and `private` sc
 - Member-facing private SECURITY DEFINER helpers require the caller's own authenticated identity and, where applicable, active-member or permission checks.
 
 The SQL review does not replace full multi-account authorization tests. Those remain part of CI and production acceptance.
+
+
+## Visual Studio references — 2026-12-31
+
+The additive migration `20261231060016_oracle_story_visual_references` creates an owner-scoped table linking a private Oracle story to either an approved Gallery item or a validated OTM repository media path. RLS is enabled; authenticated members can select, insert and delete only their own story references, and cannot update rows or access another member's references. The server action validates repository paths against the OTM media allowlist and checks Gallery items are public and ready before saving. CI assertions cover RLS and table grants.
