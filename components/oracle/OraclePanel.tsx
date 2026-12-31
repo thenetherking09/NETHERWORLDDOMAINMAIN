@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { OracleGalleryCommand, type OracleGalleryItem } from "@/components/oracle/OracleGalleryCommand";
+
 import {
   deleteOracleEntryAction,
   restoreOracleRevisionAction,
@@ -31,6 +34,8 @@ function utcInput(value: string | null | undefined) {
 
 export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; revisions: OracleRevision[] }) {
   const latestEntry = entries.at(-1);
+  const [attachedMedia, setAttachedMedia] = useState<OracleGalleryItem[]>([]);
+  const attachGalleryMedia = (item: OracleGalleryItem) => setAttachedMedia((current) => current.some((saved) => saved.id === item.id) ? current : [...current, item].slice(0, 8));
 
   return (
     <section className="oracle-single-chat" aria-label="Oracle writing space">
@@ -99,11 +104,14 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         )}
       </div>
 
+      <OracleGalleryCommand onAttach={attachGalleryMedia} />
       <form className="oracle-single-composer" action={saveOracleReflectionAction}>
         <label className="sr-only" htmlFor="oracle-message">Write in Oracle</label>
         <textarea id="oracle-message" name="reflection" rows={4} minLength={1} maxLength={8000} required placeholder="Begin anywhere… a premise, a rough idea, a scene, dialogue, or a fragment." />
         <input type="hidden" name="title" value="Reflection" />
         <input type="hidden" name="promptCode" value="" />
+        {attachedMedia.map((item) => item.galleryItemId ? <input key={item.id} type="hidden" name="galleryMediaId" value={item.galleryItemId} /> : item.repositoryPath ? <input key={item.id} type="hidden" name="galleryRepositoryPath" value={item.repositoryPath} /> : null)}
+        {attachedMedia.length ? <p className="oracle-chat-privacy">{attachedMedia.length} Gallery item(s) will be saved with this writing.</p> : null}
         <div className="oracle-composer-bottom"><span>Private · Saved when you send</span><button type="submit" aria-label="Save writing">↑</button></div>
       </form>
       <p className="oracle-chat-privacy">Manual writing, editing, favorites, scheduling and revision recovery are available. AI-generated replies are not enabled yet.</p>
