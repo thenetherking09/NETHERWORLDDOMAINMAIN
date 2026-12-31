@@ -124,7 +124,7 @@ begin
   ) <> 'service_role' then
     raise exception using errcode = '42501', message = 'Story moderation is server-only.';
   end if;
-  if p_decision not in ('APPROVED','REJECTED') or p_reviewer_id is null then
+  if p_decision is null or p_decision not in ('APPROVED','REJECTED') or p_reviewer_id is null then
     raise exception using errcode = '22023', message = 'A valid review decision and reviewer are required.';
   end if;
 
@@ -137,7 +137,7 @@ begin
   end if;
 
   if p_decision = 'APPROVED' then
-    select s.*, coalesce(p.display_name, p.signet, 'Netherworld Member')
+    select s, coalesce(p.display_name, p.signet, 'Netherworld Member')
       into v_story, v_author_name
     from public.oracle_stories s
     join public.profiles p on p.id = s.owner_id
