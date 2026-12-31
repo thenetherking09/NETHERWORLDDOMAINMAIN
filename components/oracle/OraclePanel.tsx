@@ -105,10 +105,10 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
       </div>
 
       <div className="oracle-composer-wrap">
-        <details className="oracle-composer-gallery">
-          <summary><span aria-hidden="true">＋</span> Add Gallery image or film <small>Search and attach media</small></summary>
+        <div className="oracle-composer-gallery">
+          <div className="oracle-composer-gallery-heading"><span aria-hidden="true">＋</span><strong>FIND GALLERY MEDIA</strong><small>Search by OTM code, title or filename</small></div>
           <OracleGalleryCommand onAttach={attachGalleryMedia} />
-        </details>
+        </div>
       <form className="oracle-single-composer" action={saveOracleReflectionAction}>
         <label className="sr-only" htmlFor="oracle-message">Write in Oracle</label>
         <textarea id="oracle-message" name="reflection" rows={4} minLength={1} maxLength={8000} required placeholder="Begin anywhere… a premise, a rough idea, a scene, dialogue, or a fragment." />
