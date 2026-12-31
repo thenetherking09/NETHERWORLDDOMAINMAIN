@@ -1640,22 +1640,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width:620px) { .oracle-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .oracle-gallery-picker-heading { align-items:flex-start; flex-direction:column; } }
 
 
-/* Gallery picker is part of the Oracle message composer, not a separate panel. */
+/* Gallery search stays visibly distinct from the writing field inside one composer. */
 .oracle-composer-wrap{width:min(100% - 32px,740px);align-self:center;margin:0 auto 14px;border:1px solid rgba(190,153,103,.35);border-radius:14px;background:#0a0908;box-shadow:0 12px 36px rgba(0,0,0,.28);overflow:hidden}
 .oracle-composer-wrap .oracle-single-composer{width:100%;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent}
-.oracle-composer-gallery{border-bottom:1px solid rgba(190,153,103,.16)}
-.oracle-composer-gallery>summary{display:flex;align-items:center;gap:9px;padding:12px 16px;color:#d7b77e;font:11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;list-style:none}
-.oracle-composer-gallery>summary::-webkit-details-marker{display:none}
-.oracle-composer-gallery>summary span{font-size:18px}
-.oracle-composer-gallery>summary small{margin-left:auto;color:#82786c;font:10px Arial,sans-serif;letter-spacing:0;text-transform:none}
-.oracle-composer-gallery[open]>summary{border-bottom:1px solid rgba(190,153,103,.12)}
-.oracle-composer-gallery .oracle-gallery-command{margin:0;padding:14px 16px 16px;border:0;background:transparent}
+.oracle-composer-gallery{padding:0 16px 13px;border-bottom:1px solid rgba(190,153,103,.16)}
+.oracle-composer-gallery-heading{display:flex;align-items:center;gap:9px;padding:12px 0;color:#d7b77e}
+.oracle-composer-gallery-heading>span{font-size:18px}
+.oracle-composer-gallery-heading strong{font:10px Arial,sans-serif;letter-spacing:.12em}
+.oracle-composer-gallery-heading small{margin-left:auto;color:#82786c;font:10px Arial,sans-serif;letter-spacing:0}
+.oracle-composer-gallery .oracle-gallery-command{margin:0;padding:0;border:0;background:transparent}
 .oracle-composer-gallery .oracle-gallery-command-heading{display:none}
-.oracle-composer-gallery .oracle-gallery-command-form{grid-template-columns:minmax(0,1fr) auto;max-width:none}
+.oracle-composer-gallery .oracle-gallery-command-form{grid-template-columns:minmax(0,1fr) auto;max-width:none;gap:8px}
 .oracle-composer-gallery .oracle-gallery-command-form label{font-size:9px}
 .oracle-composer-gallery .oracle-gallery-command-form select{min-height:40px;background:#09090a;color:#eee7dc;border:1px solid rgba(190,160,120,.32);padding:8px}
+.oracle-composer-gallery .oracle-gallery-command-form input{min-height:42px}
+.oracle-composer-gallery .oracle-gallery-command-form .auth-button{min-height:42px;padding:0 18px}
 .oracle-composer-wrap .oracle-chat-privacy{margin:0 0 8px;text-align:left}
-@media(max-width:600px){.oracle-composer-wrap{width:calc(100% - 18px)}.oracle-composer-gallery>summary small{display:none}.oracle-composer-gallery .oracle-gallery-command-form{grid-template-columns:1fr}.oracle-composer-gallery .oracle-gallery-command-form label{grid-column:auto}}
+@media(max-width:600px){.oracle-composer-wrap{width:calc(100% - 18px)}.oracle-composer-gallery-heading small{display:none}.oracle-composer-gallery .oracle-gallery-command-form{grid-template-columns:1fr}.oracle-composer-gallery .oracle-gallery-command-form label{grid-column:auto}}
 
 /* Oracle command-driven fullscreen Gallery viewer */
 .oracle-gallery-command {
