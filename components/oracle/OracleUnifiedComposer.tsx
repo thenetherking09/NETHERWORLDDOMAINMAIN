@@ -52,7 +52,8 @@ export function OracleUnifiedComposer() {
     if (instruction.wantsGallery) {
       setLoading(true);
       try {
-        const found = await searchGallery(instruction.galleryCode ?? draft);
+        const searchTerms = draft.replace(/\b(?:find|search|look up|show me|show|fetch|browse|from|in|the|gallery|image|picture|photo|film|video|otm)\b/gi, " ").replace(/\s+/g, " ").trim();
+        const found = await searchGallery((instruction.galleryCode ?? searchTerms) || draft);
         setResults(found);
         const autoSelected = found.slice(0, 8).map((item) => item.id);
         setSelected((current) => [...new Set([...current, ...autoSelected])].slice(0, 8));
