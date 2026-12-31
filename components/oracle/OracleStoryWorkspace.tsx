@@ -17,7 +17,7 @@ export function OracleStoryWorkspace({ stories, chapters, revisions, elements, l
   return (
     <section className="oracle-stories" aria-labelledby="oracle-stories-title">
       <header className="oracle-stories-heading">
-        <div><p className="eyebrow">THE PRIMARY ORACLE</p><h2 id="oracle-stories-title">Stories &amp; chapters</h2><p>Build longer works here. Keep drafts, chapters and revisions together; attach Gallery discoveries as inspiration in the chat.</p></div>
+        <div><p className="eyebrow">THE PRIMARY ORACLE</p><h2 id="oracle-stories-title">Stories &amp; chapters</h2><p>Build longer works here. Keep drafts, chapters and revisions together, and use Visual Studio to attach Gallery images and films as private story references.</p></div>
         <span>{stories.length} {stories.length === 1 ? "STORY" : "STORIES"}</span>
       </header>
       <form action={createOracleStoryAction} className="oracle-story-create">
