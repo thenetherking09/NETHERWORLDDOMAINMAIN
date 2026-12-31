@@ -12,8 +12,8 @@ Project: main Netherworld Domain Supabase project (`fjipcfsdbwxtkptxsvyy`).
 - Public tables with RLS disabled: **0**.
 - RLS-enabled public tables without policies: **3**, all intentionally private/service-managed (details below).
 - Migration ledger before this audit: **32** entries.
-- Migration ledger after this audit: **33** entries; the new policy-scope correction is recorded as `20261231054740_integrity_policy_scope_fixes`.
-- Repository migration directory before this audit: **26** SQL files. It now includes the policy-scope correction, and its filename matches the live migration version.
+- Migration ledger after this audit: **34** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes` and the moderated Story Library is `20261231055246_story_library_publication`.
+- Repository migration directory before this audit: **26** SQL files. It now includes both new applied migrations (**28** files total); both filenames match their live migration versions.
 - No existing rows were found with cross-owner archive parent links, cross-owner archive asset references, cross-story Oracle relationships, or cross-story Oracle revision references.
 
 ## Migration-history reconciliation
@@ -100,3 +100,14 @@ A further additive migration, `20261231055246_story_library_publication`, create
 The migration was applied successfully and verified in the live database. Both tables have RLS enabled. The moderation RPC has no anon or authenticated execute grant. Approval snapshots story chapters, characters/places, lore, timeline and relationships; private drafts remain private and later edits do not silently alter the published snapshot.
 
 Application routes now provide member submission controls in Oracle Story Studio, a published library at `/archive/stories`, and a moderator queue at `/admin/story-library`. End-to-end approval and publication still require a real moderator/member test account and are included in the pending browser acceptance checks.
+
+
+## Privileged function review
+
+Reviewed all current SECURITY DEFINER functions in the `public` and `private` schemas:
+- Private helper functions pin `search_path` to `pg_catalog`; privileged table references are schema-qualified.
+- Public SECURITY DEFINER RPCs are not executable by `anon` or `authenticated`; the reviewed administrative and recovery RPCs are restricted to `service_role`.
+- The story moderation RPC was tested for both its service-role gate and missing-submission guard without modifying data.
+- Member-facing private SECURITY DEFINER helpers require the caller's own authenticated identity and, where applicable, active-member or permission checks.
+
+The SQL review does not replace full multi-account authorization tests. Those remain part of CI and production acceptance.
