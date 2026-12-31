@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
 function field(form: FormData, key: string) {
   const value = form.get(key);
@@ -207,4 +208,71 @@ export async function withdrawStoryLibrarySubmissionAction(form: FormData) {
   revalidatePath("/oracle");
   revalidatePath("/admin/story-library");
   redirect("/oracle?message=story-submission-withdrawn");
+}
+
+
+export async function addOracleVisualReferenceAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const storyId = field(form, "storyId");
+  const galleryItemId = field(form, "galleryItemId");
+  const repositoryPath = field(form, "repositoryPath");
+  const suppliedTitle = field(form, "title").slice(0, 180);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storyId)) {
+    redirect("/oracle?error=visual-reference-invalid");
+  }
+  const { data: story } = await supabase.from("oracle_stories")
+    .select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
+  if (!story) redirect("/oracle?error=visual-reference-invalid");
+
+  if (repositoryPath) {
+    const imageMatch = repositoryPath.match(/^gallery\/Images\/Otm (1-1000|1001-2000)\/(\d{1,4})\.jpg$/i);
+    const imageNumber = imageMatch ? Number(imageMatch[2]) : 0;
+    const validImage = Boolean(imageMatch) && imageNumber >= 1 && imageNumber <= (imageMatch?.[1] === "1-1000" ? 1000 : 1400);
+    const validVideo = OTM_VIDEO_PATHS.includes(repositoryPath);
+    if (!validImage && !validVideo) redirect("/oracle?error=visual-reference-invalid");
+    const { error } = await supabase.from("oracle_story_visual_references").insert({
+      owner_id: ownerId,
+      story_id: storyId,
+      source_type: "REPOSITORY",
+      repository_path: repositoryPath,
+      media_type: validVideo ? "VIDEO" : "IMAGE",
+      title: suppliedTitle || repositoryPath.split("/").pop() || "Gallery reference",
+    });
+    if (error && error.code !== "23505") redirect("/oracle?error=visual-reference-save-failed");
+  } else if (galleryItemId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(galleryItemId)) {
+    const { data: item } = await supabase.from("gallery_items")
+      .select("id,title,media_asset_id,visibility_state")
+      .eq("id", galleryItemId).eq("visibility_state", "PUBLIC").maybeSingle();
+    if (!item) redirect("/oracle?error=visual-reference-invalid");
+    const { data: asset } = await supabase.from("media_assets")
+      .select("media_type,visibility_state,processing_state")
+      .eq("id", item.media_asset_id).eq("visibility_state", "PUBLIC").eq("processing_state", "READY").maybeSingle();
+    if (!asset) redirect("/oracle?error=visual-reference-invalid");
+    const { error } = await supabase.from("oracle_story_visual_references").insert({
+      owner_id: ownerId,
+      story_id: storyId,
+      source_type: "GALLERY",
+      gallery_item_id: galleryItemId,
+      media_type: asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE",
+      title: suppliedTitle || item.title || "Gallery reference",
+    });
+    if (error && error.code !== "23505") redirect("/oracle?error=visual-reference-save-failed");
+  } else {
+    redirect("/oracle?error=visual-reference-invalid");
+  }
+  revalidatePath("/oracle");
+  redirect("/oracle?message=visual-reference-added");
+}
+
+export async function deleteOracleVisualReferenceAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const referenceId = field(form, "referenceId");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(referenceId)) {
+    redirect("/oracle?error=visual-reference-invalid");
+  }
+  const { data, error } = await supabase.from("oracle_story_visual_references")
+    .delete().eq("id", referenceId).eq("owner_id", ownerId).select("id").maybeSingle();
+  if (error || !data) redirect("/oracle?error=visual-reference-delete-failed");
+  revalidatePath("/oracle");
+  redirect("/oracle?message=visual-reference-removed");
 }
