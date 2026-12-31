@@ -137,15 +137,17 @@ begin
   end if;
 
   if p_decision = 'APPROVED' then
-    select s, coalesce(p.display_name, p.signet, 'Netherworld Member')
-      into v_story, v_author_name
+    select s.* into v_story
     from public.oracle_stories s
-    join public.profiles p on p.id = s.owner_id
     where s.id = v_submission.story_id
       and s.owner_id = v_submission.submitted_by;
     if not found then
       raise exception using errcode = 'P0002', message = 'The submitted story is no longer available.';
     end if;
+    select coalesce(p.display_name, p.signet, 'Netherworld Member')
+      into v_author_name
+    from public.profiles p
+    where p.id = v_submission.submitted_by;
 
     select pg_catalog.jsonb_build_object(
       'chapters', coalesce((
