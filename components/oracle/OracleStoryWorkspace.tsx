@@ -25,11 +25,15 @@ export function OracleStoryWorkspace({ stories, chapters, revisions, elements, l
         <button type="submit">Create story + first chapter</button>
       </form>
       {stories.length ? <div className="oracle-story-list">{stories.map((story) => {
-        const storyChapters = chapters.filter((chapter) => chapter.story_id === story.id).sort((a,b) => a.chapter_order-b.chapter_order);\n        const submission = submissions.find((item) => item.story_id === story.id);
+        const storyChapters = chapters.filter((chapter) => chapter.story_id === story.id).sort((a,b) => a.chapter_order-b.chapter_order);
+        const submission = submissions.find((item) => item.story_id === story.id);
         return (
           <article className="oracle-story-card" key={story.id}>
             <header><div><span className="oracle-story-status">{story.status.replace("_"," ")}</span><h3>{story.title}</h3><p>{story.synopsis || "No synopsis yet."}</p></div><form action={deleteOracleStoryAction}><input type="hidden" name="storyId" value={story.id} /><button type="submit" aria-label={"Delete story " + story.title}>Delete story</button></form></header>
-            {story.genre ? <span className="oracle-story-genre">{story.genre}</span> : null}\n            <div className="oracle-story-publication-controls">\n              {submission ? <><span>Library review · {submission.status}</span>{submission.status === "PENDING" ? <form action={withdrawStoryLibrarySubmissionAction}><input type="hidden" name="submissionId" value={submission.id} /><button type="submit">Withdraw submission</button></form> : submission.moderator_note ? <small>{submission.moderator_note}</small> : null}</> : <form action={submitStoryToLibraryAction}><input type="hidden" name="storyId" value={story.id} /><button type="submit">Submit to Story Library for review</button></form>}\n            </div>
+            {story.genre ? <span className="oracle-story-genre">{story.genre}</span> : null}
+            <div className="oracle-story-publication-controls">
+              {submission ? <><span>Library review · {submission.status}</span>{submission.status === "PENDING" ? <form action={withdrawStoryLibrarySubmissionAction}><input type="hidden" name="submissionId" value={submission.id} /><button type="submit">Withdraw submission</button></form> : submission.moderator_note ? <small>{submission.moderator_note}</small> : null}</> : <form action={submitStoryToLibraryAction}><input type="hidden" name="storyId" value={story.id} /><button type="submit">Submit to Story Library for review</button></form>}
+            </div>
             <div className="oracle-story-tools-row">
               <a href={"/api/oracle/story-export?storyId=" + story.id}>Export story · Markdown ↓</a>
               <span>{storyChapters.length} chapters · {elements.filter((element) => element.story_id === story.id).length} world notes</span>
