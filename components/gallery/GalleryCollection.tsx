@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 
 interface MediaAsset {
   id: string;
@@ -27,12 +27,11 @@ const INITIAL_LOAD = 50;
 const LOAD_MORE = 50;
 
 export function GalleryCollection({
-  supabase,
   locationId,
 }: {
-  supabase: SupabaseClient;
   locationId: string;
 }) {
+  const supabase = createClient();
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [hasMore, setHasMore] = useState(true);
