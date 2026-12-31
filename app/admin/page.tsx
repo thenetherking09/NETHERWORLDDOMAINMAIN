@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
-import { addImageToHallOfFameAction, removeFromHallOfFameAction } from "./hall-of-fame-actions";
+import { addImageToHallOfFameAction, removeFromHallOfFameAction, saveHallOfFameQuadAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -20,6 +20,7 @@ const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
   "hof-image-added": "Image added to Hall of Fame collection.",
   "hof-image-removed": "Image removed from Hall of Fame collection.",
+  "hof-quad-saved": "Hall of Fame (4 images) saved.",
   "landing-featured": "Landing Featured collection updated.",
   "landing-featured-media": "Landing featured media updated.",
   "landing-editorial": "Landing editorial content updated.",
@@ -34,8 +35,9 @@ const errors: Record<string, string> = {
   "invalid-hof-image": "Choose a valid repository image for Hall of Fame.",
   "invalid-hof-item": "Invalid Hall of Fame item.",
   "hof-image-exists": "This image is already in the Hall of Fame collection.",
-  "hof-add-failed": "Failed to add image to Hall of Fame. Please try again.",
-  "hof-remove-failed": "Failed to remove image from Hall of Fame. Please try again.",
+  "hof-add-failed": "Failed to add image to Hall of Fame.",
+  "hof-remove-failed": "Failed to remove image from Hall of Fame.",
+  "hof-save-failed": "Failed to save Hall of Fame collection.",
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
   "invalid-featured-collection": "Choose a valid Gallery collection for Landing.",
   "invalid-featured-media": "Choose a valid OTM image or clip for the Landing feature.",
@@ -67,7 +69,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? admin.from("profiles").select("id, display_name, signet, account_status, joined_at").order("joined_at", { ascending: false }).limit(250)
       : Promise.resolve({ data: [], error: null }),
     canGallery
-      ? admin.from("gallery_items").select("id, title, media_asset_id").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true })
+      ? admin.from("gallery_items").select("id, title, media_asset_id, display_order").eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME").eq("visibility_state", "PUBLIC").order("display_order", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
     canGallery
       ? admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false })
@@ -236,50 +238,42 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {landingFeaturedMediaPath ? <p className="admin-current">Current feature: {landingFeaturedMediaPath.split("/").pop()}</p> : null}
           <button className="auth-button" type="submit">Save Featured Artwork</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">ADD TO COLLECTION</p><h2>Hall of Fame collection</h2><p>Add images and manage the collection.</p></div></div>
-        <form action={addImageToHallOfFameAction} className="admin-form">
-          <label htmlFor="hof-add-image">Add repository image</label>
-          <select id="hof-add-image" name="repositoryPath" required>
-            <option value="">Choose an image...</option>
-            {Array.from({ length: 1400 }, (_, index) => {
-              const number = index + 1;
-              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-              const path = `gallery/Images/${folder}/${number}.jpg`;
-              return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Select 4 images with their corresponding videos. All 4 display together as the Hall of Fame.</p></div></div>
+        {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
+          <form action={saveHallOfFameQuadAction} className="admin-form">
+            {Array.from({ length: 4 }, (_, slotIndex) => {
+              const item = (hofItems ?? []).find((i) => i.display_order === slotIndex + 1);
+              const asset = item ? imageById.get(item.media_asset_id) : undefined;
+              const src = asset ? imageUrlById.get(asset.id) : undefined;
+              const currentVideo = relatedVideos[item?.id ?? ""] ?? "";
+              return (
+                <div key={slotIndex} className="admin-hof-slot" style={{ marginBottom: "2rem", padding: "1.5rem", border: "1px solid #333", borderRadius: "0.5rem" }}>
+                  <h3 style={{ margin: "0 0 1rem 0", fontSize: "1rem" }}>Slot {slotIndex + 1}</h3>
+                  {src ? <Image src={src} alt="" width={480} height={320} unoptimized style={{ width: "100%", maxHeight: "200px", objectFit: "cover", borderRadius: "0.25rem", marginBottom: "1rem" }} /> : <div style={{ height: "120px", background: "#111", borderRadius: "0.25rem", marginBottom: "1rem", display: "flex", alignItems: "center", justifyContent: "center", color: "#666" }}>No image selected</div>}
+                  <label htmlFor={"hof-image-" + slotIndex}>Image</label>
+                  <input type="hidden" name={"slot_" + slotIndex + "_itemId"} value={item?.id ?? ""} />
+                  <select id={"hof-image-" + slotIndex} name={"slot_" + slotIndex + "_repositoryPath"} required defaultValue={asset?.storage_path ?? ""}>
+                    <option value="">Choose an image...</option>
+                    {Array.from({ length: 1400 }, (_, index) => {
+                      const number = index + 1;
+                      const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+                      const path = `gallery/Images/${folder}/${number}.jpg`;
+                      return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
+                    })}
+                  </select>
+                  <label htmlFor={"hof-video-" + slotIndex}>Related video</label>
+                  <select id={"hof-video-" + slotIndex} name={"slot_" + slotIndex + "_videoPath"} defaultValue={currentVideo}>
+                    <option value="">No linked video</option>
+                    {OTM_VIDEO_PATHS.map((path) => (
+                      <option key={path} value={path}>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ")}</option>
+                    ))}
+                  </select>
+                </div>
+              );
             })}
-          </select>
-          <label htmlFor="hof-add-title">Title (optional)</label>
-          <input id="hof-add-title" name="title" type="text" placeholder="Auto-generated if empty" />
-          <label htmlFor="hof-add-description">Description (optional)</label>
-          <input id="hof-add-description" name="description" type="text" placeholder="Optional description" />
-          <button className="auth-button" type="submit">Add to Hall of Fame</button>
-        </form>
-        {hofError ? <p className="admin-error">Database Hall of Fame entries could not be loaded.</p> : null}
-        <div className="admin-media-grid">
-          {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
-            const asset = imageById.get(item.media_asset_id)!;
-            const src = imageUrlById.get(asset.id);
-            return <article className={item.id === featuredItemId ? "admin-media-card is-selected" : "admin-media-card"} key={item.id}>
-              {src ? <Image src={src} alt="" width={480} height={320} unoptimized /> : <div className="admin-media-placeholder">Preview unavailable</div>}
-              <strong>{item.title}</strong>
-              {item.id === featuredItemId ? <span className="admin-selected-label">CURRENT FEATURE</span> : null}
-              <form action={saveHallOfFameRelatedVideoAction} className="admin-related-video-form">
-                <input type="hidden" name="itemId" value={item.id} />
-                <label htmlFor={"related-video-" + item.id}>Related video</label>
-                <select id={"related-video-" + item.id} name="assetId" defaultValue={relatedVideos[item.id] ?? ""}>
-                  <option value="">No linked video</option>
-                  {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
-                </select>
-                <button type="submit">Save pairing</button>
-              </form>
-              <form action={removeFromHallOfFameAction} className="admin-related-video-form" style={{ marginTop: "0.5rem" }}>
-                <input type="hidden" name="itemId" value={item.id} />
-                <button type="submit" style={{ color: "#c44", background: "none", border: "1px solid #c44", padding: "0.25rem 0.5rem", cursor: "pointer" }}>Remove from Hall of Fame</button>
-              </form>
-            </article>;
-          })}
-        </div>
-        {(hofItems ?? []).length === 0 ? <p className="admin-empty">No Hall of Fame images have been added to the collection yet.</p> : null}
+            <button className="auth-button" type="submit">Save Hall of Fame (4 images)</button>
+          </form>
+        )}
       </section> : null}
       {canGallery ? <section id="video-showcase" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase</h2><p>Select videos from the OTM collection to feature in the Video Showcase page.</p></div></div>
