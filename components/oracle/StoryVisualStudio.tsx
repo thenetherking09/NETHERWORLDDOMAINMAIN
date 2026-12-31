@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { addOracleVisualReferenceAction, deleteOracleVisualReferenceAction } from "@/app/oracle/story-actions";
 
@@ -68,7 +69,7 @@ export function StoryVisualStudio({ storyId, references }: { storyId: string; re
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
       <div className="oracle-visual-results" aria-live="polite">
         {results.map((result) => <article key={result.id}>
-          {result.type === "VIDEO" ? <video src={result.src} controls muted preload="metadata" /> : <img src={result.src} alt={result.title} loading="lazy" />}
+          {result.type === "VIDEO" ? <video src={result.src} controls muted preload="metadata" /> : <Image src={result.src} alt={result.title} width={320} height={240} unoptimized style={{ width: '100%', height: 'auto' }} />}
           <div><strong>{result.title}</strong><small>{result.folder} · {result.type}</small></div>
           <form action={addOracleVisualReferenceAction}>
             <input type="hidden" name="storyId" value={storyId} />

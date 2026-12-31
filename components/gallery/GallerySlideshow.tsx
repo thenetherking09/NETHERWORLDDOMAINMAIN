@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 
 interface SlideshowItem {
   id: string;
@@ -81,7 +82,7 @@ export function GallerySlideshow({ items, initialIndex = 0, onClose }: {
           {currentItem.type === "VIDEO" ? (
             <video src={currentItem.src} controls autoPlay playsInline />
           ) : (
-            <img src={currentItem.src} alt={currentItem.title} />
+            <Image src={currentItem.src} alt={currentItem.title} width={960} height={720} unoptimized style={{ width: '100%', height: 'auto', maxHeight: '80vh', objectFit: 'contain' }} />
           )}
         </div>
 

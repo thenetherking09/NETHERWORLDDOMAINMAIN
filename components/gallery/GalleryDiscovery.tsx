@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 
 type Item = { id: string; title: string; type: "IMAGE" | "VIDEO"; folder: string; src: string };
 
@@ -29,7 +30,7 @@ export function GalleryDiscovery() {
       </div>
       {item ? <div className="gallery-fullscreen-viewer" role="dialog" aria-modal="true" aria-label={item.title}>
         <div className="gallery-viewer-topbar"><div><span>{item.type} · {item.folder}</span><strong>{item.title}</strong></div><button type="button" className="gallery-viewer-close" onClick={() => setItem(null)} aria-label="Close">×</button></div>
-        <div className="gallery-viewer-stage">{item.type === "VIDEO" ? <video src={item.src} controls autoPlay playsInline /> : <img src={item.src} alt={item.title} />}</div>
+        <div className="gallery-viewer-stage">{item.type === "VIDEO" ? <video src={item.src} controls autoPlay playsInline /> : <Image src={item.src} alt={item.title} width={960} height={720} unoptimized style={{ width: '100%', height: 'auto', maxHeight: '80vh', objectFit: 'contain' }} />}</div>
         <div className="gallery-viewer-bottom"><span>RANDOM GALLERY DISCOVERY</span><button type="button" onClick={discover}>Discover another ↗</button><span>ESCAPE TO CLOSE</span></div>
       </div> : null}
     </>

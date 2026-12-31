@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { parseOracleInstruction } from "@/lib/oracle/intelligence";
 import { generateOracleDraft } from "@/lib/oracle/response-engine";
 import { saveOracleReflectionAction } from "@/app/oracle/actions";
@@ -191,7 +192,7 @@ export function OracleUnifiedComposer({ resolvedSettings }: { resolvedSettings: 
             const isSelected = selected.includes(item.id);
             return <article key={item.id} className={"oracle-gallery-result-card" + (isSelected ? " is-selected" : "")}>
               <div className="oracle-gallery-result-preview">
-                {item.type === "VIDEO" ? <video src={item.src} muted playsInline controls preload="metadata" /> : <img src={item.src} alt={item.title} loading="lazy" />}
+                {item.type === "VIDEO" ? <video src={item.src} muted playsInline controls preload="metadata" /> : <Image src={item.src} alt={item.title} width={320} height={240} unoptimized style={{ width: '100%', height: 'auto' }} />}
                 <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
               </div>
               <div><small>{item.folder} · {item.type}</small><strong>{item.title}</strong></div>

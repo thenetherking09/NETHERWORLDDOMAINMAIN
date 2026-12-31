@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -126,7 +127,7 @@ export async function GalleryCollection({
         <article className="gallery-hof-repository-feature">
           <span className="gallery-item-number">FEATURED HALL OF FAME WORK</span>
           <div className="gallery-hof-repository-art">
-            <img src={featuredRepositoryUrl} alt="Featured Hall of Fame repository image" loading="eager" />
+            <Image src={featuredRepositoryUrl} alt="Featured Hall of Fame repository image" width={640} height={480} unoptimized style={{ width: '100%', height: 'auto' }} />
           </div>
           <h3>{featuredRepositoryPath?.split("/").pop()?.replace(/\.jpg$/i, "").replace(/-/g, " ") ?? "Featured work"}</h3>
         </article>
