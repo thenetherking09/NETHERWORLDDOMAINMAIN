@@ -1,6 +1,7 @@
 "use client";
 
 import { OracleUnifiedComposer } from "@/components/oracle/OracleUnifiedComposer";
+import type { OracleResolvedSettings } from "@/lib/oracle/settings";
 
 import {
   deleteOracleEntryAction,
@@ -30,9 +31,8 @@ function utcInput(value: string | null | undefined) {
   return value ? new Date(value).toISOString().slice(0, 16) : "";
 }
 
-export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; revisions: OracleRevision[] }) {
+export function OraclePanel({ entries, revisions, resolvedSettings }: { entries: OracleEntry[]; revisions: OracleRevision[]; resolvedSettings: OracleResolvedSettings }) {
   const latestEntry = entries.at(-1);
-
 
   return (
     <section className="oracle-single-chat" aria-label="Oracle writing space">
@@ -101,7 +101,7 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         )}
       </div>
 
-      <OracleUnifiedComposer />
+      <OracleUnifiedComposer resolvedSettings={resolvedSettings} />
       <p className="oracle-chat-privacy">Private writing, Gallery attachments, editing, favorites, scheduling and revision recovery.</p>
     </section>
   );

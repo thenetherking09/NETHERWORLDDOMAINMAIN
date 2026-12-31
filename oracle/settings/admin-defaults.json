@@ -1,0 +1,13 @@
+{
+  "admin_defaults": {
+    "writing_style": "cinematic",
+    "creativity_level": "balanced",
+    "scene_length": "medium",
+    "detail_level": "moderate",
+    "tone_profile": "dark_fantasy",
+    "max_paragraphs": 12,
+    "enable_draft_footer": true,
+    "enable_instruction_readout": true
+  },
+  "updated_at": "2026-12-31T00:00:00Z"
+}

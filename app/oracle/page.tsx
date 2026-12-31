@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { OraclePanel } from "@/components/oracle/OraclePanel";
 import { OracleStoryWorkspace } from "@/components/oracle/OracleStoryWorkspace";
+import { OracleSettingsPanel } from "@/components/oracle/OracleSettingsPanel";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
+import { DEFAULT_ADMIN_SETTINGS, EMPTY_MEMBER_SETTINGS, resolveOracleSettings, type OracleAdminSettings, type OracleMemberSettings } from "@/lib/oracle/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Oracle | Netherworld Domain" };
@@ -69,16 +71,67 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
         { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
       ];
 
+  // Load Oracle intelligence settings
+  const [{ data: adminRow }, { data: memberRow }] = await Promise.all([
+    supabase.from("oracle_admin_settings").select("*").eq("singleton", true).maybeSingle(),
+    supabase.from("oracle_member_settings").select("*").eq("member_id", memberId).maybeSingle(),
+  ]);
+
+  const adminRaw = adminRow as Record<string, unknown> | null;
+  const memberRaw = memberRow as Record<string, unknown> | null;
+
+  const adminSettings: OracleAdminSettings = {
+    default_writing_style: (adminRaw?.default_writing_style as OracleAdminSettings["default_writing_style"]) ?? DEFAULT_ADMIN_SETTINGS.default_writing_style,
+    default_creativity_level: (adminRaw?.default_creativity_level as OracleAdminSettings["default_creativity_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_creativity_level,
+    default_scene_length: (adminRaw?.default_scene_length as OracleAdminSettings["default_scene_length"]) ?? DEFAULT_ADMIN_SETTINGS.default_scene_length,
+    default_detail_level: (adminRaw?.default_detail_level as OracleAdminSettings["default_detail_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_detail_level,
+    default_content_boundary: (adminRaw?.default_content_boundary as OracleAdminSettings["default_content_boundary"]) ?? DEFAULT_ADMIN_SETTINGS.default_content_boundary,
+    continuity_enforcement: (adminRaw?.continuity_enforcement as OracleAdminSettings["continuity_enforcement"]) ?? DEFAULT_ADMIN_SETTINGS.continuity_enforcement,
+    character_consistency: (adminRaw?.character_consistency as OracleAdminSettings["character_consistency"]) ?? DEFAULT_ADMIN_SETTINGS.character_consistency,
+    gallery_match_priority: (adminRaw?.gallery_match_priority as OracleAdminSettings["gallery_match_priority"]) ?? DEFAULT_ADMIN_SETTINGS.gallery_match_priority,
+    default_tone_profile: (adminRaw?.default_tone_profile as OracleAdminSettings["default_tone_profile"]) ?? DEFAULT_ADMIN_SETTINGS.default_tone_profile,
+    max_scene_paragraphs: (adminRaw?.max_scene_paragraphs as number) ?? DEFAULT_ADMIN_SETTINGS.max_scene_paragraphs,
+    enable_draft_footer: (adminRaw?.enable_draft_footer as boolean) ?? DEFAULT_ADMIN_SETTINGS.enable_draft_footer,
+    enable_instruction_readout: (adminRaw?.enable_instruction_readout as boolean) ?? DEFAULT_ADMIN_SETTINGS.enable_instruction_readout,
+    auto_attach_gallery: (adminRaw?.auto_attach_gallery as boolean) ?? DEFAULT_ADMIN_SETTINGS.auto_attach_gallery,
+  };
+
+  const memberSettings: OracleMemberSettings = memberRaw
+    ? {
+        writing_style: (memberRaw.writing_style as OracleMemberSettings["writing_style"]) ?? null,
+        creativity_level: (memberRaw.creativity_level as OracleMemberSettings["creativity_level"]) ?? null,
+        scene_length: (memberRaw.scene_length as OracleMemberSettings["scene_length"]) ?? null,
+        detail_level: (memberRaw.detail_level as OracleMemberSettings["detail_level"]) ?? null,
+        content_boundary: (memberRaw.content_boundary as OracleMemberSettings["content_boundary"]) ?? null,
+        continuity_enforcement: (memberRaw.continuity_enforcement as OracleMemberSettings["continuity_enforcement"]) ?? null,
+        character_consistency: (memberRaw.character_consistency as OracleMemberSettings["character_consistency"]) ?? null,
+        gallery_match_priority: (memberRaw.gallery_match_priority as OracleMemberSettings["gallery_match_priority"]) ?? null,
+        preferred_tone: (memberRaw.preferred_tone as OracleMemberSettings["preferred_tone"]) ?? null,
+        enable_draft_footer: (memberRaw.enable_draft_footer as boolean | null) ?? null,
+        enable_instruction_readout: (memberRaw.enable_instruction_readout as boolean | null) ?? null,
+        auto_attach_gallery: (memberRaw.auto_attach_gallery as boolean | null) ?? null,
+      }
+    : EMPTY_MEMBER_SETTINGS;
+
+  const resolvedSettings = resolveOracleSettings(adminSettings, memberSettings);
+
   const storyWorkspaceError = storiesError || storySubmissionsError || visualReferencesError || chaptersResult.error || revisionsResult.error ||
     elementsResult.error || loreResult.error || timelineResult.error || relationshipsResult.error;
 
   return (
     <main className="workspace-page member-area-page oracle-chat-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="oracle" />
+      {query.message ? <p className="oracle-feedback" role="status">✓ {query.message.replace(/-/g, " ")}</p> : null}
+      {query.error ? <p className="oracle-feedback-error" role="alert">✗ {query.error.replace(/-/g, " ")}</p> : null}
       <div className="oracle-chat-shell">
         {error ? <p className="auth-error" role="alert">Your Oracle conversation could not be loaded. Please refresh and try again.</p> : null}
         {entryRevisionsError ? <p className="auth-error" role="alert">Oracle revision history could not be loaded.</p> : null}
-        <OraclePanel entries={(entries ?? []) as never[]} revisions={(entryRevisions ?? []) as never[]} />
+        <OraclePanel
+          entries={(entries ?? []) as never[]}
+          revisions={(entryRevisions ?? []) as never[]}
+          resolvedSettings={resolvedSettings}
+        />
+        <OracleSettingsPanel resolved={resolvedSettings} member={memberSettings} />
         <details className="oracle-story-studio-drawer">
           <summary>Story Studio <span aria-hidden="true">＋</span></summary>
           {storyWorkspaceError ? (

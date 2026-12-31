@@ -236,6 +236,34 @@ export async function saveLandingFeaturedMediaAction(formData: FormData) {
 }
 
 
+export async function saveVideoShowcaseAction(formData: FormData) {
+  const { admin } = await requireAdminPermission("ADMIN_GALLERY");
+  
+  const videoPaths = formData.getAll("videoPaths").filter((v): v is string => typeof v === "string");
+  const titles = formData.getAll("videoTitles").filter((v): v is string => typeof v === "string");
+  const descriptions = formData.getAll("videoDescriptions").filter((v): v is string => typeof v === "string");
+  const categories = formData.getAll("videoCategories").filter((v): v is string => typeof v === "string");
+  
+  const curated = videoPaths.map((path, i) => ({
+    path,
+    title: titles[i] || "Untitled",
+    description: descriptions[i] || "",
+    category: categories[i] || "Drama",
+  })).filter((v) => v.path);
+  
+  const { error } = await admin
+    .from("site_content_settings")
+    .upsert({
+      setting_key: "video_showcase_curated",
+      setting_value: curated,
+    }, { onConflict: "setting_key" });
+  
+  if (error) redirect("/admin?error=save-failed");
+  revalidatePath("/admin");
+  revalidatePath("/video-showcase");
+  redirect("/admin?saved=video-showcase");
+}
+
 export async function saveLandingEditorialAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
   const eyebrow = value(formData, "eyebrow").slice(0, 80);
