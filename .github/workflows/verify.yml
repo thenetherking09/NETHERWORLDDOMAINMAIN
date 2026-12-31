@@ -93,6 +93,7 @@ jobs:
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231055649_story_library_moderation_audit.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231060016_oracle_story_visual_references.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231060334_story_library_visual_snapshot.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231060629_archive_link_policy_schema_compat.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/assertions.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/phase6_integration_assertions.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/story_library_assertions.sql
