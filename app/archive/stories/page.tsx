@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Story Library | Netherworld Domain" };
 
 type Chapter = { title?: string; body?: string; chapter_order?: number };
-type Snapshot = { chapters?: Chapter[]; elements?: { element_type?: string; name?: string; description?: string }[]; lore?: { title?: string; content?: string; canon_state?: string }[] };
+type VisualReference = { title?: string; media_type?: "IMAGE" | "VIDEO"; source_type?: "REPOSITORY" | "GALLERY"; repository_path?: string | null; gallery_item_id?: string | null };
+type Snapshot = { chapters?: Chapter[]; elements?: { element_type?: string; name?: string; description?: string }[]; lore?: { title?: string; content?: string; canon_state?: string }[]; visual_references?: VisualReference[] };
 
 export default async function PublicStoryLibraryPage() {
   const { profile, supabase } = await requireActiveMember();
@@ -32,10 +34,12 @@ export default async function PublicStoryLibraryPage() {
               const chapters = Array.isArray(snapshot.chapters) ? snapshot.chapters : [];
               const elements = Array.isArray(snapshot.elements) ? snapshot.elements : [];
               const lore = Array.isArray(snapshot.lore) ? snapshot.lore : [];
+              const visualReferences = Array.isArray(snapshot.visual_references) ? snapshot.visual_references : [];
               return <article className="story-library-card" key={publication.id}>
                 <header><span className="eyebrow">{publication.genre || "STORY"}</span><h2>{publication.title}</h2><p>By {publication.author_display_name}</p></header>
                 {publication.synopsis ? <p className="story-library-synopsis">{publication.synopsis}</p> : null}
                 <div className="story-library-meta"><span>{chapters.length} chapters</span><span>{elements.length} characters &amp; places</span><span>Published {new Date(publication.published_at).toLocaleDateString("en-IN")}</span></div>
+                {visualReferences.length ? <section className="story-library-visuals"><h3>Visual references</h3><div>{visualReferences.map((reference,index) => { const src = reference.repository_path ? "/api/gallery/repository-media/" + reference.repository_path.split("/").map(encodeURIComponent).join("/") : null; return <article key={index}>{src && reference.media_type === "VIDEO" ? <video src={src} controls preload="metadata" /> : src ? <a href={src} target="_blank" rel="noreferrer"><Image src={src} alt={reference.title || "Story visual reference"} width={640} height={480} unoptimized /></a> : <Link href="/gallery">Open Gallery · {reference.title || "Visual reference"}</Link>}<span>{reference.title || "Visual reference"}</span></article>; })}</div></section> : null}
                 <details className="story-library-read">
                   <summary>Read published story</summary>
                   {elements.length ? <section><h3>Characters &amp; places</h3>{elements.map((element,index) => <article key={index}><strong>{element.name}</strong><span>{element.element_type}</span>{element.description ? <p>{element.description}</p> : null}</article>)}</section> : null}
