@@ -108,6 +108,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const landingFeaturedMediaPath = settingsMap.get("landing_featured_media_path") ?? "";
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
   const hoverVideoIds = Array.isArray(hoverVideoSetting) ? hoverVideoSetting.filter((id): id is string => typeof id === "string") : [];
+  const videoShowcaseSetting = (settings ?? []).find((setting) => setting.setting_key === "video_showcase_curated")?.setting_value;
+  const videoShowcasePaths = Array.isArray(videoShowcaseSetting) ? videoShowcaseSetting.filter((v): v is string => typeof v === "string") : [];
   const collectionHoverPools = new Map(GALLERY_COLLECTIONS.map((gallery) => {
     const slug = gallery.name.toLowerCase().replace(/\s+/g, "_");
     const poolSetting = (settings ?? []).find((setting) => setting.setting_key === `gallery_hover_video_${slug}_asset_ids`)?.setting_value;
@@ -234,9 +236,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {landingFeaturedMediaPath ? <p className="admin-current">Current feature: {landingFeaturedMediaPath.split("/").pop()}</p> : null}
           <button className="auth-button" type="submit">Save Featured Artwork</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">ADD TO COLLECTION</p><h2>Add images to Hall of Fame</h2><p>Add repository OTM images to the Hall of Fame collection.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">ADD TO COLLECTION</p><h2>Hall of Fame collection</h2><p>Add images and manage the collection.</p></div></div>
         <form action={addImageToHallOfFameAction} className="admin-form">
-          <label htmlFor="hof-add-image">Select repository image</label>
+          <label htmlFor="hof-add-image">Add repository image</label>
           <select id="hof-add-image" name="repositoryPath" required>
             <option value="">Choose an image...</option>
             {Array.from({ length: 1400 }, (_, index) => {
@@ -252,33 +254,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <input id="hof-add-description" name="description" type="text" placeholder="Optional description" />
           <button className="auth-button" type="submit">Add to Hall of Fame</button>
         </form>
-        
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame featured image</h2><p>Choose any repository OTM image as the featured Hall of Fame work.</p></div></div>
-        <form action={saveFeaturedHallOfFameAction} className="admin-form">
-          <label htmlFor="hof-repository-image">Featured image from the repository Gallery</label>
-          <select id="hof-repository-image" name="repositoryPath" defaultValue={featuredRepositoryPath}>
-            <option value="">No repository image selected</option>
-            {Array.from({ length: 1400 }, (_, index) => {
-              const number = index + 1;
-              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-              const path = `gallery/Images/${folder}/${number}.jpg`;
-              return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
-            })}
-          </select>
-          {featuredRepositoryPath ? <div className="admin-hof-repository-preview"><Image src={"/api/gallery/repository-media/" + featuredRepositoryPath.split("/").map(encodeURIComponent).join("/")} alt="Current Hall of Fame selection" width={480} height={320} unoptimized /><span>Current repository selection</span></div> : null}
-          <button className="auth-button" type="submit">Save Hall of Fame image</button>
-        </form>
-        {hofError ? <p className="admin-error">Database Hall of Fame entries could not be loaded.</p> : (
-          <form action={saveFeaturedHallOfFameAction} className="admin-form">
-            <label htmlFor="hof-item">Featured image</label>
-            <select id="hof-item" name="itemId" defaultValue={featuredItemId}>
-              <option value="">No featured image</option>
-              {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
-            {featuredItemId && (hofItems ?? []).some((item) => item.id === featuredItemId) ? <p className="admin-current">Current selection: {(hofItems ?? []).find((item) => item.id === featuredItemId)?.title}</p> : null}
-            <button className="auth-button" type="submit">Save Hall of Fame image</button>
-          </form>
-        )}
+        {hofError ? <p className="admin-error">Database Hall of Fame entries could not be loaded.</p> : null}
         <div className="admin-media-grid">
           {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
             const asset = imageById.get(item.media_asset_id)!;
@@ -306,17 +282,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {(hofItems ?? []).length === 0 ? <p className="admin-empty">No Hall of Fame images have been added to the collection yet.</p> : null}
       </section> : null}
       {canGallery ? <section id="video-showcase" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase management</h2><p>Select videos from the OTM collection to feature in the Video Showcase page. Admin can curate which videos appear and their metadata.</p></div></div>
-        <form action={saveVideoShowcaseAction} className="admin-form">
-          <label htmlFor="video-showcase-paths">Selected videos (OTM clips)</label>
-          <select id="video-showcase-paths" name="videoPaths" multiple defaultValue={[]}>
-            {OTM_VIDEO_PATHS.map((path) => (
-              <option key={path} value={path}>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ")}</option>
-            ))}
-          </select>
-          <p className="admin-footnote">Hold Ctrl/Cmd to select multiple videos. Order will be preserved.</p>
-          <button className="auth-button" type="submit">Save showcase selection</button>
-        </form>
+        <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase</h2><p>Select videos from the OTM collection to feature in the Video Showcase page.</p></div></div>
+        <GalleryHoverPoolEditor
+          title="Video Showcase"
+          description="Select videos to feature in the Video Showcase page."
+          name="videoPaths"
+          options={OTM_VIDEO_PATHS.map((videoPath) => {
+            const filename = videoPath.split("/").pop() ?? videoPath;
+            const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+            return { value: videoPath, label: title, src: "/api/gallery/repository-media/" + videoPath.split("/").map(encodeURIComponent).join("/") };
+          })}
+          selectedValues={videoShowcasePaths}
+          action={saveVideoShowcaseAction}
+        />
       </section> : null}
       {canGallery ? <section id="gallery" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">MAIN GALLERY PORTAL</p><h2>Gallery hover video pool</h2><p>Choose any number of OTM repository clips for the main Gallery portal. Preview each clip before adding it to the pool.</p></div></div>
