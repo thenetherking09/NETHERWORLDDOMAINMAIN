@@ -2905,3 +2905,15 @@ body {
 .story-library-visuals img,.story-library-visuals video{width:100%;aspect-ratio:4/3;object-fit:cover;background:#050505}
 .story-library-visuals span{color:#b9a588;font-size:10px}
 @media(max-width:640px){.story-library-visuals>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Unified Oracle conversation: Gallery results are rendered inside the chat. */
+.oracle-inline-gallery{margin:16px 0 0;padding:14px;border:1px solid rgba(190,160,120,.22);background:rgba(8,7,8,.72)}
+.oracle-inline-gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#d7b77e;font:10px Arial,sans-serif;letter-spacing:.13em}
+.oracle-inline-gallery-heading span{color:#918475;font-size:10px;letter-spacing:.04em}
+.oracle-gallery-result-card.is-selected{border-color:#c6a879;box-shadow:inset 0 0 0 1px rgba(198,168,121,.18)}
+.oracle-gallery-result-preview{overflow:hidden;cursor:default}
+.oracle-gallery-result-preview video{cursor:pointer}
+.oracle-inline-gallery>.auth-button{max-width:420px;margin:16px 0 0}
+.oracle-single-composer textarea{min-height:112px}
+.oracle-single-composer .oracle-composer-bottom button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){.oracle-inline-gallery{padding:10px}.oracle-gallery-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
