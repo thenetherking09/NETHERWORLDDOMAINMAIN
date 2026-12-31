@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
-import { addImageToHallOfFameAction, removeFromHallOfFameAction, saveHallOfFameQuadAction } from "./hall-of-fame-actions";
+import { addImageToHallOfFameAction, removeFromHallOfFameAction, saveHallOfFameImagesAction, saveFeaturedImageAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -20,7 +20,8 @@ const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
   "hof-image-added": "Image added to Hall of Fame collection.",
   "hof-image-removed": "Image removed from Hall of Fame collection.",
-  "hof-quad-saved": "Hall of Fame (4 images) saved.",
+  "hof-images-saved": "Hall of Fame images updated.",
+  "featured-image-saved": "Featured image updated.",
   "landing-featured": "Landing Featured collection updated.",
   "landing-featured-media": "Landing featured media updated.",
   "landing-editorial": "Landing editorial content updated.",
@@ -218,62 +219,65 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </select>
           <button className="auth-button" type="submit">Save Landing Featured</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED ARTWORK</p><h2>Featured image or film</h2><p>Choose the image or clip displayed beside the featured collection on the Landing page. Leave blank to show the collection without artwork.</p></div></div>
-        <form action={saveLandingFeaturedMediaAction} className="admin-form">
-          <label htmlFor="landing-featured-media">Featured OTM media</label>
-          <select id="landing-featured-media" name="mediaPath" defaultValue={landingFeaturedMediaPath}>
-            <option value="">No featured artwork</option>
-            <optgroup label="OTM repository images">
-              {Array.from({ length: 1400 }, (_, index) => {
-                const number = index + 1;
-                const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-                const path = `gallery/Images/${folder}/${number}.jpg`;
-                return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
-              })}
-            </optgroup>
-            <optgroup label="OTM repository clips">
-              {OTM_VIDEO_PATHS.map((path) => <option key={path} value={path}>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ")}</option>)}
-            </optgroup>
-          </select>
-          {landingFeaturedMediaPath ? <p className="admin-current">Current feature: {landingFeaturedMediaPath.split("/").pop()}</p> : null}
-          <button className="auth-button" type="submit">Save Featured Artwork</button>
-        </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Select 4 images with their corresponding videos. All 4 display together as the Hall of Fame.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED ARTWORK</p><h2>Featured image or film</h2><p>Choose the image or clip displayed beside the featured collection on the Landing page.</p></div></div>
+        <GalleryHoverPoolEditor
+          title="Featured Artwork"
+          description="Pick one image or clip to feature on the Landing page."
+          name="mediaPath"
+          maxSelect={1}
+          options={[
+            ...Array.from({ length: 1400 }, (_, index) => {
+              const number = index + 1;
+              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+              const path = `gallery/Images/${folder}/${number}.jpg`;
+              return { value: path, label: `OTM Image ${String(number).padStart(4, "0")}`, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
+            }),
+            ...OTM_VIDEO_PATHS.map((path) => {
+              const filename = path.split("/").pop() ?? path;
+              const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+              return { value: path, label: title, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
+            }),
+          ]}
+          selectedValues={landingFeaturedMediaPath ? [landingFeaturedMediaPath] : []}
+          action={saveLandingFeaturedMediaAction}
+        />
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Select images for the Hall of Fame. Use the checklist below to preview and pick any images. Pair related videos per item after saving.</p></div></div>
         {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
-          <form action={saveHallOfFameQuadAction} className="admin-form">
-            {Array.from({ length: 4 }, (_, slotIndex) => {
-              const item = (hofItems ?? []).find((i) => i.display_order === slotIndex + 1);
-              const asset = item ? imageById.get(item.media_asset_id) : undefined;
-              const src = asset ? imageUrlById.get(asset.id) : undefined;
-              const currentVideo = relatedVideos[item?.id ?? ""] ?? "";
-              return (
-                <div key={slotIndex} className="admin-hof-slot" style={{ marginBottom: "2rem", padding: "1.5rem", border: "1px solid #333", borderRadius: "0.5rem" }}>
-                  <h3 style={{ margin: "0 0 1rem 0", fontSize: "1rem" }}>Slot {slotIndex + 1}</h3>
-                  {src ? <Image src={src} alt="" width={480} height={320} unoptimized style={{ width: "100%", maxHeight: "200px", objectFit: "cover", borderRadius: "0.25rem", marginBottom: "1rem" }} /> : <div style={{ height: "120px", background: "#111", borderRadius: "0.25rem", marginBottom: "1rem", display: "flex", alignItems: "center", justifyContent: "center", color: "#666" }}>No image selected</div>}
-                  <label htmlFor={"hof-image-" + slotIndex}>Image</label>
-                  <input type="hidden" name={"slot_" + slotIndex + "_itemId"} value={item?.id ?? ""} />
-                  <select id={"hof-image-" + slotIndex} name={"slot_" + slotIndex + "_repositoryPath"} required defaultValue={asset?.storage_path ?? ""}>
-                    <option value="">Choose an image...</option>
-                    {Array.from({ length: 1400 }, (_, index) => {
-                      const number = index + 1;
-                      const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-                      const path = `gallery/Images/${folder}/${number}.jpg`;
-                      return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
-                    })}
-                  </select>
-                  <label htmlFor={"hof-video-" + slotIndex}>Related video</label>
-                  <select id={"hof-video-" + slotIndex} name={"slot_" + slotIndex + "_videoPath"} defaultValue={currentVideo}>
-                    <option value="">No linked video</option>
-                    {OTM_VIDEO_PATHS.map((path) => (
-                      <option key={path} value={path}>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ")}</option>
-                    ))}
-                  </select>
-                </div>
-              );
+          <GalleryHoverPoolEditor
+            title="Hall of Fame Images"
+            description="Select images for the Hall of Fame collection."
+            name="repositoryPath"
+            options={Array.from({ length: 1400 }, (_, index) => {
+              const number = index + 1;
+              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+              const path = `gallery/Images/${folder}/${number}.jpg`;
+              return { value: path, label: `OTM Image ${String(number).padStart(4, "0")}`, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
             })}
-            <button className="auth-button" type="submit">Save Hall of Fame (4 images)</button>
-          </form>
+            selectedValues={(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => imageById.get(item.media_asset_id)!.storage_path ?? "")}
+            action={saveHallOfFameImagesAction}
+          />
         )}
+        {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).length > 0 ? (
+          <div className="admin-media-grid" style={{ marginTop: "1.5rem" }}>
+            {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
+              const asset = imageById.get(item.media_asset_id)!;
+              const src = imageUrlById.get(asset.id);
+              return <article className="admin-media-card" key={item.id}>
+                {src ? <Image src={src} alt="" width={480} height={320} unoptimized /> : <div className="admin-media-placeholder">Preview unavailable</div>}
+                <strong>{item.title}</strong>
+                <form action={saveHallOfFameRelatedVideoAction} className="admin-related-video-form">
+                  <input type="hidden" name="itemId" value={item.id} />
+                  <label htmlFor={"related-video-" + item.id}>Related video</label>
+                  <select id={"related-video-" + item.id} name="assetId" defaultValue={relatedVideos[item.id] ?? ""}>
+                    <option value="">No linked video</option>
+                    {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
+                  </select>
+                  <button type="submit">Save pairing</button>
+                </form>
+              </article>;
+            })}
+          </div>
+        ) : null}
       </section> : null}
       {canGallery ? <section id="video-showcase" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase</h2><p>Select videos from the OTM collection to feature in the Video Showcase page.</p></div></div>

@@ -288,3 +288,134 @@ export async function removeFromHallOfFameAction(formData: FormData) {
   revalidatePath("/admin");
   redirect("/admin?saved=hof-image-removed");
 }
+
+// Checklist-style action: takes array of repository paths, syncs HOF gallery_items
+export async function saveHallOfFameImagesAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+
+  const selectedPaths = formData.getAll("repositoryPath")
+    .filter((v): v is string => typeof v === "string")
+    .filter((p) => isValidRepositoryPath(p.trim()));
+
+  // Get existing HOF items
+  const { data: existingItems } = await admin
+    .from("gallery_items")
+    .select("id, media_asset_id, display_order")
+    .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+    .order("display_order", { ascending: true });
+
+  const existingByAsset = new Map<string, { id: string; display_order: number }>(
+    (existingItems ?? []).map((item) => [item.media_asset_id, { id: item.id, display_order: item.display_order }])
+  );
+
+  const newIds: string[] = [];
+
+  for (let i = 0; i < selectedPaths.length; i++) {
+    const repoPath = selectedPaths[i];
+    const displayOrder = i + 1;
+    const imageTitle = `OTM Image ${repoPath.split("/").pop()?.replace(/\.jpg$/i, "")}`;
+
+    // Find or create media asset
+    const { data: existingAsset } = await admin
+      .from("media_assets")
+      .select("id")
+      .eq("storage_bucket", "repository")
+      .eq("storage_path", repoPath)
+      .eq("media_type", "IMAGE")
+      .maybeSingle();
+
+    let mediaAssetId: string;
+    if (existingAsset) {
+      mediaAssetId = existingAsset.id;
+    } else {
+      const { data: newAsset, error: assetError } = await admin
+        .from("media_assets")
+        .insert({
+          owner_id: memberId,
+          storage_bucket: "repository",
+          storage_path: repoPath,
+          media_type: "IMAGE",
+          title: imageTitle,
+          visibility_state: "PUBLIC",
+          processing_state: "READY",
+          metadata: {},
+        })
+        .select("id")
+        .single();
+
+      if (assetError || !newAsset) redirect("/admin?error=hof-save-failed");
+      mediaAssetId = newAsset.id;
+    }
+
+    const existingItem = existingByAsset.get(mediaAssetId);
+
+    if (existingItem) {
+      const { error: updateError } = await admin
+        .from("gallery_items")
+        .update({
+          display_order: displayOrder,
+          title: imageTitle,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existingItem.id);
+
+      if (updateError) redirect("/admin?error=hof-save-failed");
+      newIds.push(existingItem.id);
+    } else {
+      const { data: newItem, error: insertError } = await admin
+        .from("gallery_items")
+        .insert({
+          corridor_id: "SECOND_GALLERY_HALL_OF_FAME",
+          media_asset_id: mediaAssetId,
+          title: imageTitle,
+          visibility_state: "PUBLIC",
+          display_order: displayOrder,
+          created_by: memberId,
+        })
+        .select("id")
+        .single();
+
+      if (insertError || !newItem) redirect("/admin?error=hof-save-failed");
+      newIds.push(newItem.id);
+    }
+  }
+
+  // Remove items not in selection
+  for (const item of existingItems ?? []) {
+    if (!newIds.includes(item.id)) {
+      await admin.from("gallery_items").delete().eq("id", item.id);
+    }
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/gallery/hall-of-fame");
+  redirect("/admin?saved=hof-images-saved");
+}
+
+// Single-select featured image action
+export async function saveFeaturedImageAction(formData: FormData) {
+  const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
+
+  const repositoryPath = value(formData, "repositoryPath");
+  const validPath = isValidRepositoryPath(repositoryPath);
+
+  if (repositoryPath && !validPath) redirect("/admin?error=invalid-featured-image");
+
+  const { error } = await admin
+    .from("site_content_settings")
+    .upsert(
+      {
+        setting_key: "hall_of_fame_featured_repository_path",
+        setting_value: validPath ? repositoryPath : null,
+        updated_by: memberId,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "setting_key" }
+    );
+
+  if (error) redirect("/admin?error=save-failed");
+
+  revalidatePath("/admin");
+  revalidatePath("/gallery");
+  redirect("/admin?saved=featured-image-saved");
+}
