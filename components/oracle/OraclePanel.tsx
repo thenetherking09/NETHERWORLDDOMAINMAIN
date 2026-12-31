@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { OracleGalleryCommand, type OracleGalleryItem } from "@/components/oracle/OracleGalleryCommand";
-import { parseOracleInstruction } from "@/lib/oracle/intelligence";
+import { OracleUnifiedComposer } from "@/components/oracle/OracleUnifiedComposer";
 
 import {
   deleteOracleEntryAction,
@@ -35,10 +33,7 @@ function utcInput(value: string | null | undefined) {
 
 export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; revisions: OracleRevision[] }) {
   const latestEntry = entries.at(-1);
-  const [attachedMedia, setAttachedMedia] = useState<OracleGalleryItem[]>([]);
-  const [draft, setDraft] = useState("");
-  const instruction = parseOracleInstruction(draft);
-  const attachGalleryMedia = (item: OracleGalleryItem) => setAttachedMedia((current) => current.some((saved) => saved.id === item.id) ? current : [...current, item].slice(0, 8));
+
 
   return (
     <section className="oracle-single-chat" aria-label="Oracle writing space">
@@ -107,22 +102,7 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         )}
       </div>
 
-      <div className="oracle-composer-wrap">
-        <div className="oracle-composer-gallery">
-          <div className="oracle-composer-gallery-heading"><span aria-hidden="true">＋</span><strong>FIND GALLERY MEDIA</strong><small>Search by OTM code, title or filename</small></div>
-          <OracleGalleryCommand onAttach={attachGalleryMedia} />
-        </div>
-      <form className="oracle-single-composer" action={saveOracleReflectionAction}>
-        <label className="sr-only" htmlFor="oracle-message">Write in Oracle</label>
-        <textarea id="oracle-message" name="reflection" value={draft} onChange={(event) => setDraft(event.target.value)} rows={4} minLength={1} maxLength={8000} required placeholder="Begin anywhere… a premise, a rough idea, a scene, dialogue, or a fragment." />
-        <div className="oracle-instruction-readout" aria-live="polite"><span>ORACLE UNDERSTANDS</span><strong>{instruction.label}</strong><small>{instruction.summary}</small></div>
-        <input type="hidden" name="title" value="Reflection" />
-        <input type="hidden" name="promptCode" value="" />
-        {attachedMedia.map((item) => item.galleryItemId ? <input key={item.id} type="hidden" name="galleryMediaId" value={item.galleryItemId} /> : item.repositoryPath ? <input key={item.id} type="hidden" name="galleryRepositoryPath" value={item.repositoryPath} /> : null)}
-        {attachedMedia.length ? <p className="oracle-chat-privacy">{attachedMedia.length} Gallery item(s) will be saved with this writing.</p> : null}
-        <div className="oracle-composer-bottom"><span>Private · Saved when you send</span><button type="submit" aria-label="Save writing">↑</button></div>
-      </form>
-      </div>
+      <OracleUnifiedComposer />
       <p className="oracle-chat-privacy">Private writing, Gallery attachments, editing, favorites, scheduling and revision recovery.</p>
     </section>
   );
