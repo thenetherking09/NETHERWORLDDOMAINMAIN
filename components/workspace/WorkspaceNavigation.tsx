@@ -6,8 +6,6 @@ const LINKS = [
   { href: "/workspace", label: "Landing", key: "landing" },
   { href: "/contacts", label: "Contacts", key: "contacts" },
   { href: "/gallery", label: "Gallery", key: "gallery" },
-  { href: "/video-showcase", label: "Video Showcase", key: "video-showcase" },
-  { href: "/archive", label: "Visual Archive", key: "archive" },
   { href: "/oracle", label: "Oracle", key: "oracle" },
   { href: "/operations", label: "Operations", key: "operations" },
   { href: "/workspace/security", label: "Security", key: "security" },

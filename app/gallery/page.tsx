@@ -97,6 +97,16 @@ export default async function GalleryPage() {
             />
           );
         })}
+        <a className="gallery-collection-portal" href="/gallery/video-showcase" style={{ borderColor: "#F59E0B", background: "linear-gradient(135deg, rgba(245,158,11,0.08), rgba(0,0,0,0.4))" }}>
+          <div className="gallery-portal-accent" style={{ background: "#F59E0B" }} />
+          <div className="gallery-portal-preview" aria-hidden="true">
+            <div className="gallery-portal-preview-placeholder">VIDEO</div>
+          </div>
+          <div className="gallery-portal-copy">
+            <span className="gallery-portal-name">VIDEO SHOWCASE</span>
+            <span className="gallery-portal-tagline">Curated edits from the collections.</span>
+          </div>
+        </a>
       </section>
     </main>
   );

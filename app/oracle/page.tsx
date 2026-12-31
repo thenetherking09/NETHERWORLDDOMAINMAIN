@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { OraclePanel } from "@/components/oracle/OraclePanel";
 import { OracleStoryWorkspace } from "@/components/oracle/OracleStoryWorkspace";
 import { OracleSettingsPanel } from "@/components/oracle/OracleSettingsPanel";
+import { ArchiveVisualDrawer } from "@/components/oracle/ArchiveVisualDrawer";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { DEFAULT_ADMIN_SETTINGS, EMPTY_MEMBER_SETTINGS, resolveOracleSettings, type OracleAdminSettings, type OracleMemberSettings } from "@/lib/oracle/settings";
@@ -202,6 +204,10 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
           resolvedSettings={resolvedSettings}
         />
         <OracleSettingsPanel resolved={resolvedSettings} member={memberSettings} />
+        <details className="oracle-story-studio-drawer" id="visual-archive">
+          <summary>Visual Archive <span aria-hidden="true">＋</span></summary>
+          <ArchiveVisualDrawer />
+        </details>
         <details className="oracle-story-studio-drawer">
           <summary>Story Studio <span aria-hidden="true">＋</span></summary>
           {storyWorkspaceError ? (
