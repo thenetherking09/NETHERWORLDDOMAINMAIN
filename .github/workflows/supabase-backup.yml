@@ -1,0 +1,78 @@
+name: Encrypted Supabase database backup
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-main-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "1"
+      SUPABASE_NO_UPDATE_NOTIFIER: "1"
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Supabase CLI
+        run: |
+          npm install --global supabase@3.8.0
+          supabase --version
+
+      - name: Validate backup secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_DB_URL" || "$SUPABASE_DB_URL" != postgresql://* && "$SUPABASE_DB_URL" != postgres://* ]]; then
+            echo "::error::Set SUPABASE_DB_URL to the main Supabase PostgreSQL connection string."
+            exit 1
+          fi
+          if [[ -z "$BACKUP_ENCRYPTION_PASSPHRASE" || "${#BACKUP_ENCRYPTION_PASSPHRASE}" -lt 32 ]]; then
+            echo "::error::Set BACKUP_ENCRYPTION_PASSPHRASE to a password of at least 32 characters."
+            exit 1
+          fi
+
+      - name: Dump roles, schema, and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p backup
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          tar -C backup -czf supabase-main-backup.tar.gz roles.sql schema.sql data.sql
+
+      - name: Encrypt backup with GPG
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "supabase-main-${GITHUB_RUN_ID}.tar.gz.gpg" supabase-main-backup.tar.gz
+          sha256sum "supabase-main-${GITHUB_RUN_ID}.tar.gz.gpg" > "supabase-main-${GITHUB_RUN_ID}.sha256"
+          rm -f supabase-main-backup.tar.gz
+          rm -rf backup
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: supabase-main-backup-${{ github.run_id }}
+          path: |
+            supabase-main-${{ github.run_id }}.tar.gz.gpg
+            supabase-main-${{ github.run_id }}.sha256
+          if-no-files-found: error
+          retention-days: 90
