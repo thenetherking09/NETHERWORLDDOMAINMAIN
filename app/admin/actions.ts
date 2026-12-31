@@ -223,12 +223,20 @@ export async function saveLandingFeaturedMediaAction(formData: FormData) {
   const validImage = /^gallery\/Images\/Otm (?:1-1000|1001-2000)\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\.jpg$/.test(mediaPath);
   const validVideo = OTM_VIDEO_PATHS.includes(mediaPath as (typeof OTM_VIDEO_PATHS)[number]);
   if (mediaPath && !validImage && !validVideo) redirect("/admin?error=invalid-featured-media");
-  const { error } = await admin.from("site_content_settings").upsert({
-    setting_key: "landing_featured_media_path",
-    setting_value: mediaPath || null,
-    updated_by: memberId,
-    updated_at: new Date().toISOString(),
-  });
+
+  // Auto-derive image path from video path if a video was selected
+  let imagePath: string | null = null;
+  if (validImage) {
+    imagePath = mediaPath;
+  } else if (validVideo) {
+    const { videoPathToImagePath } = await import("@/lib/gallery/repository-media");
+    imagePath = videoPathToImagePath(mediaPath);
+  }
+
+  const { error } = await admin.from("site_content_settings").upsert([
+    { setting_key: "landing_featured_media_path", setting_value: mediaPath || null, updated_by: memberId, updated_at: new Date().toISOString() },
+    { setting_key: "landing_featured_image_path", setting_value: imagePath, updated_by: memberId, updated_at: new Date().toISOString() },
+  ], { onConflict: "setting_key" });
   if (error) redirect("/admin?error=save-failed");
   revalidatePath("/admin");
   revalidatePath("/workspace");
@@ -239,7 +247,8 @@ export async function saveLandingFeaturedMediaAction(formData: FormData) {
 export async function saveVideoShowcaseAction(formData: FormData) {
   const { admin } = await requireAdminPermission("ADMIN_GALLERY");
   
-  const videoPaths = formData.getAll("videoPaths").filter((v): v is string => typeof v === "string");
+  // Use Set to deduplicate
+  const videoPaths = [...new Set(formData.getAll("videoPaths").filter((v): v is string => typeof v === "string"))];
   
   const { error } = await admin
     .from("site_content_settings")

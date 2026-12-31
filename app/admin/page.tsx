@@ -5,7 +5,7 @@ import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
 import { addImageToHallOfFameAction, removeFromHallOfFameAction, saveHallOfFameImagesAction, saveFeaturedImageAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
-import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
+import { OTM_VIDEO_PATHS, videoPathToImagePath } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
 
 export const dynamic = "force-dynamic";
@@ -219,41 +219,38 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </select>
           <button className="auth-button" type="submit">Save Landing Featured</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED ARTWORK</p><h2>Featured image or film</h2><p>Choose the image or clip displayed beside the featured collection on the Landing page.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED ARTWORK</p><h2>Featured image or film</h2><p>Choose one video clip. The corresponding image is automatically selected for the Landing page.</p></div></div>
         <GalleryHoverPoolEditor
           title="Featured Artwork"
-          description="Pick one image or clip to feature on the Landing page."
+          description="Pick one video clip to feature. The matching image is auto-selected."
           name="mediaPath"
           maxSelect={1}
-          options={[
-            ...Array.from({ length: 1400 }, (_, index) => {
-              const number = index + 1;
-              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-              const path = `gallery/Images/${folder}/${number}.jpg`;
-              return { value: path, label: `OTM Image ${String(number).padStart(4, "0")}`, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
-            }),
-            ...OTM_VIDEO_PATHS.map((path) => {
-              const filename = path.split("/").pop() ?? path;
-              const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
-              return { value: path, label: title, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
-            }),
-          ]}
+          options={OTM_VIDEO_PATHS.map((path) => {
+            const filename = path.split("/").pop() ?? path;
+            const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+            return { value: path, label: title, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
+          })}
           selectedValues={landingFeaturedMediaPath ? [landingFeaturedMediaPath] : []}
           action={saveLandingFeaturedMediaAction}
         />
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Select images for the Hall of Fame. Use the checklist below to preview and pick any images. Pair related videos per item after saving.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Select video clips for the Hall of Fame. The corresponding images are automatically added. Pair related videos per item after saving.</p></div></div>
         {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
           <GalleryHoverPoolEditor
-            title="Hall of Fame Images"
-            description="Select images for the Hall of Fame collection."
-            name="repositoryPath"
-            options={Array.from({ length: 1400 }, (_, index) => {
-              const number = index + 1;
-              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-              const path = `gallery/Images/${folder}/${number}.jpg`;
-              return { value: path, label: `OTM Image ${String(number).padStart(4, "0")}`, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
+            title="Hall of Fame Videos"
+            description="Select video clips. Corresponding images are auto-added to the collection."
+            name="videoPath"
+            options={OTM_VIDEO_PATHS.map((path) => {
+              const filename = path.split("/").pop() ?? path;
+              const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+              return { value: path, label: title, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
             })}
-            selectedValues={(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => imageById.get(item.media_asset_id)!.storage_path ?? "")}
+            selectedValues={(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
+              const asset = imageById.get(item.media_asset_id);
+              const imagePath = asset?.storage_path ?? "";
+              // Find the video path that corresponds to this image
+              const matchingVideo = OTM_VIDEO_PATHS.find(vp => videoPathToImagePath(vp) === imagePath);
+              return matchingVideo ?? imagePath;
+            })}
             action={saveHallOfFameImagesAction}
           />
         )}

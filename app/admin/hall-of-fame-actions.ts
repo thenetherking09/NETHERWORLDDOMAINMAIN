@@ -289,13 +289,19 @@ export async function removeFromHallOfFameAction(formData: FormData) {
   redirect("/admin?saved=hof-image-removed");
 }
 
-// Checklist-style action: takes array of repository paths, syncs HOF gallery_items
+// Checklist-style action: takes array of video paths, auto-derives image paths
 export async function saveHallOfFameImagesAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
 
-  const selectedPaths = formData.getAll("repositoryPath")
-    .filter((v): v is string => typeof v === "string")
-    .filter((p) => isValidRepositoryPath(p.trim()));
+  const { videoPathToImagePath } = await import("@/lib/gallery/repository-media");
+
+  const selectedVideoPaths = [...new Set(formData.getAll("videoPath")
+    .filter((v): v is string => typeof v === "string"))];
+
+  // Auto-derive image paths from video paths
+  const selectedPaths = selectedVideoPaths
+    .map(videoPathToImagePath)
+    .filter((p): p is string => p !== null && isValidRepositoryPath(p));
 
   // Get existing HOF items
   const { data: existingItems } = await admin

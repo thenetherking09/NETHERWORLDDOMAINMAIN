@@ -351,3 +351,18 @@ export const OTM_VIDEO_PATHS = [
   "gallery/Clips/Otm Clips/1393-1396 InShot_20261217_092528514.mp4",
   "gallery/Clips/Otm Clips/1397-1400 InShot_20261217_222608204.mp4"
 ] as const;
+
+/**
+ * Extract the corresponding repository image path from an OTM video clip path.
+ * Video filenames start with a range like "1293-1296 InShot..." or "1-4 Aadade...".
+ * The first number maps to the OTM image with that number.
+ * Returns null if the video path does not match the expected pattern.
+ */
+export function videoPathToImagePath(videoPath: string): string | null {
+  const match = videoPath.match(/\/(\d+)-\d+\s/);
+  if (!match) return null;
+  const imageNumber = parseInt(match[1], 10);
+  if (Number.isNaN(imageNumber) || imageNumber < 1 || imageNumber > 1400) return null;
+  const folder = imageNumber <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+  return `gallery/Images/${folder}/${imageNumber}.jpg`;
+}
