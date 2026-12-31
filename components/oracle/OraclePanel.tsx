@@ -104,7 +104,11 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         )}
       </div>
 
-      <OracleGalleryCommand onAttach={attachGalleryMedia} />
+      <div className="oracle-composer-wrap">
+        <details className="oracle-composer-gallery">
+          <summary><span aria-hidden="true">＋</span> Add Gallery image or film <small>Search and attach media</small></summary>
+          <OracleGalleryCommand onAttach={attachGalleryMedia} />
+        </details>
       <form className="oracle-single-composer" action={saveOracleReflectionAction}>
         <label className="sr-only" htmlFor="oracle-message">Write in Oracle</label>
         <textarea id="oracle-message" name="reflection" rows={4} minLength={1} maxLength={8000} required placeholder="Begin anywhere… a premise, a rough idea, a scene, dialogue, or a fragment." />
@@ -114,6 +118,7 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         {attachedMedia.length ? <p className="oracle-chat-privacy">{attachedMedia.length} Gallery item(s) will be saved with this writing.</p> : null}
         <div className="oracle-composer-bottom"><span>Private · Saved when you send</span><button type="submit" aria-label="Save writing">↑</button></div>
       </form>
+      </div>
       <p className="oracle-chat-privacy">Manual writing, editing, favorites, scheduling and revision recovery are available. AI-generated replies are not enabled yet.</p>
     </section>
   );
