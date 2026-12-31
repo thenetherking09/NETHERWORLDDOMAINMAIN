@@ -2873,3 +2873,11 @@ body {
 .oracle-visual-saved form{margin:0}
 @media(max-width:700px){.oracle-visual-search{grid-template-columns:1fr}.oracle-visual-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.oracle-visual-results{grid-template-columns:1fr}}
+
+.story-library-visuals{margin:16px 0}
+.story-library-visuals h3{color:#d9c19a;font-family:Georgia,serif;font-size:20px;font-weight:400}
+.story-library-visuals>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.story-library-visuals article{min-width:0;display:grid;gap:6px}
+.story-library-visuals img,.story-library-visuals video{width:100%;aspect-ratio:4/3;object-fit:cover;background:#050505}
+.story-library-visuals span{color:#b9a588;font-size:10px}
+@media(max-width:640px){.story-library-visuals>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
