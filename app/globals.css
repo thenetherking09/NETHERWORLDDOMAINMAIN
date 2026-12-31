@@ -2773,3 +2773,13 @@ body {
 .oracle-composer-bottom button:hover{filter:brightness(1.15)}
 .oracle-chat-privacy{margin:12px 0 0;text-align:center;color:rgba(235,228,215,.42);font:10px/1.6 Arial,sans-serif}
 @media(max-width:640px){.oracle-single-chat{min-height:calc(100svh - 150px);padding:15px}.oracle-chat-history{max-height:none;min-height:260px}.oracle-output-message{padding:13px}.oracle-chat-state{font-size:8px}.oracle-saved-message{max-width:96%}.oracle-composer-bottom>span{font-size:9px}}
+
+
+/* Optional Oracle Story Studio drawer */
+.oracle-story-studio-drawer{width:100%;flex:0 0 auto;margin:14px 0 0;border:1px solid rgba(190,160,120,.28);background:linear-gradient(145deg,rgba(32,24,22,.9),rgba(9,9,10,.96))}
+.oracle-story-studio-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:15px 19px;color:#d8bd91;font:10px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;list-style:none}
+.oracle-story-studio-drawer>summary::-webkit-details-marker{display:none}
+.oracle-story-studio-drawer>summary span{color:#c6a36e;font-size:17px}
+.oracle-story-studio-drawer[open]>summary{border-bottom:1px solid rgba(190,160,120,.2)}
+.oracle-story-studio-drawer[open]>.oracle-stories{margin:0;border:0;background:transparent}
+@media(max-width:650px){.oracle-story-studio-drawer>summary{min-height:48px;padding:13px 15px}}
