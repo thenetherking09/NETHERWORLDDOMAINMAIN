@@ -2783,3 +2783,26 @@ body {
 .oracle-story-studio-drawer[open]>summary{border-bottom:1px solid rgba(190,160,120,.2)}
 .oracle-story-studio-drawer[open]>.oracle-stories{margin:0;border:0;background:transparent}
 @media(max-width:650px){.oracle-story-studio-drawer>summary{min-height:48px;padding:13px 15px}}
+
+
+/* Oracle private entry management */
+.oracle-entry-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.oracle-entry-tags span{padding:4px 8px;border:1px solid rgba(190,160,120,.28);color:#c8ad83;font-size:10px;letter-spacing:.05em}
+.oracle-entry-intention{display:block;margin-top:7px;color:#ad9b82;font-size:11px}
+.oracle-entry-actions{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-top:13px}
+.oracle-entry-actions form{margin:0}
+.oracle-entry-actions button,.oracle-entry-tools>summary{border:1px solid rgba(190,160,120,.3);background:rgba(24,19,17,.7);color:#d4b88b;padding:8px 11px;font-size:10px;letter-spacing:.06em;cursor:pointer}
+.oracle-entry-tools{min-width:min(100%,520px)}
+.oracle-entry-tools>summary{display:inline-block;list-style:none}
+.oracle-entry-tools>summary::-webkit-details-marker{display:none}
+.oracle-entry-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;padding:14px;border:1px solid rgba(190,160,120,.2);background:rgba(8,8,9,.55)}
+.oracle-entry-edit-form label{display:grid;gap:5px;color:#bca783;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.oracle-entry-edit-form label:nth-child(2){grid-column:1/-1}
+.oracle-entry-edit-form input,.oracle-entry-edit-form textarea,.oracle-entry-edit-form select{width:100%;min-width:0;border:1px solid rgba(190,160,120,.25);background:#100f10;color:#eee2d0;padding:9px;font:inherit;letter-spacing:normal;text-transform:none}
+.oracle-entry-edit-form>button{grid-column:1/-1;justify-self:start}
+.oracle-entry-revision-list{display:grid;gap:8px;margin:12px 0}
+.oracle-entry-revision-list>strong{color:#d1b78d;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.oracle-entry-revision-list form{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(190,160,120,.14)}
+.oracle-entry-revision-list form span,.oracle-entry-no-revisions{color:#a99a87;font-size:11px}
+.oracle-entry-tools .oracle-entry-delete{margin:8px 0;color:#e4a5a0;border-color:rgba(190,100,90,.35)}
+@media(max-width:640px){.oracle-entry-edit-form{grid-template-columns:1fr}.oracle-entry-edit-form label:nth-child(2),.oracle-entry-edit-form>button{grid-column:auto}.oracle-entry-tools{min-width:100%}}
