@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
-import { saveHallOfFameImagesAction, cleanHallOfFameDuplicatesAction } from "./hall-of-fame-actions";
+import { saveHallOfFameImagesAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS, videoPathToImagePath } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -307,9 +307,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             })}
           </div>
         ) : null}
-        <form action={cleanHallOfFameDuplicatesAction} style={{ marginTop: "1rem" }}>
-          <button type="submit" style={{ background: "none", border: "1px solid #c44", color: "#c44", padding: "0.4rem 1rem", cursor: "pointer", borderRadius: "0.25rem" }}>Remove duplicate entries</button>
-        </form>
       </section> : null}
       {canGallery ? <section id="video-showcase" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase</h2><p>Select videos from the OTM collection to feature in the Video Showcase page.</p></div></div>
