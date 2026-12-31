@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
-import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction } from "./actions";
+import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -23,6 +23,7 @@ const notices: Record<string, string> = {
   announcement: "Landing announcement saved.",
   "gallery-video": "Gallery hover video pool updated.",
   "gallery-portal": "Collection portal hover video updated.",
+  "video-showcase": "Video Showcase selection updated.",
   member: "Member record updated.",
   permission: "Administrative permission updated and audited.",
 };
@@ -264,6 +265,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           })}
         </div>
         {(hofItems ?? []).length === 0 ? <p className="admin-empty">No Hall of Fame images have been added to the collection yet.</p> : null}
+      </section> : null}
+      {canGallery ? <section id="video-showcase" className="admin-section">
+        <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase management</h2><p>Select videos from the OTM collection to feature in the Video Showcase page. Admin can curate which videos appear and their metadata.</p></div></div>
+        <form action={saveVideoShowcaseAction} className="admin-form">
+          <label htmlFor="video-showcase-paths">Selected videos (OTM clips)</label>
+          <select id="video-showcase-paths" name="videoPaths" multiple defaultValue={[]}>
+            {OTM_VIDEO_PATHS.map((path) => (
+              <option key={path} value={path}>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ")}</option>
+            ))}
+          </select>
+          <p className="admin-footnote">Hold Ctrl/Cmd to select multiple videos. Order will be preserved.</p>
+          <button className="auth-button" type="submit">Save showcase selection</button>
+        </form>
       </section> : null}
       {canGallery ? <section id="gallery" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">MAIN GALLERY PORTAL</p><h2>Gallery hover video pool</h2><p>Choose any number of OTM repository clips for the main Gallery portal. Preview each clip before adding it to the pool.</p></div></div>
