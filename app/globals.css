@@ -2806,3 +2806,8 @@ body {
 .oracle-entry-revision-list form span,.oracle-entry-no-revisions{color:#a99a87;font-size:11px}
 .oracle-entry-tools .oracle-entry-delete{margin:8px 0;color:#e4a5a0;border-color:rgba(190,100,90,.35)}
 @media(max-width:640px){.oracle-entry-edit-form{grid-template-columns:1fr}.oracle-entry-edit-form label:nth-child(2),.oracle-entry-edit-form>button{grid-column:auto}.oracle-entry-tools{min-width:100%}}
+
+.oracle-chat-export-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.oracle-chat-export-links a{color:#c9ad82;border:1px solid rgba(190,160,120,.22);padding:6px 9px;font-size:9px;letter-spacing:.08em;text-decoration:none;text-transform:uppercase}
+.oracle-chat-export-links a:hover{border-color:rgba(220,185,130,.55);color:#f0d7ad}
+@media(max-width:520px){.oracle-chat-export-links{width:100%;order:3}.oracle-chat-export-links a{font-size:8px}}
