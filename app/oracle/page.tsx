@@ -32,6 +32,11 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
   const { data: storySubmissions, error: storySubmissionsError } = await supabase.from("story_library_submissions")
     .select("id,story_id,status,created_at,moderator_note")
     .eq("submitted_by", memberId).order("created_at", { ascending: false }).limit(100);
+  const { data: visualReferences, error: visualReferencesError } = storyIds.length
+    ? await supabase.from("oracle_story_visual_references")
+        .select("id,story_id,title,media_type,source_type,repository_path,gallery_item_id")
+        .eq("owner_id", memberId).in("story_id", storyIds).order("created_at", { ascending: false }).limit(500)
+    : { data: [], error: null };
   const [chaptersResult, revisionsResult, elementsResult, loreResult, timelineResult, relationshipsResult] = storyIds.length
     ? await Promise.all([
         supabase.from("oracle_story_chapters")
@@ -64,7 +69,7 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
         { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
       ];
 
-  const storyWorkspaceError = storiesError || storySubmissionsError || chaptersResult.error || revisionsResult.error ||
+  const storyWorkspaceError = storiesError || storySubmissionsError || visualReferencesError || chaptersResult.error || revisionsResult.error ||
     elementsResult.error || loreResult.error || timelineResult.error || relationshipsResult.error;
 
   return (
@@ -88,6 +93,7 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
               timeline={(timelineResult.data ?? []) as never[]}
               relationships={(relationshipsResult.data ?? []) as never[]}
               submissions={(storySubmissions ?? []) as never[]}
+              visualReferences={(visualReferences ?? []) as never[]}
             />
           )}
         </details>
