@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
 import { createClient } from "@/lib/supabase/client";
@@ -31,7 +31,7 @@ export function GalleryCollection({
 }: {
   locationId: string;
 }) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [hasMore, setHasMore] = useState(true);
