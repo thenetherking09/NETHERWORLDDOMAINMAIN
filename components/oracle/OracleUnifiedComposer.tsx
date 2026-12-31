@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { parseOracleInstruction } from "@/lib/oracle/intelligence";
 import { generateOracleDraft } from "@/lib/oracle/response-engine";
 import { saveOracleReflectionAction } from "@/app/oracle/actions";
+import type { OracleResolvedSettings } from "@/lib/oracle/settings";
+import { buildContextSummary, findRelevantStories, extractMentionedNames, extractMentionedPlaces, type StoryContext } from "@/lib/oracle/context-utils";
 
 type GalleryItem = {
   id: string;
@@ -15,15 +18,52 @@ type GalleryItem = {
   galleryItemId?: string;
 };
 
-export function OracleUnifiedComposer() {
+export function OracleUnifiedComposer({ resolvedSettings }: { resolvedSettings: OracleResolvedSettings }) {
   const [draft, setDraft] = useState("");
   const [results, setResults] = useState<GalleryItem[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [storyContexts, setStoryContexts] = useState<StoryContext[]>([]);
+  const [contextLoaded, setContextLoaded] = useState(false);
+
   const instruction = useMemo(() => parseOracleInstruction(draft), [draft]);
+
+  // Load story context on mount for continuity awareness
+  useEffect(() => {
+    if (contextLoaded) return;
+    async function loadContext() {
+      try {
+        // Load story context from the dedicated endpoint
+        const ctxResponse = await fetch("/api/oracle/story-context", { cache: "no-store" });
+        if (ctxResponse.ok) {
+          const ctxData = await ctxResponse.json();
+          if (Array.isArray(ctxData.stories)) {
+            setStoryContexts(ctxData.stories as StoryContext[]);
+          }
+        }
+      } catch {
+        // Context loading is best-effort
+      }
+      setContextLoaded(true);
+    }
+    loadContext();
+  }, [contextLoaded]);
+
   const chosen = results.filter((item) => selected.includes(item.id));
+
+  // Find relevant stories based on the current instruction
+  const relevantStories = useMemo(() => {
+    if (!storyContexts.length) return [];
+    const names = extractMentionedNames(draft);
+    const places = extractMentionedPlaces(draft);
+    const instructionNames = [...instruction.characters, ...names];
+    const instructionPlaces = [...instruction.places, ...places];
+    return findRelevantStories(storyContexts, instructionNames, instructionPlaces);
+  }, [draft, instruction, storyContexts]);
+
+  const contextSummary = useMemo(() => buildContextSummary(relevantStories), [relevantStories]);
 
   async function searchGallery(query: string) {
     const response = await fetch("/api/oracle/gallery-search?q=" + encodeURIComponent(query), { cache: "no-store" });
@@ -35,7 +75,7 @@ export function OracleUnifiedComposer() {
   async function saveWithResponse(references: GalleryItem[]) {
     const formData = new FormData();
     formData.set("title", "Oracle Draft");
-    formData.set("reflection", generateOracleDraft(draft, instruction, references));
+    formData.set("reflection", generateOracleDraft(draft, instruction, references, resolvedSettings, relevantStories));
     formData.set("promptCode", "");
     for (const item of references.slice(0, 8)) {
       if (item.galleryItemId) formData.append("galleryMediaId", item.galleryItemId);
@@ -45,10 +85,44 @@ export function OracleUnifiedComposer() {
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    if (!instruction.wantsGallery && !instruction.wantsWriting && !instruction.wantsContinue && !instruction.wantsEdit && !selected.length) return;
+    if (!instruction.wantsGallery && !instruction.wantsWriting && !instruction.wantsContinue && !instruction.wantsEdit && !selected.length && !instruction.wantsSettings && !instruction.wantsContext) return;
     event.preventDefault();
     setError("");
     setNotice("");
+
+    // Settings change — let the form submit to the action
+    if (instruction.wantsSettings && !instruction.wantsWriting && !instruction.wantsGallery) {
+      setNotice("Settings changes detected. Open Oracle intelligence settings below to apply them, or continue writing — your instruction is noted.");
+      return;
+    }
+
+    // Context query — show story context
+    if (instruction.wantsContext && !instruction.wantsWriting && !instruction.wantsGallery) {
+      if (!storyContexts.length) {
+        setNotice("No stories found in your workspace yet. Create one in Story Studio to build your world.");
+      } else {
+        const target = instruction.contextQueryTarget;
+        if (target === "characters") {
+          const allChars = storyContexts.flatMap((s) => s.characters.map((c) => `${c.name} (${s.title})`));
+          setNotice(`Your characters: ${allChars.join(", ") || "None defined yet."}`);
+        } else if (target === "places") {
+          const allPlaces = storyContexts.flatMap((s) => s.places.map((p) => `${p.name} (${s.title})`));
+          setNotice(`Your places: ${allPlaces.join(", ") || "None defined yet."}`);
+        } else if (target === "stories") {
+          setNotice(`Your stories: ${storyContexts.map((s) => `${s.title} (${s.genre || "untitled"}, ${s.chapterCount} chapters)`).join("; ")}`);
+        } else if (target === "lore") {
+          const allLore = storyContexts.flatMap((s) => s.lore.filter((l) => l.canonState === "CONFIRMED").map((l) => `${l.title} (${s.title})`));
+          setNotice(`Confirmed lore: ${allLore.join(", ") || "No confirmed lore entries yet."}`);
+        } else if (target === "timeline") {
+          const allEvents = storyContexts.flatMap((s) => s.recentTimelineEvents.map((e) => `${e.title} (${s.title})`));
+          setNotice(`Timeline events: ${allEvents.join("; ") || "No timeline events yet."}`);
+        } else {
+          setNotice(`Context loaded: ${storyContexts.length} stories, ${storyContexts.reduce((sum, s) => sum + s.characters.length, 0)} characters, ${storyContexts.reduce((sum, s) => sum + s.places.length, 0)} places.`);
+        }
+      }
+      return;
+    }
+
     if (instruction.wantsGallery) {
       setLoading(true);
       try {
@@ -90,12 +164,21 @@ export function OracleUnifiedComposer() {
     }
   }
 
+  const showReadout = resolvedSettings.enableInstructionReadout;
+
   return (
     <div className="oracle-composer-wrap">
       <form className="oracle-single-composer" action={saveOracleReflectionAction} onSubmit={submit}>
         <label className="sr-only" htmlFor="oracle-message">Write in Oracle</label>
         <textarea id="oracle-message" name="reflection" value={draft} onChange={(event) => setDraft(event.target.value)} rows={4} minLength={1} maxLength={8000} required placeholder="Ask Oracle to find Gallery media, create a scene, continue a story, or combine those instructions in one message." />
-        <div className="oracle-instruction-readout" aria-live="polite"><span>ORACLE UNDERSTANDS</span><strong>{instruction.label}</strong><small>{instruction.summary}</small></div>
+        {showReadout ? (
+          <div className="oracle-instruction-readout" aria-live="polite">
+            <span>ORACLE UNDERSTANDS</span>
+            <strong>{instruction.label}</strong>
+            <small>{instruction.summary}</small>
+            {contextSummary ? <small style={{ marginTop: 4, display: "block", borderTop: "1px solid rgba(190,153,103,.15)", paddingTop: 6 }}>Context: {relevantStories.length} relevant stories — {contextSummary.slice(0, 200)}{contextSummary.length > 200 ? "…" : ""}</small> : null}
+          </div>
+        ) : null}
         <input type="hidden" name="title" value="Reflection" />
         <input type="hidden" name="promptCode" value="" />
         <div className="oracle-composer-bottom"><span>Private · Saved when you create a draft</span><button type="submit" aria-label="Send to Oracle" disabled={loading}>{loading ? "…" : "↑"}</button></div>
@@ -109,7 +192,7 @@ export function OracleUnifiedComposer() {
             const isSelected = selected.includes(item.id);
             return <article key={item.id} className={"oracle-gallery-result-card" + (isSelected ? " is-selected" : "")}>
               <div className="oracle-gallery-result-preview">
-                {item.type === "VIDEO" ? <video src={item.src} muted playsInline controls preload="metadata" /> : <img src={item.src} alt={item.title} loading="lazy" />}
+                {item.type === "VIDEO" ? <video src={item.src} muted playsInline controls preload="metadata" /> : <Image src={item.src} alt={item.title} width={320} height={240} unoptimized style={{ width: '100%', height: 'auto' }} />}
                 <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
               </div>
               <div><small>{item.folder} · {item.type}</small><strong>{item.title}</strong></div>

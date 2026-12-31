@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 
 export type OracleGalleryItem = {
@@ -81,7 +82,7 @@ export function OracleGalleryCommand({ onAttach }: { onAttach?: (item: OracleGal
       {items.length ? <div className="oracle-gallery-results">{items.map((item,index) => (
         <article key={item.id} className="oracle-gallery-result-card">
           <button type="button" className="oracle-gallery-result-preview" onClick={() => setActiveIndex(index)} aria-label={"Open " + item.title + " in fullscreen"}>
-            {item.type === "VIDEO" ? <video src={item.src} muted playsInline preload="metadata" /> : <img src={item.src} alt={item.title} loading="lazy" />}
+            {item.type === "VIDEO" ? <video src={item.src} muted playsInline preload="metadata" /> : <Image src={item.src} alt={item.title} width={320} height={240} unoptimized style={{ width: '100%', height: 'auto' }} />}
             <span>{item.type === "VIDEO" ? "FILM" : "IMAGE"}</span>
           </button>
           <div><small>{item.folder} · {item.type}</small><strong>{item.title}</strong></div>
@@ -100,7 +101,7 @@ export function OracleGalleryCommand({ onAttach }: { onAttach?: (item: OracleGal
           </div>
           <button className="gallery-viewer-arrow gallery-viewer-previous" type="button" onClick={previous} aria-label="Previous item">‹</button>
           <div className="gallery-viewer-stage" key={activeItem.id}>
-            {activeItem.type === "VIDEO" ? <video src={activeItem.src} controls playsInline preload="auto" /> : <img src={activeItem.src} alt={activeItem.title} />}
+            {activeItem.type === "VIDEO" ? <video src={activeItem.src} controls playsInline preload="auto" /> : <Image src={activeItem.src} alt={activeItem.title} width={960} height={720} unoptimized style={{ width: '100%', height: 'auto', maxHeight: '80vh', objectFit: 'contain' }} />}
           </div>
           <button className="gallery-viewer-arrow gallery-viewer-next" type="button" onClick={next} aria-label="Next item">›</button>
           <div className="gallery-viewer-bottom"><span>← → TO NAVIGATE</span><button type="button" onClick={() => attach(activeItem)} disabled={attachedIds.includes(activeItem.id)}>{attachedIds.includes(activeItem.id) ? "Attached to message" : "＋ Attach to Oracle message"}</button><span>ESC TO CLOSE</span></div>

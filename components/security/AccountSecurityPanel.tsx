@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 
 type TotpFactor = { id: string; friendly_name?: string | null; status: "verified" | "unverified" };
@@ -153,7 +154,7 @@ export function AccountSecurityPanel() {
           )}
           {qrCode ? <div className="account-security-enrollment">
             {/* Supabase returns an SVG data URL for the TOTP enrollment QR code. */}
-            <img src={qrCode} alt="Authenticator enrollment QR code" />
+            <Image src={qrCode} alt="Authenticator enrollment QR code" width={256} height={256} unoptimized />
             <p>Can’t scan? Enter this setup key manually:</p>
             <code>{secret}</code>
             <label>Six-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
