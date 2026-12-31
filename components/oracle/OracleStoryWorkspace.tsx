@@ -1,6 +1,7 @@
 "use client";
 
 import { addOracleChapterAction, createOracleStoryAction, createOracleStoryElementAction, deleteOracleStoryAction, deleteOracleStoryElementAction, restoreOracleStoryRevisionAction, updateOracleChapterAction, saveStoryLoreAction, saveStoryTimelineAction, createOracleRelationshipAction, submitStoryToLibraryAction, withdrawStoryLibrarySubmissionAction } from "@/app/oracle/story-actions";
+import { StoryVisualStudio } from "@/components/oracle/StoryVisualStudio";
 
 type Story = { id: string; title: string; synopsis: string; genre: string; status: string; updated_at: string };
 type Chapter = { id: string; story_id: string; title: string; body: string; chapter_order: number; updated_at: string };
@@ -10,8 +11,9 @@ type Lore = { id: string; story_id: string; title: string; content: string; cano
 type TimelineEvent = { id: string; story_id: string; title: string; description: string; occurred_at: string | null; canon_state: string };
 type StoryRelationship = { id: string; story_id: string; source_element_id: string; target_element_id: string; relationship_type: string; description: string };
 type StorySubmission = { id: string; story_id: string; status: string; created_at: string; moderator_note: string };
+type VisualReference = { id: string; story_id: string; title: string; media_type: "IMAGE" | "VIDEO"; source_type: "REPOSITORY" | "GALLERY"; repository_path: string | null; gallery_item_id: string | null };
 
-export function OracleStoryWorkspace({ stories, chapters, revisions, elements, lore, timeline, relationships, submissions }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[]; lore: Lore[]; timeline: TimelineEvent[]; relationships: StoryRelationship[]; submissions: StorySubmission[] }) {
+export function OracleStoryWorkspace({ stories, chapters, revisions, elements, lore, timeline, relationships, submissions, visualReferences }: { stories: Story[]; chapters: Chapter[]; revisions: Revision[]; elements: StoryElement[]; lore: Lore[]; timeline: TimelineEvent[]; relationships: StoryRelationship[]; submissions: StorySubmission[]; visualReferences: VisualReference[] }) {
   return (
     <section className="oracle-stories" aria-labelledby="oracle-stories-title">
       <header className="oracle-stories-heading">
@@ -27,6 +29,7 @@ export function OracleStoryWorkspace({ stories, chapters, revisions, elements, l
       {stories.length ? <div className="oracle-story-list">{stories.map((story) => {
         const storyChapters = chapters.filter((chapter) => chapter.story_id === story.id).sort((a,b) => a.chapter_order-b.chapter_order);
         const submission = submissions.find((item) => item.story_id === story.id);
+        const storyVisualReferences = visualReferences.filter((item) => item.story_id === story.id);
         return (
           <article className="oracle-story-card" key={story.id}>
             <header><div><span className="oracle-story-status">{story.status.replace("_"," ")}</span><h3>{story.title}</h3><p>{story.synopsis || "No synopsis yet."}</p></div><form action={deleteOracleStoryAction}><input type="hidden" name="storyId" value={story.id} /><button type="submit" aria-label={"Delete story " + story.title}>Delete story</button></form></header>
@@ -34,6 +37,7 @@ export function OracleStoryWorkspace({ stories, chapters, revisions, elements, l
             <div className="oracle-story-publication-controls">
               {submission ? <><span>Library review · {submission.status}</span>{submission.status === "PENDING" ? <form action={withdrawStoryLibrarySubmissionAction}><input type="hidden" name="submissionId" value={submission.id} /><button type="submit">Withdraw submission</button></form> : submission.moderator_note ? <small>{submission.moderator_note}</small> : null}</> : <form action={submitStoryToLibraryAction}><input type="hidden" name="storyId" value={story.id} /><button type="submit">Submit to Story Library for review</button></form>}
             </div>
+            <StoryVisualStudio storyId={story.id} references={storyVisualReferences} />
             <div className="oracle-story-tools-row">
               <a href={"/api/oracle/story-export?storyId=" + story.id}>Export story · Markdown ↓</a>
               <span>{storyChapters.length} chapters · {elements.filter((element) => element.story_id === story.id).length} world notes</span>
