@@ -88,3 +88,15 @@ The additive migration `20261231054740_integrity_policy_scope_fixes.sql` was app
 ## Completion boundary
 
 This audit verifies the current live schema and records the policy corrections. It does not claim a clean-room rebuild has been proven, and it does not claim all application feature phases are complete. A successful migration application is not a substitute for end-to-end authorization and UI tests.
+
+
+## Story Library addition — 2026-12-31
+
+A further additive migration, `20261231055246_story_library_publication`, creates:
+- `story_library_submissions`: member-owned pending submissions, with member withdrawal and moderator-only review visibility.
+- `story_library_publications`: read-only published snapshots visible to active members, with ownership/admin visibility for moderation.
+- `admin_review_story_library_submission`: a SECURITY DEFINER moderation RPC executable only by `service_role`. The application calls it only after `ADMIN_MODERATION` permission is checked server-side.
+
+The migration was applied successfully and verified in the live database. Both tables have RLS enabled. The moderation RPC has no anon or authenticated execute grant. Approval snapshots story chapters, characters/places, lore, timeline and relationships; private drafts remain private and later edits do not silently alter the published snapshot.
+
+Application routes now provide member submission controls in Oracle Story Studio, a published library at `/archive/stories`, and a moderator queue at `/admin/story-library`. End-to-end approval and publication still require a real moderator/member test account and are included in the pending browser acceptance checks.
