@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
@@ -14,28 +13,28 @@ export type GalleryMediaItem = {
   repositoryPath: string;
 };
 
-const PAGE_SIZE = 48;
+const INITIAL_LOAD = 50;
+const LOAD_MORE = 50;
 
 export function RepositoryGalleryViewer({
   items,
-  page,
   favoritePaths,
   lastViewedPath,
 }: {
   items: GalleryMediaItem[];
-  page: number;
   favoritePaths: string[];
   lastViewedPath?: string | null;
 }) {
-  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const currentPage = Math.min(Math.max(1, page), pageCount);
-  const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [isSlideshow, setIsSlideshow] = useState(false);
   const viewerRef = useRef<HTMLDivElement>(null);
   const activeItem = activeIndex === null ? null : items[activeIndex];
   const favorites = new Set(favoritePaths);
   const resumeIndex = lastViewedPath ? items.findIndex((item) => item.repositoryPath === lastViewedPath) : -1;
+  const hasMore = visibleCount < items.length;
+  const visibleItems = items.slice(0, visibleCount);
 
   function openItem(index: number) {
     const item = items[index];
@@ -88,6 +87,23 @@ export function RepositoryGalleryViewer({
     };
   }, [activeIndex, closeViewer, showNext, showPrevious]);
 
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + LOAD_MORE, items.length));
+        }
+      },
+      { rootMargin: "200px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, items.length]);
+
   const viewer = activeItem ? createPortal(
     <div
       ref={viewerRef}
@@ -131,8 +147,8 @@ export function RepositoryGalleryViewer({
     <>
       {resumeIndex >= 0 ? <div className="gallery-resume-bar"><span>CONTINUE WHERE YOU LEFT OFF · {items[resumeIndex].title}</span><button type="button" onClick={() => openItem(resumeIndex)}>Resume viewing ↗</button></div> : null}
       <div className="gallery-unified-grid" aria-label="All OTM gallery media">
-        {pageItems.map((item, pageIndex) => {
-          const index = (currentPage - 1) * PAGE_SIZE + pageIndex;
+        {visibleItems.map((item, pageIndex) => {
+          const index = pageIndex;
           const isFavorite = favorites.has(item.repositoryPath);
           return (
             <div className={`gallery-unified-item ${pageIndex === 0 && item.type === "VIDEO" ? "gallery-unified-item-lead-film" : ""}`} key={item.id}>
@@ -169,12 +185,16 @@ export function RepositoryGalleryViewer({
         })}
       </div>
 
-      <div className="gallery-repository-pagination">
-        <span>{items.length.toLocaleString("en-IN")} ITEMS · PAGE {currentPage} OF {pageCount}</span>
-        <div>
-          {currentPage > 1 ? <Link href={`/gallery/otm?page=${currentPage - 1}`}>← Previous</Link> : <span />}
-          {currentPage < pageCount ? <Link href={`/gallery/otm?page=${currentPage + 1}`}>Next →</Link> : <span />}
-        </div>
+      <div className="gallery-infinite-scroll">
+        {hasMore ? (
+          <div ref={sentinelRef} className="gallery-load-more-sentinel">
+            <span className="gallery-loading-indicator">Loading more items…</span>
+          </div>
+        ) : (
+          <div className="gallery-all-loaded">
+            All {items.length.toLocaleString("en-IN")} items loaded
+          </div>
+        )}
       </div>
       {viewer}
     </>

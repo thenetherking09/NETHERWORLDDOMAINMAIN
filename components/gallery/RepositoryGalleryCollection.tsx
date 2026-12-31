@@ -16,7 +16,7 @@ function displayName(path: string) {
   return filename.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export async function RepositoryGalleryCollection({ page, supabase }: { page: number; supabase: import("@supabase/supabase-js").SupabaseClient }) {
+export async function RepositoryGalleryCollection({ supabase }: { supabase: import("@supabase/supabase-js").SupabaseClient }) {
   const imageItems: GalleryMediaItem[] = Array.from({ length: IMAGE_COUNT }, (_, index) => {
     const number = index + 1;
     const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
@@ -64,7 +64,7 @@ export async function RepositoryGalleryCollection({ page, supabase }: { page: nu
         </div>
         <span className="gallery-repository-count">{items.length.toLocaleString("en-IN")} ITEMS</span>
       </div>
-      <RepositoryGalleryViewer items={items} page={page} favoritePaths={favoritePaths} lastViewedPath={lastView?.repository_path ?? null} />
+      <RepositoryGalleryViewer items={items} favoritePaths={favoritePaths} lastViewedPath={lastView?.repository_path ?? null} />
     </section>
   );
 }

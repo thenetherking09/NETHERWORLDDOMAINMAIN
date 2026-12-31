@@ -18,10 +18,8 @@ function titleFor(path: string) {
   return (path.split("/").pop() ?? path).replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
 }
 
-export default async function GalleryFavoritesPage({ searchParams }: {
-  searchParams: Promise<{ page?: string }>;
-}) {
-  const [{ supabase, profile, memberId }, query] = await Promise.all([requireActiveMember(), searchParams]);
+export default async function GalleryFavoritesPage() {
+  const { supabase, profile, memberId } = await requireActiveMember();
   const { data: rows, error } = await supabase.from("gallery_favorites")
     .select("repository_path,media_kind,collection_code")
     .eq("member_id", memberId).order("created_at", { ascending: false });
@@ -52,8 +50,6 @@ export default async function GalleryFavoritesPage({ searchParams }: {
     if (!asset || !exhibit || !src || asset.media_type !== row.media_kind) return [];
     return [{ id: path, repositoryPath: path, src, title: exhibit.title || asset.title || "Gallery exhibit", type: asset.media_type as "IMAGE" | "VIDEO" }];
   });
-  const parsedPage = Number(query.page);
-  const page = Number.isFinite(parsedPage) ? Math.max(1, Math.floor(parsedPage)) : 1;
   const { data: lastView } = await supabase.from("gallery_view_history").select("repository_path")
     .eq("member_id", memberId).order("viewed_at", { ascending: false }).limit(1).maybeSingle();
 
@@ -68,7 +64,7 @@ export default async function GalleryFavoritesPage({ searchParams }: {
               <div><p className="eyebrow">YOUR PERSONAL COLLECTION</p><h2 id="gallery-favorites-title">Saved favorites</h2><p>Images and films you have saved across the Gallery.</p></div>
               <span className="gallery-repository-count">{items.length.toLocaleString("en-IN")} SAVED</span>
             </div>
-            <RepositoryGalleryViewer items={items} page={page} favoritePaths={items.map((item) => item.repositoryPath)} lastViewedPath={lastView?.repository_path ?? null} />
+            <RepositoryGalleryViewer items={items} favoritePaths={items.map((item) => item.repositoryPath)} lastViewedPath={lastView?.repository_path ?? null} />
           </section>
         ) : (
           <section className="gallery-panel gallery-panel-unavailable">

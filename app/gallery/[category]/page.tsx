@@ -24,14 +24,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: gallery ? `${gallery.name} | Gallery | Netherworld Domain` : "Gallery | Netherworld Domain" };
 }
 
-export default async function GalleryCollectionPage({ params, searchParams }: PageProps) {
-  const [{ category }, query] = await Promise.all([params, searchParams]);
+export default async function GalleryCollectionPage({ params }: PageProps) {
+  const [{ category }] = await Promise.all([params]);
   const gallery = GALLERY_COLLECTIONS.find((item) => slugify(item.name) === category);
   if (!gallery) notFound();
 
   const { supabase, profile } = await requireActiveMember();
-  const parsedPage = Number(query.page);
-  const page = Number.isFinite(parsedPage) ? Math.max(1, Math.floor(parsedPage)) : 1;
 
   return (
     <main className="workspace-page member-area-page">
@@ -41,9 +39,9 @@ export default async function GalleryCollectionPage({ params, searchParams }: Pa
       </div>
       <div className="member-page-content">
         {gallery.id === "SECOND_GALLERY_OTM" ? (
-          <RepositoryGalleryCollection page={page} supabase={supabase} />
+          <RepositoryGalleryCollection supabase={supabase} />
         ) : (
-          <GalleryCollection supabase={supabase} locationId={gallery.id} page={page} />
+          <GalleryCollection supabase={supabase} locationId={gallery.id} />
         )}
       </div>
     </main>
