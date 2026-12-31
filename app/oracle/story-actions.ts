@@ -227,7 +227,7 @@ export async function addOracleVisualReferenceAction(form: FormData) {
   if (repositoryPath) {
     const imageMatch = repositoryPath.match(/^gallery\/Images\/Otm (1-1000|1001-2000)\/(\d{1,4})\.jpg$/i);
     const imageNumber = imageMatch ? Number(imageMatch[2]) : 0;
-    const validImage = Boolean(imageMatch) && imageNumber >= 1 && imageNumber <= (imageMatch?.[1] === "1-1000" ? 1000 : 1400);
+    const validImage = Boolean(imageMatch) && (imageMatch?.[1] === "1-1000" ? imageNumber >= 1 && imageNumber <= 1000 : imageNumber >= 1001 && imageNumber <= 1400);
     const validVideo = OTM_VIDEO_PATHS.includes(repositoryPath);
     if (!validImage && !validVideo) redirect("/oracle?error=visual-reference-invalid");
     const { error } = await supabase.from("oracle_story_visual_references").insert({
