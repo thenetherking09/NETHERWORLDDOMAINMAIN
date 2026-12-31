@@ -12,7 +12,7 @@ Project: main Netherworld Domain Supabase project (`fjipcfsdbwxtkptxsvyy`).
 - Public tables with RLS disabled: **0**.
 - RLS-enabled public tables without policies: **3**, all intentionally private/service-managed (details below).
 - Migration ledger before this audit: **32** entries.
-- Migration ledger after this audit: **37** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, moderation audit is `20261231055649_story_library_moderation_audit`, private Visual Studio references are `20261231060016_oracle_story_visual_references`, and visual publication snapshots are `20261231060334_story_library_visual_snapshot`.
+- Migration ledger after this audit: **38** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, moderation audit is `20261231055649_story_library_moderation_audit`, private Visual Studio references are `20261231060016_oracle_story_visual_references`, visual publication snapshots are `20261231060334_story_library_visual_snapshot`, and archive state-column compatibility is `20261231060629_archive_link_policy_schema_compat`.
 - Repository migration directory before this audit: **26** SQL files. It now includes both new applied migrations (**28** files total); both filenames match their live migration versions.
 - No existing rows were found with cross-owner archive parent links, cross-owner archive asset references, cross-story Oracle relationships, or cross-story Oracle revision references.
 
@@ -119,3 +119,8 @@ The additive migration `20261231060016_oracle_story_visual_references` creates a
 
 
 The follow-up migration `20261231060334_story_library_visual_snapshot` adds saved Visual Studio references to approved Story Library publication snapshots. The public reader can now display repository-backed images and films alongside the approved story text.
+
+
+## Schema compatibility correction
+
+The isolated CI database is assembled from the repository's consolidated baseline and uses `archive_asset_links.visibility_state`, while the live Supabase project currently has `archive_asset_links.publication_state`. The first CI run exposed this drift. The policy migration is now dynamic: it detects and uses the existing state column instead of assuming one name. The follow-up migration `20261231060629_archive_link_policy_schema_compat` was applied to production, and CI now applies both migrations and asserts that the policy checks the correct state column. No production data or columns were changed for this compatibility fix.
