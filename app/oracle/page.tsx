@@ -25,7 +25,7 @@ export default async function OraclePage() {
         .order("saved_at", { ascending: false }).limit(500)
     : { data: [], error: null };
 
-  const storyIds = (stories ?? []).map((story) => story.id);
+  const storyIds = (stories ?? []).map((story) => story.id);\n  const { data: storySubmissions, error: storySubmissionsError } = await supabase.from("story_library_submissions")\n    .select("id,story_id,status,created_at,moderator_note")\n    .eq("submitted_by", memberId).order("created_at", { ascending: false }).limit(100);
   const [chaptersResult, revisionsResult, elementsResult, loreResult, timelineResult, relationshipsResult] = storyIds.length
     ? await Promise.all([
         supabase.from("oracle_story_chapters")
@@ -58,7 +58,7 @@ export default async function OraclePage() {
         { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
       ];
 
-  const storyWorkspaceError = storiesError || chaptersResult.error || revisionsResult.error ||
+  const storyWorkspaceError = storiesError || storySubmissionsError || chaptersResult.error || revisionsResult.error ||
     elementsResult.error || loreResult.error || timelineResult.error || relationshipsResult.error;
 
   return (
