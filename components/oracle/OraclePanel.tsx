@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { OracleGalleryCommand, type OracleGalleryItem } from "@/components/oracle/OracleGalleryCommand";
+import { parseOracleInstruction } from "@/lib/oracle/intelligence";
 
 import {
   deleteOracleEntryAction,
@@ -35,6 +36,8 @@ function utcInput(value: string | null | undefined) {
 export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; revisions: OracleRevision[] }) {
   const latestEntry = entries.at(-1);
   const [attachedMedia, setAttachedMedia] = useState<OracleGalleryItem[]>([]);
+  const [draft, setDraft] = useState("");
+  const instruction = parseOracleInstruction(draft);
   const attachGalleryMedia = (item: OracleGalleryItem) => setAttachedMedia((current) => current.some((saved) => saved.id === item.id) ? current : [...current, item].slice(0, 8));
 
   return (
@@ -111,7 +114,8 @@ export function OraclePanel({ entries, revisions }: { entries: OracleEntry[]; re
         </div>
       <form className="oracle-single-composer" action={saveOracleReflectionAction}>
         <label className="sr-only" htmlFor="oracle-message">Write in Oracle</label>
-        <textarea id="oracle-message" name="reflection" rows={4} minLength={1} maxLength={8000} required placeholder="Begin anywhere… a premise, a rough idea, a scene, dialogue, or a fragment." />
+        <textarea id="oracle-message" name="reflection" value={draft} onChange={(event) => setDraft(event.target.value)} rows={4} minLength={1} maxLength={8000} required placeholder="Begin anywhere… a premise, a rough idea, a scene, dialogue, or a fragment." />
+        <div className="oracle-instruction-readout" aria-live="polite"><span>ORACLE UNDERSTANDS</span><strong>{instruction.label}</strong><small>{instruction.summary}</small></div>
         <input type="hidden" name="title" value="Reflection" />
         <input type="hidden" name="promptCode" value="" />
         {attachedMedia.map((item) => item.galleryItemId ? <input key={item.id} type="hidden" name="galleryMediaId" value={item.galleryItemId} /> : item.repositoryPath ? <input key={item.id} type="hidden" name="galleryRepositoryPath" value={item.repositoryPath} /> : null)}
