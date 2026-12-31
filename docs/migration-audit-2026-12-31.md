@@ -124,3 +124,6 @@ The follow-up migration `20261231060334_story_library_visual_snapshot` adds save
 ## Schema compatibility correction
 
 The isolated CI database is assembled from the repository's consolidated baseline and uses `archive_asset_links.visibility_state`, while the live Supabase project currently has `archive_asset_links.publication_state`. The first CI run exposed this drift. The policy migration is now dynamic: it detects and uses the existing state column instead of assuming one name. The follow-up migration `20261231060629_archive_link_policy_schema_compat` was applied to production, and CI now applies both migrations and asserts that the policy checks the correct state column. No production data or columns were changed for this compatibility fix.
+
+
+The CI database setup previously omitted the four Phase 2 Archive migrations, even though the production schema includes their publication-state column and moderation functions. The workflow now applies the full ordered Archive migration chain before the new policy and Story Library migrations, so the isolated schema test follows the actual dependency order instead of relying only on the consolidated baseline.
