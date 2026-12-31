@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveFeaturedHallOfFameAction, saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
+import { addImageToHallOfFameAction, removeFromHallOfFameAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -17,6 +18,8 @@ function isScheduledAnnouncement(publishAt: string): boolean {
 type Search = { saved?: string; error?: string };
 const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
+  "hof-image-added": "Image added to Hall of Fame collection.",
+  "hof-image-removed": "Image removed from Hall of Fame collection.",
   "landing-featured": "Landing Featured collection updated.",
   "landing-featured-media": "Landing featured media updated.",
   "landing-editorial": "Landing editorial content updated.",
@@ -28,6 +31,11 @@ const notices: Record<string, string> = {
   permission: "Administrative permission updated and audited.",
 };
 const errors: Record<string, string> = {
+  "invalid-hof-image": "Choose a valid repository image for Hall of Fame.",
+  "invalid-hof-item": "Invalid Hall of Fame item.",
+  "hof-image-exists": "This image is already in the Hall of Fame collection.",
+  "hof-add-failed": "Failed to add image to Hall of Fame. Please try again.",
+  "hof-remove-failed": "Failed to remove image from Hall of Fame. Please try again.",
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
   "invalid-featured-collection": "Choose a valid Gallery collection for Landing.",
   "invalid-featured-media": "Choose a valid OTM image or clip for the Landing feature.",
@@ -218,7 +226,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {landingFeaturedMediaPath ? <p className="admin-current">Current feature: {landingFeaturedMediaPath.split("/").pop()}</p> : null}
           <button className="auth-button" type="submit">Save Featured Artwork</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame image</h2><p>Choose any repository OTM image as the featured Hall of Fame work.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">ADD TO COLLECTION</p><h2>Add images to Hall of Fame</h2><p>Add repository OTM images to the Hall of Fame collection.</p></div></div>
+        <form action={addImageToHallOfFameAction} className="admin-form">
+          <label htmlFor="hof-add-image">Select repository image</label>
+          <select id="hof-add-image" name="repositoryPath" required>
+            <option value="">Choose an image...</option>
+            {Array.from({ length: 1400 }, (_, index) => {
+              const number = index + 1;
+              const folder = number <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+              const path = `gallery/Images/${folder}/${number}.jpg`;
+              return <option key={path} value={path}>OTM Image {String(number).padStart(4, "0")}</option>;
+            })}
+          </select>
+          <label htmlFor="hof-add-title">Title (optional)</label>
+          <input id="hof-add-title" name="title" type="text" placeholder="Auto-generated if empty" />
+          <label htmlFor="hof-add-description">Description (optional)</label>
+          <input id="hof-add-description" name="description" type="text" placeholder="Optional description" />
+          <button className="auth-button" type="submit">Add to Hall of Fame</button>
+        </form>
+        
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame featured image</h2><p>Choose any repository OTM image as the featured Hall of Fame work.</p></div></div>
         <form action={saveFeaturedHallOfFameAction} className="admin-form">
           <label htmlFor="hof-repository-image">Featured image from the repository Gallery</label>
           <select id="hof-repository-image" name="repositoryPath" defaultValue={featuredRepositoryPath}>
