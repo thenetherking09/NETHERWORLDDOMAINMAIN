@@ -21,7 +21,7 @@ jobs:
       SUPABASE_NO_UPDATE_NOTIFIER: "1"
     steps:
       - name: Check out main
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d275ba98c2539fd
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
 
