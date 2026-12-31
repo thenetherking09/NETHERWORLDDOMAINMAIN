@@ -127,10 +127,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const imageById = new Map((imageAssets ?? []).map((asset) => [asset.id, asset]));
   const [imagePreviews, videoPreviews] = await Promise.all([
     Promise.all((imageAssets ?? []).map(async (asset) => {
+      if (asset.storage_bucket === "repository") {
+        const encodedPath = asset.storage_path.split("/").map((part: string) => encodeURIComponent(part)).join("/");
+        return [asset.id, `/api/gallery/repository-media/${encodedPath}`] as const;
+      }
       const { data } = await admin.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 1800);
       return [asset.id, data?.signedUrl ?? ""] as const;
     })),
     Promise.all((videos ?? []).map(async (asset) => {
+      if (asset.storage_bucket === "repository") {
+        const encodedPath = asset.storage_path.split("/").map((part: string) => encodeURIComponent(part)).join("/");
+        return [asset.id, `/api/gallery/repository-media/${encodedPath}`] as const;
+      }
       const { data } = await admin.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 1800);
       return [asset.id, data?.signedUrl ?? ""] as const;
     })),
@@ -287,6 +295,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
                 </select>
                 <button type="submit">Save pairing</button>
+              </form>
+              <form action={removeFromHallOfFameAction} className="admin-related-video-form" style={{ marginTop: "0.5rem" }}>
+                <input type="hidden" name="itemId" value={item.id} />
+                <button type="submit" style={{ color: "#c44", background: "none", border: "1px solid #c44", padding: "0.25rem 0.5rem", cursor: "pointer" }}>Remove from Hall of Fame</button>
               </form>
             </article>;
           })}

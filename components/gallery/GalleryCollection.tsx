@@ -13,6 +13,17 @@ interface MediaAsset {
   processing_state: string;
 }
 
+function encodePath(path: string) {
+  return path.split("/").map((part) => encodeURIComponent(part)).join("/");
+}
+
+function getMediaSrc(asset: MediaAsset): string | undefined {
+  if (asset.storage_bucket === "repository") {
+    return `/api/gallery/repository-media/${encodePath(asset.storage_path)}`;
+  }
+  return undefined; // Will use signed URL for Supabase storage assets
+}
+
 interface GalleryItem {
   id: string;
   media_asset_id: string;
@@ -86,7 +97,7 @@ export function GalleryCollection({
     const newUrls = new Map<string, string>();
     await Promise.all(
       assetList
-        .filter((asset) => asset.processing_state === "READY")
+        .filter((asset) => asset.processing_state === "READY" && asset.storage_bucket !== "repository")
         .map(async (asset) => {
           try {
             const { data } = await supabase.storage
@@ -166,7 +177,9 @@ export function GalleryCollection({
         <div className="gallery-item-grid">
           {items.map((item, index) => {
             const asset = assetById.get(item.media_asset_id);
+            const repositorySrc = asset ? getMediaSrc(asset) : undefined;
             const signedUrl = asset ? signedUrls.get(asset.id) : undefined;
+            const src = repositorySrc || signedUrl;
 
             return (
               <article className="gallery-item-card" key={item.id}>
@@ -179,13 +192,13 @@ export function GalleryCollection({
                     <div className="gallery-item-placeholder">
                       <span>MEDIA PROCESSING</span>
                     </div>
-                  ) : !signedUrl ? (
+                  ) : !src ? (
                     <div className="gallery-item-placeholder">
                       <span>PREVIEW UNAVAILABLE</span>
                     </div>
                   ) : (
                     <GalleryAssetPreview
-                      src={signedUrl}
+                      src={src}
                       alt={item.title}
                       mediaType={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"}
                     />
