@@ -45,5 +45,20 @@ begin
   if position('admin_action_audit' in pg_get_functiondef(v_function_oid)) = 0 then
     raise exception 'Story moderation decisions must be audited';
   end if;
+
+  if not (select relrowsecurity from pg_class where oid = 'public.oracle_story_visual_references'::regclass) then
+    raise exception 'Oracle visual reference table must have RLS enabled';
+  end if;
+  if has_table_privilege('anon','public.oracle_story_visual_references','select')
+     or has_table_privilege('anon','public.oracle_story_visual_references','insert')
+     or has_table_privilege('authenticated','public.oracle_story_visual_references','update') then
+    raise exception 'Oracle visual reference grants are too broad';
+  end if;
+  if not has_table_privilege('authenticated','public.oracle_story_visual_references','select')
+     or not has_table_privilege('authenticated','public.oracle_story_visual_references','insert')
+     or not has_table_privilege('authenticated','public.oracle_story_visual_references','delete') then
+    raise exception 'Oracle visual reference member grants are missing';
+  end if;
+
 end
 $$;
