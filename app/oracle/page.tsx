@@ -11,12 +11,19 @@ export default async function OraclePage() {
   const { profile, supabase, memberId } = await requireActiveMember();
   const [{ data: entries, error }, { data: stories, error: storiesError }] = await Promise.all([
     supabase.from("oracle_entries")
-      .select("id,title,content,created_at").eq("owner_id", memberId)
+      .select("id,title,content,created_at,updated_at,tags,mood_code,intention,scheduled_for,is_favorite").eq("owner_id", memberId)
       .order("created_at", { ascending: true }).limit(200),
     supabase.from("oracle_stories")
       .select("id,title,synopsis,genre,status,updated_at").eq("owner_id", memberId)
       .order("updated_at", { ascending: false }).limit(100),
   ]);
+
+  const entryIds = (entries ?? []).map((entry) => entry.id);
+  const { data: entryRevisions, error: entryRevisionsError } = entryIds.length
+    ? await supabase.from("oracle_entry_revisions").select("id,entry_id,title,saved_at")
+        .eq("owner_id", memberId).in("entry_id", entryIds)
+        .order("saved_at", { ascending: false }).limit(500)
+    : { data: [], error: null };
 
   const storyIds = (stories ?? []).map((story) => story.id);
   const [chaptersResult, revisionsResult, elementsResult, loreResult, timelineResult, relationshipsResult] = storyIds.length
@@ -59,7 +66,8 @@ export default async function OraclePage() {
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="oracle" />
       <div className="oracle-chat-shell">
         {error ? <p className="auth-error" role="alert">Your Oracle conversation could not be loaded. Please refresh and try again.</p> : null}
-        <OraclePanel entries={(entries ?? []) as never[]} />
+        {entryRevisionsError ? <p className="auth-error" role="alert">Oracle revision history could not be loaded.</p> : null}
+        <OraclePanel entries={(entries ?? []) as never[]} revisions={(entryRevisions ?? []) as never[]} />
         <details className="oracle-story-studio-drawer">
           <summary>Story Studio <span aria-hidden="true">＋</span></summary>
           {storyWorkspaceError ? (
