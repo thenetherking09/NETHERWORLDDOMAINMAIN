@@ -3,6 +3,7 @@ import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Video Showcase | Netherworld Domain" };
@@ -19,7 +20,8 @@ interface ShowcaseVideo {
 }
 
 // Load curated videos from admin settings or fallback to defaults
-async function loadShowcaseVideos(supabase: any): Promise<ShowcaseVideo[]> {
+async function loadShowcaseVideos(): Promise<ShowcaseVideo[]> {
+  const supabase = await createClient();
   const { data: settings } = await supabase
     .from("site_content_settings")
     .select("setting_value")
@@ -72,8 +74,8 @@ async function loadShowcaseVideos(supabase: any): Promise<ShowcaseVideo[]> {
 }
 
 export default async function VideoShowcasePage() {
-  const { profile, supabase } = await requireActiveMember();
-  const videos = await loadShowcaseVideos(supabase);
+  const { profile } = await requireActiveMember();
+  const videos = await loadShowcaseVideos();
 
   return (
     <main className="workspace-page member-area-page">
