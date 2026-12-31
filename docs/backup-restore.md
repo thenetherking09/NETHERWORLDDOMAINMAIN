@@ -1,4 +1,4 @@
-# Supabase database backup and recovery
+# Supabase PostgreSQL export and recovery
 
 This runbook applies to the main Netherworld Domain Supabase project only.
 
@@ -17,7 +17,7 @@ In **Repository Settings → Secrets and variables → Actions**, create:
 
 Do not paste these secrets into commits, issues, logs, or chat.
 
-After both secrets are configured, open **Actions → Encrypted Supabase database backup → Run workflow**. The workflow dumps roles, schema and data, encrypts the archive with GPG AES-256, and uploads the encrypted artifact for 90 days. The plaintext dump is deleted from the runner after encryption. A successful workflow run is required before considering this backup process active.
+After both secrets are configured, open **Actions → Encrypted Supabase PostgreSQL export → Run workflow**. The workflow dumps the application PostgreSQL roles, schema and data, encrypts the archive with GPG AES-256, and uploads the encrypted artifact for 90 days. The plaintext dump is deleted from the runner after encryption. A successful workflow run is required before considering this export process active. This is not a complete Supabase project backup.
 
 ## Restore procedure
 
@@ -36,7 +36,7 @@ After both secrets are configured, open **Actions → Encrypted Supabase databas
 
 ## Important coverage limits
 
-The CLI database dump does not include Supabase Storage object bytes, Auth/Storage platform configuration, Edge Functions, Realtime configuration, project secrets, or other dashboard settings. Storage objects need a separate backup and restore plan. The prior audit found no objects in the main project's private buckets, but recheck the live bucket inventory before relying on that observation.
+The CLI database dump excludes Supabase-managed `auth` and `storage` schemas. It therefore does not back up Auth user records/password hashes, Storage metadata or object bytes, Auth/Storage platform configuration, Edge Functions, Realtime configuration, project secrets, or other dashboard settings. Storage objects and Auth users need separate backup and recovery procedures. Do not assume this export alone can recover member accounts or uploaded media. The prior audit found no objects in the main project's private buckets, but recheck the live bucket inventory before relying on that observation.
 
 GitHub Actions artifacts have finite retention and are not a substitute for an independent private off-site backup. For stronger disaster recovery, copy encrypted backups to a private storage destination with independent credentials and retention controls.
 
