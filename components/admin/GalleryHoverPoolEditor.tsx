@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 
 type Option = { value: string; label: string; src: string };
@@ -58,7 +59,7 @@ export function GalleryHoverPoolEditor({
         </div>
         {preview?.src ? (
           previewIsImage
-            ? <img key={preview.value} src={preview.src} alt={preview.label} style={{ width: "100%", maxHeight: 240, objectFit: "contain", borderRadius: "0.25rem" }} />
+            ? <Image key={preview.value} src={preview.src} alt={preview.label} width={480} height={240} style={{ width: "100%", maxHeight: 240, objectFit: "contain", borderRadius: "0.25rem" }} unoptimized />
             : <video key={preview.value} src={preview.src} controls muted playsInline preload="metadata" />
         ) : <div className="admin-video-empty">Select Preview on a clip below</div>}
       </div>

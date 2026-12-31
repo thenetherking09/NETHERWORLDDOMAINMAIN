@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 type ShowcaseVideo = { path: string; title: string };
 
@@ -10,23 +10,21 @@ export function GalleryInteractiveHeader({
   showcaseVideos: ShowcaseVideo[];
 }) {
   const [mode, setMode] = useState<"gallery" | "showcase">("gallery");
-  const [tapCount, setTapCount] = useState(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tapCountRef = useRef(0);
 
   const handleTap = useCallback(() => {
-    setTapCount((c) => c + 1);
+    tapCountRef.current += 1;
     if (tapTimer.current) clearTimeout(tapTimer.current);
+    if (tapCountRef.current >= 2) {
+      tapCountRef.current = 0;
+      setMode((m) => (m === "gallery" ? "showcase" : "gallery"));
+      return;
+    }
     tapTimer.current = setTimeout(() => {
-      setTapCount(0);
+      tapCountRef.current = 0;
     }, 400);
   }, []);
-
-  useEffect(() => {
-    if (tapCount >= 2) {
-      setTapCount(0);
-      setMode((m) => (m === "gallery" ? "showcase" : "gallery"));
-    }
-  }, [tapCount]);
 
   return (
     <section className="member-page-intro">

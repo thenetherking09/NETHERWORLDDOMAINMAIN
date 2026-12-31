@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { OraclePanel } from "@/components/oracle/OraclePanel";
 import { OracleStoryWorkspace } from "@/components/oracle/OracleStoryWorkspace";
 import { OracleSettingsPanel } from "@/components/oracle/OracleSettingsPanel";

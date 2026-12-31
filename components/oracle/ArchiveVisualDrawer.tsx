@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 
 function repositoryMediaUrl(path: string) {
@@ -69,7 +70,7 @@ export async function ArchiveVisualDrawer() {
               return (
                 <article key={item.id} className="oracle-hof-card">
                   {url ? (
-                    <img src={url} alt={item.title || "Hall of Fame"} loading="lazy" width={200} height={133} />
+                    <Image src={url} alt={item.title || "Hall of Fame"} loading="lazy" width={200} height={133} unoptimized />
                   ) : (
                     <div className="oracle-hof-placeholder">No preview</div>
                   )}
