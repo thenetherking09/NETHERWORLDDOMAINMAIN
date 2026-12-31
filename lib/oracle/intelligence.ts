@@ -17,6 +17,7 @@ export type OracleInstruction = {
 };
 
 const toneRules: Array<[RegExp, string]> = [
+  [/\bdark\s+fantasy\b/i, "dark fantasy"],
   [/\b(dark|grim|bleak)\b/i, "dark"],
   [/\b(fantasy|magical|enchanted)\b/i, "fantasy"],
   [/\b(romantic|romance|tender)\b/i, "romantic"],
