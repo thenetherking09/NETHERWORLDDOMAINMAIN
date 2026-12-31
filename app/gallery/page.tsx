@@ -5,6 +5,7 @@ import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { GalleryCollectionPortal } from "@/components/gallery/GalleryCollectionPortal";
 import { GalleryDiscovery } from "@/components/gallery/GalleryDiscovery";
+import { GalleryInteractiveHeader } from "@/components/gallery/GalleryInteractiveHeader";
 import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,9 @@ function slugify(value: string) {
 }
 function repositoryMediaUrl(path: string) {
   return "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/");
+}
+function extractVideoTitle(path: string): string {
+  return path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim() ?? "Untitled";
 }
 
 function randomSample<T>(values: T[], count: number): T[] {
@@ -29,6 +33,22 @@ function randomSample<T>(values: T[], count: number): T[] {
 
 export default async function GalleryPage() {
   const { profile, supabase } = await requireActiveMember();
+
+  // Load showcase videos for the double-tap toggle
+  const { data: showcaseSetting } = await supabase
+    .from("site_content_settings")
+    .select("setting_value")
+    .eq("setting_key", "video_showcase_curated")
+    .maybeSingle();
+  const showcasePaths: string[] =
+    showcaseSetting?.setting_value && Array.isArray(showcaseSetting.setting_value)
+      ? (showcaseSetting.setting_value as string[])
+      : [];
+  const showcaseVideos = showcasePaths.map((path) => ({
+    path: repositoryMediaUrl(path),
+    title: extractVideoTitle(path),
+  }));
+
   const settingKeys = GALLERY_COLLECTIONS.flatMap((gallery) => {
     const slug = slugify(gallery.name).replace(/-/g, "_");
     return [`gallery_hover_video_${slug}_asset_ids`, `gallery_hover_video_${slug}_asset_id`];
@@ -45,7 +65,6 @@ export default async function GalleryPage() {
     const values = Array.isArray(poolValue)
       ? poolValue.filter((value): value is string => typeof value === "string")
       : typeof legacyValue === "string" && legacyValue ? [legacyValue] : [];
-    // Keep the complete admin pool saved, but sign a random preview batch so the page stays responsive.
     const previewPool = randomSample(values, 20);
     pools.set(gallery.id, previewPool);
     if (gallery.id !== "SECOND_GALLERY_OTM") allAssetIds.push(...previewPool);
@@ -75,11 +94,7 @@ export default async function GalleryPage() {
   return (
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
-      <section className="member-page-intro">
-        <p className="eyebrow">THE COLLECTIONS</p>
-        <h1>Gallery.</h1>
-        <p>Explore the ten permanent collections. Choose a collection to enter its exhibition.</p>
-      </section>
+      <GalleryInteractiveHeader showcaseVideos={showcaseVideos} />
       <div className="gallery-favorites-entry"><Link href="/gallery/favorites">♡ View your saved favorites →</Link></div>
       <GalleryDiscovery />
       <section className="member-gallery-grid" aria-label="Gallery collections">
