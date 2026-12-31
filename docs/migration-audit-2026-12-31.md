@@ -12,7 +12,7 @@ Project: main Netherworld Domain Supabase project (`fjipcfsdbwxtkptxsvyy`).
 - Public tables with RLS disabled: **0**.
 - RLS-enabled public tables without policies: **3**, all intentionally private/service-managed (details below).
 - Migration ledger before this audit: **32** entries.
-- Migration ledger after this audit: **34** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes` and the moderated Story Library is `20261231055246_story_library_publication`.
+- Migration ledger after this audit: **35** entries; the policy-scope correction is `20261231054740_integrity_policy_scope_fixes`, moderated Story Library is `20261231055246_story_library_publication`, and moderation audit is `20261231055649_story_library_moderation_audit`.
 - Repository migration directory before this audit: **26** SQL files. It now includes both new applied migrations (**28** files total); both filenames match their live migration versions.
 - No existing rows were found with cross-owner archive parent links, cross-owner archive asset references, cross-story Oracle relationships, or cross-story Oracle revision references.
 
@@ -97,7 +97,7 @@ A further additive migration, `20261231055246_story_library_publication`, create
 - `story_library_publications`: read-only published snapshots visible to active members, with ownership/admin visibility for moderation.
 - `admin_review_story_library_submission`: a SECURITY DEFINER moderation RPC executable only by `service_role`. The application calls it only after `ADMIN_MODERATION` permission is checked server-side.
 
-The migration was applied successfully and verified in the live database. Both tables have RLS enabled. The moderation RPC has no anon or authenticated execute grant. Approval snapshots story chapters, characters/places, lore, timeline and relationships; private drafts remain private and later edits do not silently alter the published snapshot.
+The migration was applied successfully and verified in the live database. Both tables have RLS enabled. The moderation RPC has no anon or authenticated execute grant. Every moderation decision is written to the shared admin action audit log. Approval snapshots story chapters, characters/places, lore, timeline and relationships; private drafts remain private and later edits do not silently alter the published snapshot.
 
 Application routes now provide member submission controls in Oracle Story Studio, a published library at `/archive/stories`, and a moderator queue at `/admin/story-library`. End-to-end approval and publication still require a real moderator/member test account and are included in the pending browser acceptance checks.
 
