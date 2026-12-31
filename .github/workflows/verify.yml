@@ -88,5 +88,9 @@ jobs:
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261228105142_domain_core_foundation.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229115839_phase5_landing_announcements.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261229115938_phase6_policy_performance_cleanup.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231054740_integrity_policy_scope_fixes.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231055246_story_library_publication.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/migrations/20261231055649_story_library_moderation_audit.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/assertions.sql
           psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/phase6_integration_assertions.sql
+          psql -h localhost -U postgres -d castle_test -v ON_ERROR_STOP=1 -f database/tests/story_library_assertions.sql
