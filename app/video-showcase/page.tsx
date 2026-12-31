@@ -12,15 +12,17 @@ function repositoryMediaUrl(path: string) {
   return "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/");
 }
 
-interface ShowcaseVideo {
-  path: string;
-  title: string;
-  description: string;
-  category: string;
+function extractVideoTitle(path: string): string {
+  return path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim() ?? "Untitled";
 }
 
-// Load curated videos from admin settings or fallback to defaults
-async function loadShowcaseVideos(): Promise<ShowcaseVideo[]> {
+function extractFolder(path: string): string {
+  const parts = path.split("/");
+  return parts.length > 2 ? parts[parts.length - 2] : "Gallery";
+}
+
+// Load curated videos from admin settings
+async function loadShowcaseVideos(): Promise<string[]> {
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("site_content_settings")
@@ -29,48 +31,10 @@ async function loadShowcaseVideos(): Promise<ShowcaseVideo[]> {
     .maybeSingle();
   
   if (settings?.setting_value && Array.isArray(settings.setting_value)) {
-    return settings.setting_value as ShowcaseVideo[];
+    return settings.setting_value as string[];
   }
   
-  // Fallback: curated selection
-  return [
-    {
-      path: OTM_VIDEO_PATHS[0],
-      title: "Featured Drama Collection",
-      description: "A curated selection of dramatic scenes showcasing emotional storytelling and character development.",
-      category: "Drama",
-    },
-    {
-      path: OTM_VIDEO_PATHS[100],
-      title: "Crime & Mystery",
-      description: "Tense narratives exploring crime, investigation, and the darker aspects of human nature.",
-      category: "Thriller",
-    },
-    {
-      path: OTM_VIDEO_PATHS[50],
-      title: "Romantic Moments",
-      description: "Heartfelt scenes capturing love, relationships, and emotional connections.",
-      category: "Romance",
-    },
-    {
-      path: OTM_VIDEO_PATHS[200],
-      title: "Family Stories",
-      description: "Stories about family bonds, generational conflicts, and the ties that bind us.",
-      category: "Family",
-    },
-    {
-      path: OTM_VIDEO_PATHS[300],
-      title: "Social Commentary",
-      description: "Narratives that explore societal issues, cultural dynamics, and human behavior.",
-      category: "Drama",
-    },
-    {
-      path: OTM_VIDEO_PATHS[150],
-      title: "Historical Tales",
-      description: "Stories set in the past, exploring tradition, heritage, and timeless values.",
-      category: "Historical",
-    },
-  ];
+  return [];
 }
 
 export default async function VideoShowcasePage() {
@@ -84,43 +48,46 @@ export default async function VideoShowcasePage() {
       <section className="member-page-intro">
         <p className="eyebrow">CURATED VIDEO COLLECTION</p>
         <h1>Video Showcase.</h1>
-        <p>A handpicked selection of video edits from the Gallery. Each piece represents a unique narrative style and emotional journey.</p>
+        <p>A handpicked selection of video edits from the Gallery, curated from various subfolders by the admin.</p>
       </section>
 
       <div className="member-page-content">
-        <div className="video-showcase-grid">
-          {videos.map((video) => (
-            <article key={video.path} className="video-showcase-card">
-              <div className="video-showcase-media">
-                <video
-                  src={repositoryMediaUrl(video.path)}
-                  controls
-                  preload="metadata"
-                  playsInline
-                />
-              </div>
-              <div className="video-showcase-info">
-                <span className="video-showcase-category">{video.category}</span>
-                <h2>{video.title}</h2>
-                <p>{video.description}</p>
-                <Link href={`/gallery/otm`} className="video-showcase-link">
-                  View in Gallery →
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+        {videos.length === 0 ? (
+          <p className="admin-empty">No videos have been added to the showcase yet. Check back soon.</p>
+        ) : (
+          <div className="video-showcase-grid">
+            {videos.map((path) => (
+              <article key={path} className="video-showcase-card">
+                <div className="video-showcase-media">
+                  <video
+                    src={repositoryMediaUrl(path)}
+                    controls
+                    preload="metadata"
+                    playsInline
+                  />
+                </div>
+                <div className="video-showcase-info">
+                  <span className="video-showcase-category">{extractFolder(path)}</span>
+                  <h2>{extractVideoTitle(path)}</h2>
+                  <Link href={`/gallery/otm`} className="video-showcase-link">
+                    View in Gallery →
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
 
         <section className="video-showcase-about">
           <h2>About the Showcase</h2>
           <p>
-            The Video Showcase features selected edits from the extensive OTM collection.
-            Each video is chosen for its storytelling quality, technical execution, and emotional impact.
-            These pieces demonstrate the range and depth of the video editing work preserved in the Gallery.
+            The Video Showcase features selected edits from the extensive OTM collection,
+            handpicked from various subfolders across the Gallery. Each video is chosen for its
+            storytelling quality and emotional impact.
           </p>
           <p>
             All videos are sourced from the main Gallery repository and can be explored further in their
-            original collections. The showcase rotates periodically to highlight different styles and narratives.
+            original collections. The showcase is updated periodically by the admin.
           </p>
         </section>
       </div>
