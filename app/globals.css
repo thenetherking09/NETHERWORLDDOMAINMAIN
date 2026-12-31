@@ -2811,3 +2811,36 @@ body {
 .oracle-chat-export-links a{color:#c9ad82;border:1px solid rgba(190,160,120,.22);padding:6px 9px;font-size:9px;letter-spacing:.08em;text-decoration:none;text-transform:uppercase}
 .oracle-chat-export-links a:hover{border-color:rgba(220,185,130,.55);color:#f0d7ad}
 @media(max-width:520px){.oracle-chat-export-links{width:100%;order:3}.oracle-chat-export-links a{font-size:8px}}
+
+
+/* Story Library submission and public reading */
+.oracle-story-publication-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid rgba(190,160,120,.2);background:rgba(8,8,9,.4)}
+.oracle-story-publication-controls>span{color:#c8ad83;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.oracle-story-publication-controls button{border:1px solid rgba(190,160,120,.35);background:transparent;color:#d7bd91;padding:8px 11px;font-size:10px;cursor:pointer}
+.story-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.story-library-card{border:1px solid rgba(190,160,120,.25);background:linear-gradient(145deg,rgba(29,23,21,.88),rgba(8,8,9,.95));padding:22px}
+.story-library-card header h2{margin:8px 0;color:#e2c9a1;font-family:Georgia,serif;font-size:clamp(22px,3vw,34px);font-weight:400}
+.story-library-card header p,.story-library-synopsis{color:#b7a995;line-height:1.7}
+.story-library-meta{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0;color:#a89476;font-size:10px;letter-spacing:.05em}
+.story-library-read{border-top:1px solid rgba(190,160,120,.2);padding-top:12px}
+.story-library-read>summary{color:#d5b98c;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.story-library-read section{margin-top:18px}
+.story-library-read h3{color:#d9c19a;font-family:Georgia,serif;font-size:20px;font-weight:400}
+.story-library-read section article{padding:10px 0;border-bottom:1px solid rgba(190,160,120,.12)}
+.story-library-read section article strong{display:block;color:#e5d7c2}
+.story-library-read section article span{display:block;margin-top:4px;color:#a58a66;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.story-library-read section article p{white-space:pre-wrap;color:#c6b9a8;line-height:1.75}
+.story-library-chapters article h4{color:#d7bd91;font-size:14px}
+.story-library-chapters article p{white-space:pre-wrap;color:#d0c3b2;line-height:1.85}
+.admin-story-review-list{display:grid;gap:14px}
+.admin-story-review-card{border:1px solid rgba(190,160,120,.24);background:rgba(12,11,11,.8);padding:18px}
+.admin-story-review-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#a58a66;font-size:9px;letter-spacing:.1em}
+.admin-story-review-card h3{margin:12px 0 6px;color:#e0c69c;font-family:Georgia,serif;font-size:24px;font-weight:400}
+.admin-story-review-card p{color:#c3b5a1;line-height:1.6}
+.admin-story-review-card>small{color:#998a76}
+.admin-story-review-form{display:grid;gap:10px;margin-top:16px}
+.admin-story-review-form label{display:grid;gap:6px;color:#bca783;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.admin-story-review-form textarea{background:#100f10;border:1px solid rgba(190,160,120,.25);color:#eee2d0;padding:10px}
+.admin-story-review-form>div{display:flex;gap:10px;flex-wrap:wrap}
+.admin-story-review-form button{border:1px solid rgba(190,160,120,.35);background:rgba(38,29,22,.8);color:#e1c69a;padding:10px 14px;cursor:pointer}
+@media(max-width:720px){.story-library-grid{grid-template-columns:1fr}.story-library-card{padding:16px}}
