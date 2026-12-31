@@ -2917,3 +2917,43 @@ body {
 .oracle-single-composer textarea{min-height:112px}
 .oracle-single-composer .oracle-composer-bottom button:disabled{opacity:.55;cursor:wait}
 @media(max-width:560px){.oracle-inline-gallery{padding:10px}.oracle-gallery-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Oracle intelligence settings panels */
+.oracle-settings-drawer{margin:14px 0;border:1px solid rgba(190,160,120,.24);background:linear-gradient(145deg,rgba(28,22,18,.92),rgba(8,7,7,.96))}
+.oracle-settings-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:14px 18px;color:#d4b88c;font:10px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;list-style:none}
+.oracle-settings-drawer>summary::-webkit-details-marker{display:none}
+.oracle-settings-drawer>summary>span:first-child{flex:1}
+.oracle-settings-drawer>summary>span:last-child{color:#c4a36e;font-size:16px}
+.oracle-settings-form{display:grid;gap:16px;padding:18px;border-top:1px solid rgba(190,160,120,.16)}
+.oracle-settings-note{color:#a99e91;font:12px/1.7 Georgia,serif;margin:0}
+.oracle-settings-group{display:grid;gap:10px;padding:14px;border:1px solid rgba(190,160,120,.14);background:rgba(0,0,0,.18)}
+.oracle-settings-group>legend{color:#c8ad83;font:9px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:0 4px}
+.oracle-settings-group>label{display:grid;gap:5px}
+.oracle-settings-group>label>span{color:#b9aa94;font:10px/1.4 Arial,sans-serif;letter-spacing:.08em}
+.oracle-settings-group select,.oracle-settings-group input[type=number]{width:100%;min-width:0;padding:10px 12px;border:1px solid rgba(190,160,120,.26);background:#0a0908;color:#eee4d4;font:13px/1.5 Georgia,serif}
+.oracle-settings-group select:focus,.oracle-settings-group input:focus{border-color:#c4a36e;outline:1px solid rgba(196,163,110,.2)}
+.oracle-settings-checkbox{display:flex;align-items:center;gap:10px;cursor:pointer}
+.oracle-settings-checkbox input[type=checkbox]{accent-color:#c4a36e;width:16px;height:16px}
+.oracle-settings-checkbox>span{color:#ddd2c3;font:12px/1.5 Georgia,serif}
+.oracle-settings-footer{display:flex;align-items:center;gap:14px;padding-top:8px;border-top:1px solid rgba(190,160,120,.14)}
+.oracle-settings-saved{color:#9bc6a0;font:11px "Courier New",monospace;letter-spacing:.06em}
+.oracle-settings-form .auth-button{min-height:40px;padding:10px 20px}
+
+/* Admin Oracle settings page */
+.admin-oracle-settings-form{display:grid;gap:20px;max-width:780px;margin-bottom:80px}
+.admin-settings-group{display:grid;gap:12px;padding:18px;border:1px solid rgba(190,160,120,.22);background:rgba(16,14,12,.72)}
+.admin-settings-group>legend{color:#d4b88c;font:10px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:0 6px;margin-bottom:4px}
+.admin-settings-group>label{display:grid;gap:6px}
+.admin-settings-group>label>span{color:#c4a36e;font:9px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.admin-settings-group select,.admin-settings-group input[type=number]{width:100%;min-width:0;padding:11px 13px;border:1px solid rgba(190,160,120,.3);background:#0d0b0a;color:#eee4d4;font:13px Georgia,serif}
+.admin-settings-group select:focus,.admin-settings-group input:focus{border-color:#c4a36e;outline:1px solid rgba(196,163,110,.2)}
+.admin-settings-checkbox{display:flex;align-items:center;gap:10px;cursor:pointer}
+.admin-settings-checkbox input[type=checkbox]{accent-color:#c4a36e;width:16px;height:16px}
+.admin-settings-checkbox>span{color:#e0d5c5;font:13px Georgia,serif}
+@media(max-width:640px){
+ .oracle-settings-form{padding:14px}
+ .oracle-settings-group{padding:12px}
+ .admin-oracle-settings-form{gap:14px}
+ .admin-settings-group{padding:14px}
+}

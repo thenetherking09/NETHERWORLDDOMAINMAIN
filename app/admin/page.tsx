@@ -139,7 +139,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="workspace-page member-area-page admin-page">
       <header className="workspace-header member-area-header">
         <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
-        <nav className="member-main-nav" aria-label="Admin navigation">{canGallery ? <><a href="#landing-editorial">Landing</a><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a></> : null}{canBroadcast ? <a href="#announcements">Announcements</a> : null}{canUsers ? <a href="#members">Members</a> : null}{permissions.has("ADMIN_MODERATION") ? <><Link href="/admin/archive">Archive moderation</Link><Link href="/admin/story-library">Story moderation</Link></> : null}</nav>
+        <nav className="member-main-nav" aria-label="Admin navigation">{canGallery ? <><a href="#landing-editorial">Landing</a><a href="#featured">Featured</a><a href="#gallery">Gallery</a><a href="#collection-portals">Portals</a></> : null}{canBroadcast ? <a href="#announcements">Announcements</a> : null}{canUsers ? <a href="#members">Members</a> : null}{permissions.has("ADMIN_MODERATION") ? <><Link href="/admin/archive">Archive moderation</Link><Link href="/admin/story-library">Story moderation</Link></> : null}{canBroadcast ? <Link href="/admin/oracle-settings">Oracle settings</Link> : null}</nav>
         <div className="workspace-account"><span>ADMIN CONTROL</span><Link className="workspace-signout" href="/workspace">Exit admin</Link></div>
       </header>
       <section className="member-page-intro admin-intro">
