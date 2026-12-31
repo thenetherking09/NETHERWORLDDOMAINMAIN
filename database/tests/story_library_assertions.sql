@@ -45,6 +45,9 @@ begin
   if position('admin_action_audit' in pg_get_functiondef(v_function_oid)) = 0 then
     raise exception 'Story moderation decisions must be audited';
   end if;
+  if position('visual_references' in pg_get_functiondef(v_function_oid)) = 0 then
+    raise exception 'Published story snapshots must include visual references';
+  end if;
 
   if not (select relrowsecurity from pg_class where oid = 'public.oracle_story_visual_references'::regclass) then
     raise exception 'Oracle visual reference table must have RLS enabled';
