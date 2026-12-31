@@ -171,3 +171,40 @@ export async function createOracleRelationshipAction(form: FormData) {
   if (error) redirect("/oracle?error=story-save-failed");
   revalidatePath("/oracle"); redirect("/oracle?message=relationship-saved");
 }
+
+
+export async function submitStoryToLibraryAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const storyId = field(form, "storyId");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storyId)) {
+    redirect("/oracle?error=story-invalid");
+  }
+  const { data: story } = await supabase.from("oracle_stories")
+    .select("id").eq("id", storyId).eq("owner_id", ownerId).maybeSingle();
+  if (!story) redirect("/oracle?error=story-save-failed");
+  const { error } = await supabase.from("story_library_submissions").insert({
+    story_id: storyId,
+    submitted_by: ownerId,
+    status: "PENDING",
+  });
+  if (error) redirect("/oracle?error=story-library-submission-exists");
+  revalidatePath("/oracle");
+  revalidatePath("/admin/story-library");
+  redirect("/oracle?message=story-submitted-for-review");
+}
+
+export async function withdrawStoryLibrarySubmissionAction(form: FormData) {
+  const { supabase, ownerId } = await owner();
+  const submissionId = field(form, "submissionId");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId)) {
+    redirect("/oracle?error=story-invalid");
+  }
+  const { data, error } = await supabase.from("story_library_submissions")
+    .update({ status: "WITHDRAWN", updated_at: new Date().toISOString() })
+    .eq("id", submissionId).eq("submitted_by", ownerId).eq("status", "PENDING")
+    .select("id").maybeSingle();
+  if (error || !data) redirect("/oracle?error=story-library-withdraw-failed");
+  revalidatePath("/oracle");
+  revalidatePath("/admin/story-library");
+  redirect("/oracle?message=story-submission-withdrawn");
+}
