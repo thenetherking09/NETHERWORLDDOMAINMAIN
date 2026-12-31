@@ -21,7 +21,7 @@ type OraclePageProps = { searchParams: Promise<{ message?: string; error?: strin
 
 export default async function OraclePage({ searchParams }: OraclePageProps) {
   const query = await searchParams;
-  const { profile, supabase, memberId } = await requireActiveMember();
+  const { profile, memberId } = await requireActiveMember();
 
   // Load entries from file storage
   const entries = await listEntries(memberId);
@@ -129,16 +129,16 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
   const memberSettingsData = await loadMemberSettings(memberId);
 
   const adminSettings: OracleAdminSettings = {
-    default_writing_style: (adminSettingsData.admin_defaults.default_writing_style as OracleAdminSettings["default_writing_style"]) ?? DEFAULT_ADMIN_SETTINGS.default_writing_style,
-    default_creativity_level: (adminSettingsData.admin_defaults.default_creativity_level as OracleAdminSettings["default_creativity_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_creativity_level,
-    default_scene_length: (adminSettingsData.admin_defaults.default_scene_length as OracleAdminSettings["default_scene_length"]) ?? DEFAULT_ADMIN_SETTINGS.default_scene_length,
-    default_detail_level: (adminSettingsData.admin_defaults.default_detail_level as OracleAdminSettings["default_detail_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_detail_level,
-    default_content_boundary: (adminSettingsData.admin_defaults.default_content_boundary as OracleAdminSettings["default_content_boundary"]) ?? DEFAULT_ADMIN_SETTINGS.default_content_boundary,
+    default_writing_style: (adminSettingsData.admin_defaults.writing_style as OracleAdminSettings["default_writing_style"]) ?? DEFAULT_ADMIN_SETTINGS.default_writing_style,
+    default_creativity_level: (adminSettingsData.admin_defaults.creativity_level as OracleAdminSettings["default_creativity_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_creativity_level,
+    default_scene_length: (adminSettingsData.admin_defaults.scene_length as OracleAdminSettings["default_scene_length"]) ?? DEFAULT_ADMIN_SETTINGS.default_scene_length,
+    default_detail_level: (adminSettingsData.admin_defaults.detail_level as OracleAdminSettings["default_detail_level"]) ?? DEFAULT_ADMIN_SETTINGS.default_detail_level,
+    default_content_boundary: (adminSettingsData.admin_defaults.content_boundary as OracleAdminSettings["default_content_boundary"]) ?? DEFAULT_ADMIN_SETTINGS.default_content_boundary,
     continuity_enforcement: (adminSettingsData.admin_defaults.continuity_enforcement as OracleAdminSettings["continuity_enforcement"]) ?? DEFAULT_ADMIN_SETTINGS.continuity_enforcement,
     character_consistency: (adminSettingsData.admin_defaults.character_consistency as OracleAdminSettings["character_consistency"]) ?? DEFAULT_ADMIN_SETTINGS.character_consistency,
     gallery_match_priority: (adminSettingsData.admin_defaults.gallery_match_priority as OracleAdminSettings["gallery_match_priority"]) ?? DEFAULT_ADMIN_SETTINGS.gallery_match_priority,
-    default_tone_profile: (adminSettingsData.admin_defaults.default_tone_profile as OracleAdminSettings["default_tone_profile"]) ?? DEFAULT_ADMIN_SETTINGS.default_tone_profile,
-    max_scene_paragraphs: (adminSettingsData.admin_defaults.max_scene_paragraphs as number) ?? DEFAULT_ADMIN_SETTINGS.max_scene_paragraphs,
+    default_tone_profile: (adminSettingsData.admin_defaults.tone_profile as OracleAdminSettings["default_tone_profile"]) ?? DEFAULT_ADMIN_SETTINGS.default_tone_profile,
+    max_scene_paragraphs: (adminSettingsData.admin_defaults.max_paragraphs as number) ?? DEFAULT_ADMIN_SETTINGS.max_scene_paragraphs,
     enable_draft_footer: (adminSettingsData.admin_defaults.enable_draft_footer as boolean) ?? DEFAULT_ADMIN_SETTINGS.enable_draft_footer,
     enable_instruction_readout: (adminSettingsData.admin_defaults.enable_instruction_readout as boolean) ?? DEFAULT_ADMIN_SETTINGS.enable_instruction_readout,
     auto_attach_gallery: (adminSettingsData.admin_defaults.auto_attach_gallery as boolean) ?? DEFAULT_ADMIN_SETTINGS.auto_attach_gallery,

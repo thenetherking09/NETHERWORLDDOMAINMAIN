@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdminPermission } from "@/lib/admin/access";
 import { reviewStoryLibrarySubmissionAction } from "@/app/admin/actions";
+import { loadStoryFull } from "@/lib/oracle/file-storage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Story Library Moderation | Netherworld Domain" };
@@ -16,13 +17,25 @@ export default async function StoryLibraryModerationPage({ searchParams }: {
   const { data: submissions, error } = await admin.from("story_library_submissions")
     .select("id,story_id,submitted_by,status,created_at,moderator_note")
     .eq("status", "PENDING").order("created_at", { ascending: true }).limit(100);
-  const storyIds = (submissions ?? []).map((item) => item.story_id);
   const memberIds = [...new Set((submissions ?? []).map((item) => item.submitted_by))];
-  const [{ data: stories }, { data: profiles }] = await Promise.all([
-    storyIds.length ? admin.from("oracle_stories").select("id,title,synopsis,genre,updated_at").in("id", storyIds) : Promise.resolve({ data: [] }),
-    memberIds.length ? admin.from("profiles").select("id,display_name,signet").in("id", memberIds) : Promise.resolve({ data: [] }),
-  ]);
-  const storyById = new Map((stories ?? []).map((story) => [story.id, story]));
+  const { data: profiles } = await (memberIds.length
+    ? admin.from("profiles").select("id,display_name,signet").in("id", memberIds)
+    : Promise.resolve({ data: [] }));
+
+  // Load story metadata from file storage
+  const stories = await Promise.all(
+    (submissions ?? []).map(async (submission) => {
+      const story = await loadStoryFull(submission.submitted_by, submission.story_id);
+      return story ? {
+        id: story.meta.id,
+        title: story.meta.title,
+        synopsis: story.meta.synopsis,
+        genre: story.meta.genre,
+        updated_at: story.meta.updated_at,
+      } : null;
+    })
+  );
+  const storyById = new Map(stories.filter(Boolean).map((story) => [story!.id, story!]));
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   const notice = query.saved === "approved" ? "Story approved and published to the member library." :
     query.saved === "rejected" ? "Story submission rejected." : "";

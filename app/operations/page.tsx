@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
-import { createClient } from "@/lib/supabase/server";
+import { countAllStories } from "@/lib/oracle/file-storage";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -31,17 +31,18 @@ export default async function OperationsPage() {
   
   const [
     { count: totalMembers },
-    { count: activeStories },
+    activeStoriesCount,
     { count: galleryItems },
     { count: contactMessages },
     { count: telegramEvents },
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }),
-    supabase.from("oracle_stories").select("*", { count: "exact", head: true }),
+    countAllStories(),
     supabase.from("gallery_items").select("*", { count: "exact", head: true }).eq("visibility_state", "PUBLIC"),
     supabase.from("contact_messages").select("*", { count: "exact", head: true }),
     supabase.from("telegram_operations_events").select("*", { count: "exact", head: true }).gte("created_at", last24h.toISOString()),
   ]);
+  const activeStories = activeStoriesCount;
 
   // Get recent errors/events
   const { data: recentEvents } = await supabase

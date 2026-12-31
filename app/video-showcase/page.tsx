@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
-import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";

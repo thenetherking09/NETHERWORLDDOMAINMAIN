@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { listEntries } from "@/lib/oracle/file-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,18 +25,11 @@ export async function GET(request: NextRequest) {
   if (!memberId) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const format = request.nextUrl.searchParams.get("format") === "ics" ? "ics" : "csv";
-  const { data, error } = await supabase.from("oracle_entries")
-    .select("id,entry_type,title,content,tags,mood_code,intention,scheduled_for,created_at,updated_at")
-    .eq("owner_id", memberId)
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) return NextResponse.json({ error: "Oracle export is temporarily unavailable." }, { status: 503 });
+  const entries = await listEntries(memberId);
 
   if (format === "ics") {
-    const events = (data ?? []).filter((entry) => entry.scheduled_for).map((entry) => {
-      const content = entry.content && typeof entry.content === "object" && !Array.isArray(entry.content)
-        ? entry.content as Record<string, unknown> : {};
-      const reflection = typeof content.reflection === "string" ? content.reflection : "";
+    const events = entries.filter((entry) => entry.scheduled_for).map((entry) => {
+      const reflection = entry.content.reflection ?? "";
       return [
         "BEGIN:VEVENT",
         "UID:" + entry.id + "@netherworld-domain",
@@ -47,17 +41,35 @@ export async function GET(request: NextRequest) {
       ].join("\r\n");
     });
     const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Netherworld Domain//Oracle//EN", ...events, "END:VCALENDAR"].join("\r\n") + "\r\n";
-    return new NextResponse(body, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="netherworld-oracle-calendar.ics"', "Cache-Control": "private, no-store" } });
+    return new NextResponse(body, {
+      headers: {
+        "Content-Type": "text/calendar; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="netherworld-oracle-calendar.ics"',
+        "Cache-Control": "private, no-store",
+      },
+    });
   }
 
   const rows = [
-    ["id", "entry_type", "title", "reflection", "tags", "mood", "intention", "scheduled_for", "created_at", "updated_at"],
-    ...(data ?? []).map((entry) => {
-      const content = entry.content && typeof entry.content === "object" && !Array.isArray(entry.content)
-        ? entry.content as Record<string, unknown> : {};
-      return [entry.id, entry.entry_type, entry.title, content.reflection, entry.tags, entry.mood_code, entry.intention, entry.scheduled_for, entry.created_at, entry.updated_at];
-    }),
+    ["id", "title", "reflection", "tags", "mood", "intention", "scheduled_for", "created_at", "updated_at"],
+    ...entries.map((entry) => [
+      entry.id,
+      entry.title,
+      entry.content.reflection,
+      entry.tags,
+      entry.mood_code,
+      entry.intention,
+      entry.scheduled_for,
+      entry.created_at,
+      entry.updated_at,
+    ]),
   ];
   const body = rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
-  return new NextResponse(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="netherworld-oracle-export.csv"', "Cache-Control": "private, no-store" } });
+  return new NextResponse(body, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="netherworld-oracle-export.csv"',
+      "Cache-Control": "private, no-store",
+    },
+  });
 }

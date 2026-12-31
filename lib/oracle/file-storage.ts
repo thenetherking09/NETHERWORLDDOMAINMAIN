@@ -413,3 +413,15 @@ export async function saveMemberSettings(memberId: string, settings: Record<stri
   (settings as Record<string, unknown>).updated_at = new Date().toISOString();
   await writeFile(join(SETTINGS_DIR, `${memberId}.json`), JSON.stringify(settings, null, 2));
 }
+
+export async function countAllStories(): Promise<number> {
+  if (!existsSync(STORIES_DIR)) return 0;
+  
+  const memberDirs = await readdir(STORIES_DIR).catch(() => []);
+  let count = 0;
+  for (const memberDir of memberDirs) {
+    const storyDirs = await readdir(join(STORIES_DIR, memberDir)).catch(() => []);
+    count += storyDirs.length;
+  }
+  return count;
+}

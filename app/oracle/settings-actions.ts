@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { loadAdminSettings, saveAdminSettings, loadMemberSettings, saveMemberSettings } from "@/lib/oracle/file-storage";
+import { loadAdminSettings, saveAdminSettings, saveMemberSettings } from "@/lib/oracle/file-storage";
 
 const VALID_WRITING_STYLES = ["cinematic", "literary", "minimalist", "poetic", "journalistic", "screenplay"];
 const VALID_CREATIVITY = ["restrained", "balanced", "expressive", "maximal"];
