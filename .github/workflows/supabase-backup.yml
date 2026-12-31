@@ -1,4 +1,4 @@
-name: Encrypted Supabase database backup
+name: Encrypted Supabase PostgreSQL export
 
 on:
   schedule:
@@ -21,7 +21,7 @@ jobs:
       SUPABASE_NO_UPDATE_NOTIFIER: "1"
     steps:
       - name: Check out main
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d275ba98c2539fd
         with:
           persist-credentials: false
 
@@ -45,7 +45,7 @@ jobs:
             exit 1
           fi
 
-      - name: Dump roles, schema, and data
+      - name: Dump application PostgreSQL roles, schema, and data
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -57,7 +57,7 @@ jobs:
           supabase db dump --remote="$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
           tar -C backup -czf supabase-main-backup.tar.gz roles.sql schema.sql data.sql
 
-      - name: Encrypt backup with GPG
+      - name: Encrypt export with GPG
         env:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
@@ -67,10 +67,10 @@ jobs:
           rm -f supabase-main-backup.tar.gz
           rm -rf backup
 
-      - name: Upload encrypted backup artifact
+      - name: Upload encrypted export artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: supabase-main-backup-${{ github.run_id }}
+          name: supabase-main-export-${{ github.run_id }}
           path: |
             supabase-main-${{ github.run_id }}.tar.gz.gpg
             supabase-main-${{ github.run_id }}.sha256
