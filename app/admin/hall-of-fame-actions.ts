@@ -298,10 +298,13 @@ export async function saveHallOfFameImagesAction(formData: FormData) {
   const selectedVideoPaths = [...new Set(formData.getAll("videoPath")
     .filter((v): v is string => typeof v === "string"))];
 
-  // Auto-derive image paths from video paths
-  const selectedPaths = selectedVideoPaths
-    .map(videoPathToImagePath)
-    .filter((p): p is string => p !== null && isValidRepositoryPath(p));
+  // Auto-derive image paths from video paths, then deduplicate
+  // (multiple videos can map to the same image, e.g. "1293-1296 X" and "1293-1296 Y" both → image 1293)
+  const selectedPaths = [...new Set(
+    selectedVideoPaths
+      .map(videoPathToImagePath)
+      .filter((p): p is string => p !== null && isValidRepositoryPath(p))
+  )];
 
   // Get existing HOF items
   const { data: existingItems } = await admin
@@ -393,6 +396,24 @@ export async function saveHallOfFameImagesAction(formData: FormData) {
     }
   }
 
+  // Also clean up any duplicates that may have been created by the same media_asset_id
+  const { data: allCurrentItems } = await admin
+    .from("gallery_items")
+    .select("id, media_asset_id, display_order")
+    .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+    .order("display_order", { ascending: true });
+
+  if (allCurrentItems) {
+    const seenAssets = new Set<string>();
+    for (const item of allCurrentItems) {
+      if (seenAssets.has(item.media_asset_id)) {
+        await admin.from("gallery_items").delete().eq("id", item.id);
+      } else {
+        seenAssets.add(item.media_asset_id);
+      }
+    }
+  }
+
   revalidatePath("/admin");
   revalidatePath("/gallery/hall-of-fame");
   redirect("/admin?saved=hof-images-saved");
@@ -424,4 +445,36 @@ export async function saveFeaturedImageAction(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath("/gallery");
   redirect("/admin?saved=featured-image-saved");
+}
+
+// Cleanup action: removes duplicate gallery_items that share the same media_asset_id
+export async function cleanHallOfFameDuplicatesAction(formData: FormData) {
+  const { admin } = await requireAdminPermission("ADMIN_GALLERY");
+
+  const { data: allItems } = await admin
+    .from("gallery_items")
+    .select("id, media_asset_id, display_order")
+    .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
+    .order("display_order", { ascending: true });
+
+  if (!allItems?.length) {
+    revalidatePath("/admin");
+    redirect("/admin?saved=hof-no-duplicates");
+  }
+
+  const seenAssets = new Set<string>();
+  let removedCount = 0;
+
+  for (const item of allItems) {
+    if (seenAssets.has(item.media_asset_id)) {
+      await admin.from("gallery_items").delete().eq("id", item.id);
+      removedCount += 1;
+    } else {
+      seenAssets.add(item.media_asset_id);
+    }
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/gallery/hall-of-fame");
+  redirect(`/admin?saved=${removedCount > 0 ? "hof-duplicates-cleaned" : "hof-no-duplicates"}`);
 }

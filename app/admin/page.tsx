@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
-import { saveHallOfFameImagesAction } from "./hall-of-fame-actions";
+import { saveHallOfFameImagesAction, cleanHallOfFameDuplicatesAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
 import { OTM_VIDEO_PATHS, videoPathToImagePath } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
@@ -21,6 +21,8 @@ const notices: Record<string, string> = {
   "hof-image-added": "Image added to Hall of Fame collection.",
   "hof-image-removed": "Image removed from Hall of Fame collection.",
   "hof-images-saved": "Hall of Fame images updated.",
+  "hof-duplicates-cleaned": "Duplicate Hall of Fame entries removed.",
+  "hof-no-duplicates": "No duplicate Hall of Fame entries found.",
   "featured-image-saved": "Featured image updated.",
   "landing-featured": "Landing Featured collection updated.",
   "landing-featured-media": "Landing featured media updated.",
@@ -273,6 +275,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             })}
           </div>
         ) : null}
+        <form action={cleanHallOfFameDuplicatesAction} style={{ marginTop: "1rem" }}>
+          <button type="submit" style={{ background: "none", border: "1px solid #c44", color: "#c44", padding: "0.4rem 1rem", cursor: "pointer", borderRadius: "0.25rem" }}>Remove duplicate entries</button>
+        </form>
       </section> : null}
       {canGallery ? <section id="video-showcase" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase</h2><p>Select videos from the OTM collection to feature in the Video Showcase page.</p></div></div>
