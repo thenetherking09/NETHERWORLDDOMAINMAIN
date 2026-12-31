@@ -87,6 +87,7 @@ export default async function OraclePage({ searchParams }: OraclePageProps) {
               lore={(loreResult.data ?? []) as never[]}
               timeline={(timelineResult.data ?? []) as never[]}
               relationships={(relationshipsResult.data ?? []) as never[]}
+              submissions={(storySubmissions ?? []) as never[]}
             />
           )}
         </details>
