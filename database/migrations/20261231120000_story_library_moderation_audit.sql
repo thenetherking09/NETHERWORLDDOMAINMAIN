@@ -76,8 +76,8 @@ begin
       genre, story_snapshot, status, published_at, updated_at
     ) values (
       v_submission.id, v_story.id, v_submission.submitted_by, v_author_name,
-      v_story.title, pg_catalog.coalesce(v_story.synopsis, ''),
-      pg_catalog.coalesce(v_story.genre, ''), v_snapshot, 'PUBLISHED',
+      v_story.title, coalesce(v_story.synopsis, ''),
+      coalesce(v_story.genre, ''), v_snapshot, 'PUBLISHED',
       pg_catalog.now(), pg_catalog.now()
     )
     on conflict (submission_id) do update set
@@ -93,7 +93,7 @@ begin
 
   update public.story_library_submissions
   set status = p_decision,
-      moderator_note = pg_catalog.left(pg_catalog.coalesce(p_moderator_note, ''), 2000),
+      moderator_note = pg_catalog.left(coalesce(p_moderator_note, ''), 2000),
       reviewed_by = p_reviewer_id,
       reviewed_at = pg_catalog.now(),
       updated_at = pg_catalog.now()
@@ -107,7 +107,7 @@ begin
     v_submission.submitted_by,
     'STORY_LIBRARY_SUBMISSION',
     p_submission_id::text,
-    pg_catalog.jsonb_build_object('decision', p_decision, 'moderator_note', pg_catalog.left(pg_catalog.coalesce(p_moderator_note, ''), 2000))
+    pg_catalog.jsonb_build_object('decision', p_decision, 'moderator_note', pg_catalog.left(coalesce(p_moderator_note, ''), 2000))
   );
 end;
 $function$;
