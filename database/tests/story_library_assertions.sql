@@ -4,6 +4,7 @@ declare
   v_publications_rls boolean;
   v_policy_count integer;
   v_function_oid oid;
+  v_archive_policy_check text;
 begin
   select relrowsecurity into v_submissions_rls
   from pg_class where oid = 'public.story_library_submissions'::regclass;
@@ -47,6 +48,14 @@ begin
   end if;
   if position('visual_references' in pg_get_functiondef(v_function_oid)) = 0 then
     raise exception 'Published story snapshots must include visual references';
+  end if;
+
+  select with_check into v_archive_policy_check from pg_policies
+  where schemaname = 'public' and tablename = 'archive_asset_links'
+    and policyname = 'archive_asset_links_owner_update';
+  if v_archive_policy_check is null
+     or (position('visibility_state' in v_archive_policy_check) = 0 and position('publication_state' in v_archive_policy_check) = 0) then
+    raise exception 'Archive asset link update policy must check its state column';
   end if;
 
   if not (select relrowsecurity from pg_class where oid = 'public.oracle_story_visual_references'::regclass) then
