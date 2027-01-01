@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export function GalleryPortalCard({ previewSources, className = "" }: { previewSources: string[]; className?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastIndexRef = useRef<number>(-1);
+
+  // Eagerly preload the first source so the first hover plays instantly
+  useEffect(() => {
+    if (!previewSources.length) return;
+    const video = videoRef.current;
+    if (!video) return;
+    video.src = previewSources[0];
+    video.load();
+  }, [previewSources]);
 
   function playPreview() {
     if (!previewSources.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -49,7 +58,7 @@ export function GalleryPortalCard({ previewSources, className = "" }: { previewS
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           aria-hidden="true"
           tabIndex={-1}
         />

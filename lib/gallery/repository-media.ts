@@ -366,3 +366,11 @@ export function videoPathToImagePath(videoPath: string): string | null {
   const folder = imageNumber <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
   return `gallery/Images/${folder}/${imageNumber}.jpg`;
 }
+
+/**
+ * All repository image paths derived from OTM video clip filenames.
+ * Each video \"NNNN-NNNN ...\" maps to image NNNN.jpg in the correct folder.
+ */
+export const OTM_IMAGE_PATHS = OTM_VIDEO_PATHS
+  .map((videoPath) => videoPathToImagePath(videoPath))
+  .filter((path): path is string => path !== null);

@@ -5,21 +5,29 @@ type Props = { href: string; title: string; subtitle: string; mark: string; prev
 export function HoverVideoPortal({ href, title, subtitle, mark, previewSources }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const sourceIndex = useRef(-1);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   function startPreview() {
     const video = videoRef.current;
     if (!video || previewSources.length === 0) return;
-    let nextIndex = Math.floor(Math.random() * previewSources.length);
-    if (previewSources.length > 1 && nextIndex === sourceIndex.current) nextIndex = (nextIndex + 1) % previewSources.length;
-    sourceIndex.current = nextIndex;
-    video.src = previewSources[nextIndex];
-    video.load();
-    void video.play().catch(() => {});
+    // Small delay to avoid false triggers from quick mouse passes
+    hoverTimer.current = setTimeout(() => {
+      let nextIndex = Math.floor(Math.random() * previewSources.length);
+      if (previewSources.length > 1 && nextIndex === sourceIndex.current) nextIndex = (nextIndex + 1) % previewSources.length;
+      sourceIndex.current = nextIndex;
+      video.src = previewSources[nextIndex];
+      video.preload = "auto";
+      video.load();
+      void video.play().catch(() => {});
+    }, 150);
   }
   function stopPreview() {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
     const video = videoRef.current;
     if (!video) return;
     video.pause();
     video.removeAttribute("src");
+    video.preload = "metadata";
     video.load();
   }
   return (

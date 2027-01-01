@@ -5,7 +5,7 @@ import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
 import { saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
 import { addImageToHallOfFameAction, removeFromHallOfFameAction, saveHallOfFameVideoAction, saveFeaturedHallOfFameAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
-import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
+import { OTM_VIDEO_PATHS, OTM_IMAGE_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
 
 export const dynamic = "force-dynamic";
@@ -244,31 +244,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               .map((item) => imageById.get(item.media_asset_id)?.storage_path)
               .filter(Boolean)
           );
-          
-          // Extract image number from video filename (e.g., "1-4" → 1, "1293-1296" → 1293)
-          const availableImages: { path: string; label: string }[] = [];
-          for (const videoPath of OTM_VIDEO_PATHS) {
-            const filename = videoPath.split("/").pop() ?? "";
-            const match = filename.match(/^(\d+)/);
-            if (!match) continue;
-            const imageNumber = parseInt(match[1], 10);
-            
-            // Determine which folder the image is in
-            const folder = imageNumber <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
-            const imagePath = `gallery/Images/${folder}/${imageNumber}.jpg`;
-            
-            if (!alreadyInHof.has(imagePath)) {
-              availableImages.push({ path: imagePath, label: `${imageNumber}.jpg` });
-            }
-          }
-          
+          const availableImages = OTM_IMAGE_PATHS.filter((path) => !alreadyInHof.has(path));
           return availableImages.length > 0 ? (
             <form action={addImageToHallOfFameAction} className="admin-form" style={{ marginBottom: "1.5rem" }}>
               <label htmlFor="hof-add-image">Add image to Hall of Fame</label>
               <select id="hof-add-image" name="repositoryPath" required>
                 <option value="">— Select an image —</option>
-                {availableImages.map(({ path, label }) => (
-                  <option key={path} value={path}>{label}</option>
+                {availableImages.map((imagePath) => (
+                  <option key={imagePath} value={imagePath}>{imagePath.split("/").pop()}</option>
                 ))}
               </select>
               <button type="submit">Add to Hall of Fame</button>
