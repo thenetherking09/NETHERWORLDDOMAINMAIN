@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { ADMIN_PERMISSION_CODES, requireDomainAdmin } from "@/lib/admin/access";
-import { saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, saveHallOfFameRelatedVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
-import { saveHallOfFameImagesAction } from "./hall-of-fame-actions";
+import { saveLandingFeaturedCollectionAction, saveLandingFeaturedMediaAction, saveGalleryHoverVideoAction, saveGalleryCollectionHoverVideoAction, updateMemberAction, setMemberPermissionAction, saveLandingEditorialAction, saveAnnouncementAction, archiveAnnouncementAction, saveVideoShowcaseAction } from "./actions";
+import { addImageToHallOfFameAction, removeFromHallOfFameAction, saveHallOfFameVideoAction, saveFeaturedHallOfFameAction } from "./hall-of-fame-actions";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
-import { OTM_VIDEO_PATHS, videoPathToImagePath } from "@/lib/gallery/repository-media";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { GalleryHoverPoolEditor } from "@/components/admin/GalleryHoverPoolEditor";
 
 export const dynamic = "force-dynamic";
@@ -86,36 +84,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? admin.from("site_announcements").select("id,title,body,cta_label,cta_href,status,publish_at,expires_at").order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] }),
   ]);
-  // Auto-clean duplicate HOF entries on load (keep lowest display_order per media_asset_id)
-  if (canGallery && hofItems) {
-    const seenAssets = new Set<string>();
-    const duplicatesToRemove: string[] = [];
-    for (const item of hofItems) {
-      if (seenAssets.has(item.media_asset_id)) {
-        duplicatesToRemove.push(item.id);
-      } else {
-        seenAssets.add(item.media_asset_id);
-      }
-    }
-    if (duplicatesToRemove.length > 0) {
-      await admin.from("gallery_items").delete().in("id", duplicatesToRemove);
-      // Renumber display_order sequentially
-      const { data: remaining } = await admin
-        .from("gallery_items")
-        .select("id, display_order")
-        .eq("corridor_id", "SECOND_GALLERY_HALL_OF_FAME")
-        .order("display_order", { ascending: true });
-      if (remaining) {
-        const updates = remaining.map((item, idx) => ({ id: item.id, display_order: idx + 1 }));
-        for (const u of updates) {
-          await admin.from("gallery_items").update({ display_order: u.display_order }).eq("id", u.id);
-        }
-      }
-      revalidatePath("/admin");
-      redirect("/admin?saved=hof-duplicates-cleaned");
-    }
-  }
-
   const memberIds = (profiles ?? []).map((profile) => profile.id);
   const [{ data: permissionRows }, { data: permissionCatalog }] = await Promise.all([
     canSystem && memberIds.length
@@ -265,48 +233,61 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           selectedValues={landingFeaturedMediaPath ? [landingFeaturedMediaPath] : []}
           action={saveLandingFeaturedMediaAction}
         />
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Select video clips for the Hall of Fame. The corresponding images are automatically added. Pair related videos per item after saving.</p></div></div>
-        {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : (
-          <GalleryHoverPoolEditor
-            title="Hall of Fame Videos"
-            description="Select video clips. Corresponding images are auto-added to the collection."
-            name="videoPath"
-            options={OTM_VIDEO_PATHS.map((path) => {
-              const filename = path.split("/").pop() ?? path;
-              const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
-              return { value: path, label: title, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Add images to the Hall of Fame collection, then optionally pair them with related videos.</p></div></div>
+        
+        {/* Add image form */}
+        <form action={addImageToHallOfFameAction} className="admin-form" style={{ marginBottom: "1.5rem" }}>
+          <label htmlFor="hof-add-image">Add image to Hall of Fame</label>
+          <select id="hof-add-image" name="repositoryPath" required>
+            <option value="">— Select an image —</option>
+            {OTM_VIDEO_PATHS.map((path) => {
+              const imagePath = path.replace(/\.mp4$/i, ".jpg").replace(/gallery\/Videos\//, "gallery/Images/Otm ");
+              return <option key={path} value={imagePath}>{imagePath.split("/").pop()}</option>;
             })}
-            selectedValues={(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
-              const asset = imageById.get(item.media_asset_id);
-              const imagePath = asset?.storage_path ?? "";
-              // Find the video path that corresponds to this image
-              const matchingVideo = OTM_VIDEO_PATHS.find(vp => videoPathToImagePath(vp) === imagePath);
-              return matchingVideo ?? imagePath;
-            })}
-            action={saveHallOfFameImagesAction}
-          />
-        )}
-        {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).length > 0 ? (
-          <div className="admin-media-grid" style={{ marginTop: "1.5rem" }}>
-            {(hofItems ?? []).filter((item) => imageById.has(item.media_asset_id)).map((item) => {
-              const asset = imageById.get(item.media_asset_id)!;
-              const src = imageUrlById.get(asset.id);
+          </select>
+          <button type="submit">Add to Hall of Fame</button>
+        </form>
+
+        {/* Display current HOF items */}
+        {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : null}
+        {(hofItems ?? []).length > 0 ? (
+          <div className="admin-media-grid">
+            {(hofItems ?? []).map((item) => {
+              const asset = assetMap.get(item.media_asset_id);
               return <article className="admin-media-card" key={item.id}>
-                {src ? <Image src={src} alt="" width={480} height={320} unoptimized /> : <div className="admin-media-placeholder">Preview unavailable</div>}
+                {asset?.storage_path ? <Image src={`https://assets.thenetherworld.dev/${asset.storage_path}?w=480`} alt="" width={480} height={320} unoptimized /> : <div className="admin-media-placeholder">Preview unavailable</div>}
                 <strong>{item.title}</strong>
-                <form action={saveHallOfFameRelatedVideoAction} className="admin-related-video-form">
-                  <input type="hidden" name="itemId" value={item.id} />
-                  <label htmlFor={"related-video-" + item.id}>Related video</label>
-                  <select id={"related-video-" + item.id} name="assetId" defaultValue={relatedVideos[item.id] ?? ""}>
-                    <option value="">No linked video</option>
-                    {(videos ?? []).map((video) => <option key={video.id} value={video.id}>{video.title || video.id}</option>)}
-                  </select>
-                  <button type="submit">Save pairing</button>
-                </form>
+                <div className="flex gap-2 mt-2">
+                  <form action={saveHallOfFameVideoAction} className="flex-1">
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <select name="videoPath" defaultValue={videoMap[item.id] ?? ""}>
+                      <option value="">No related video</option>
+                      {(videos ?? []).map((video) => <option key={video.id} value={video.storage_path}>{video.title || video.id}</option>)}
+                    </select>
+                    <button type="submit" style={{ marginTop: "0.5rem" }}>Save pairing</button>
+                  </form>
+                  <form action={removeFromHallOfFameAction}>
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <button type="submit" style={{ marginTop: "0.5rem" }}>Remove</button>
+                  </form>
+                </div>
               </article>;
             })}
           </div>
         ) : null}
+
+        <div className="admin-section-heading" style={{ marginTop: "2rem" }}><div><p className="eyebrow">FEATURED IMAGE</p><h2>Hall of Fame featured image</h2><p>Choose which image appears as the featured piece on the Hall of Fame page.</p></div></div>
+        <form action={saveFeaturedHallOfFameAction} className="admin-form">
+          <label htmlFor="hof-featured-image">Featured image</label>
+          <select id="hof-featured-image" name="repositoryPath" defaultValue={hofFeaturedRepositoryPath}>
+            <option value="">— No featured image —</option>
+            {(hofItems ?? []).map((item) => {
+              const asset = assetMap.get(item.media_asset_id);
+              return asset?.storage_path ? <option key={item.id} value={asset.storage_path}>{item.title}</option> : null;
+            })}
+          </select>
+          <button type="submit">Save featured image</button>
+        </form>
       </section> : null}
       {canGallery ? <section id="video-showcase" className="admin-section">
         <div className="admin-section-heading"><div><p className="eyebrow">VIDEO SHOWCASE · CURATION</p><h2>Video Showcase</h2><p>Select videos from the OTM collection to feature in the Video Showcase page.</p></div></div>
