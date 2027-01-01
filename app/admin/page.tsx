@@ -235,18 +235,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         />
         <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Add images to the Hall of Fame collection, then optionally pair them with related videos.</p></div></div>
         
-        {/* Add image form */}
-        <form action={addImageToHallOfFameAction} className="admin-form" style={{ marginBottom: "1.5rem" }}>
-          <label htmlFor="hof-add-image">Add image to Hall of Fame</label>
-          <select id="hof-add-image" name="repositoryPath" required>
-            <option value="">— Select an image —</option>
-            {OTM_VIDEO_PATHS.map((path) => {
-              const imagePath = path.replace(/\.mp4$/i, ".jpg").replace(/gallery\/Videos\//, "gallery/Images/Otm ");
-              return <option key={path} value={imagePath}>{imagePath.split("/").pop()}</option>;
-            })}
-          </select>
-          <button type="submit">Add to Hall of Fame</button>
-        </form>
+        {/* Add image form — only shows images NOT already in HOF */}
+        {(() => {
+          const alreadyInHof = new Set(
+            (hofItems ?? [])
+              .map((item) => imageById.get(item.media_asset_id)?.storage_path)
+              .filter(Boolean)
+          );
+          const availableImages = OTM_VIDEO_PATHS
+            .map((path) => path.replace(/\.mp4$/i, ".jpg").replace(/gallery\/Videos\//, "gallery/Images/Otm "))
+            .filter((imagePath) => !alreadyInHof.has(imagePath));
+          return availableImages.length > 0 ? (
+            <form action={addImageToHallOfFameAction} className="admin-form" style={{ marginBottom: "1.5rem" }}>
+              <label htmlFor="hof-add-image">Add image to Hall of Fame</label>
+              <select id="hof-add-image" name="repositoryPath" required>
+                <option value="">— Select an image —</option>
+                {availableImages.map((imagePath) => (
+                  <option key={imagePath} value={imagePath}>{imagePath.split("/").pop()}</option>
+                ))}
+              </select>
+              <button type="submit">Add to Hall of Fame</button>
+            </form>
+          ) : (
+            <p className="text-muted" style={{ marginBottom: "1.5rem" }}>All repository images are already in the Hall of Fame collection.</p>
+          );
+        })()}
 
         {/* Display current HOF items */}
         {hofError ? <p className="admin-error">Hall of Fame collection could not be loaded.</p> : null}
