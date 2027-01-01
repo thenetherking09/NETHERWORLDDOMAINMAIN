@@ -24,7 +24,7 @@ export function HoverVideoPortal({ href, title, subtitle, mark, previewSources }
   }
   return (
     <Link className="og-portal og-portal-video" href={href} onMouseEnter={startPreview} onMouseLeave={stopPreview} onFocus={startPreview} onBlur={stopPreview}>
-      {previewSources.length > 0 ? <video ref={videoRef} className="og-portal-preview" muted loop playsInline preload="none" aria-hidden="true" /> : null}
+      {previewSources.length > 0 ? <video ref={videoRef} className="og-portal-preview" muted loop playsInline preload="metadata" aria-hidden="true" /> : null}
       <span className="og-portal-content">
         <span className="og-portal-mark" aria-hidden="true">{mark}</span>
         <span className="og-portal-title">{title}</span>

@@ -244,16 +244,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               .map((item) => imageById.get(item.media_asset_id)?.storage_path)
               .filter(Boolean)
           );
-          const availableImages = OTM_VIDEO_PATHS
-            .map((path) => path.replace(/\.mp4$/i, ".jpg").replace(/gallery\/Videos\//, "gallery/Images/Otm "))
-            .filter((imagePath) => !alreadyInHof.has(imagePath));
+          
+          // Extract image number from video filename (e.g., "1-4" → 1, "1293-1296" → 1293)
+          const availableImages: { path: string; label: string }[] = [];
+          for (const videoPath of OTM_VIDEO_PATHS) {
+            const filename = videoPath.split("/").pop() ?? "";
+            const match = filename.match(/^(\d+)/);
+            if (!match) continue;
+            const imageNumber = parseInt(match[1], 10);
+            
+            // Determine which folder the image is in
+            const folder = imageNumber <= 1000 ? "Otm 1-1000" : "Otm 1001-2000";
+            const imagePath = `gallery/Images/${folder}/${imageNumber}.jpg`;
+            
+            if (!alreadyInHof.has(imagePath)) {
+              availableImages.push({ path: imagePath, label: `${imageNumber}.jpg` });
+            }
+          }
+          
           return availableImages.length > 0 ? (
             <form action={addImageToHallOfFameAction} className="admin-form" style={{ marginBottom: "1.5rem" }}>
               <label htmlFor="hof-add-image">Add image to Hall of Fame</label>
               <select id="hof-add-image" name="repositoryPath" required>
                 <option value="">— Select an image —</option>
-                {availableImages.map((imagePath) => (
-                  <option key={imagePath} value={imagePath}>{imagePath.split("/").pop()}</option>
+                {availableImages.map(({ path, label }) => (
+                  <option key={path} value={path}>{label}</option>
                 ))}
               </select>
               <button type="submit">Add to Hall of Fame</button>

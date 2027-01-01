@@ -49,7 +49,7 @@ export function GalleryPortalCard({ previewSources, className = "" }: { previewS
           muted
           loop
           playsInline
-          preload="none"
+          preload="metadata"
           aria-hidden="true"
           tabIndex={-1}
         />
