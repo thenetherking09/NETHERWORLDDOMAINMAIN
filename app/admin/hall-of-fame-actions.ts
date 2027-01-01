@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminPermission } from "@/lib/admin/access";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 
 function value(formData: FormData, key: string) {
   const entry = formData.get(key);
@@ -130,6 +131,18 @@ export async function saveHallOfFameVideoAction(formData: FormData) {
 
   if (!itemId) {
     redirect("/admin?error=invalid-hof-item");
+  }
+
+  if (videoPath && !OTM_VIDEO_PATHS.includes(videoPath as (typeof OTM_VIDEO_PATHS)[number])) {
+    const { data: video } = await admin
+      .from("media_assets")
+      .select("id")
+      .eq("storage_path", videoPath)
+      .eq("media_type", "VIDEO")
+      .eq("visibility_state", "PUBLIC")
+      .eq("processing_state", "READY")
+      .maybeSingle();
+    if (!video) redirect("/admin?error=invalid-hover-video");
   }
 
   // Get current video mappings
