@@ -124,6 +124,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }));
   const relatedVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "hall_of_fame_related_videos")?.setting_value;
   const videoMap = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
+  const hofFeaturedRepositoryPath = settingsMap.get("hall_of_fame_featured_repository_path") ?? "";
 
   const imageAssetIds = (hofItems ?? []).map((item) => item.media_asset_id);
   const { data: imageAssets } = imageAssetIds.length
@@ -149,8 +150,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     })),
   ]);
   const assetMap = new Map((imageAssets ?? []).map((asset) => [asset.id, asset]));
+  const videoUrlById = new Map(videoPreviews);
   void imagePreviews;
-  void videoPreviews;
 
   const [{ count: activeMembers }, { count: openReports }, { data: auditRows }] = await Promise.all([
     canStatistics ? admin.from("profiles").select("id", { count: "exact", head: true }).eq("account_status", "ACTIVE") : Promise.resolve({ count: null }),
