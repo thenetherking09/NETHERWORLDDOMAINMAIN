@@ -39,8 +39,10 @@ const LOAD_MORE = 50;
 
 export function GalleryCollection({
   locationId,
+  relatedVideoSrcByItem = {},
 }: {
   locationId: string;
+  relatedVideoSrcByItem?: Record<string, string>;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -204,6 +206,12 @@ export function GalleryCollection({
                     />
                   )}
                 </div>
+                {relatedVideoSrcByItem[item.id] ? (
+                  <div className="gallery-item-paired-film">
+                    <span className="gallery-item-number">PAIRED FILM</span>
+                    <video src={relatedVideoSrcByItem[item.id]} controls playsInline preload="metadata" aria-label={`Film paired with ${item.title}`} />
+                  </div>
+                ) : null}
                 <div className="gallery-item-copy">
                   <span className="gallery-item-number">
                     EXHIBIT {String(index + 1).padStart(2, "0")}

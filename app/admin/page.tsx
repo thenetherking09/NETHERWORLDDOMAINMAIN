@@ -126,6 +126,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const videoMap = relatedVideoSetting && typeof relatedVideoSetting === "object" && !Array.isArray(relatedVideoSetting) ? relatedVideoSetting as Record<string, string> : {};
   const hofFeaturedRepositoryPath = settingsMap.get("hall_of_fame_featured_repository_path") ?? "";
 
+  const hofVideoOptions = [
+    ...OTM_VIDEO_PATHS.map((path) => ({ value: path, label: path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim() ?? path })),
+    ...(videos ?? []).filter((video) => video.storage_bucket !== "repository" && video.storage_path).map((video) => ({ value: video.storage_path, label: video.title || video.id })),
+  ];
+
   const imageAssetIds = (hofItems ?? []).map((item) => item.media_asset_id);
   const { data: imageAssets } = imageAssetIds.length
     ? await admin.from("media_assets").select("id, title, storage_bucket, storage_path").in("id", imageAssetIds).eq("media_type", "IMAGE").eq("processing_state", "READY")
@@ -275,7 +280,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     <input type="hidden" name="itemId" value={item.id} />
                     <select name="videoPath" defaultValue={videoMap[item.id] ?? ""}>
                       <option value="">No related video</option>
-                      {(videos ?? []).map((video) => <option key={video.id} value={video.storage_path}>{video.title || video.id}</option>)}
+                      {hofVideoOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                     <button type="submit" style={{ marginTop: "0.5rem" }}>Save pairing</button>
                   </form>

@@ -3503,3 +3503,10 @@ body {
     gap: 0.6rem;
   }
 }
+
+/* Hall of Fame: admin-paired film shown beneath its still image */
+.gallery-item-paired-film { display: grid; gap: 8px; padding: 10px 12px 0; }
+.gallery-item-paired-film video { display: block; width: 100%; max-height: 260px; background: #050505; border: 1px solid rgba(222,180,93,.3); }
+
+/* Collection portals: the auto-playing idle clip should be readable before hover */
+.gallery-collection-portal-video { opacity: .5; }
