@@ -67,14 +67,17 @@ export default async function WorkspacePage() {
     type: (/\.mp4$/i.test(path) ? "VIDEO" : "IMAGE") as "VIDEO" | "IMAGE",
     title: path.split("/").pop()?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim() ?? "Featured",
   }));
+  const featuredVideoPreloadSrc = featuredMedia.find((item) => item.type === "VIDEO")?.src;
   const landingEyebrow = typeof settings.get("landing_eyebrow") === "string" && settings.get("landing_eyebrow") ? settings.get("landing_eyebrow") as string : "YOUR PRIVATE SPACE";
   const landingHeadline = typeof settings.get("landing_headline") === "string" && settings.get("landing_headline") ? settings.get("landing_headline") as string : "Welcome";
   const landingIntro = typeof settings.get("landing_intro") === "string" && settings.get("landing_intro") ? settings.get("landing_intro") as string : "Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.";
 
   return (
     <main className="workspace-page member-area-page">
-      {/* Warm the browser cache with the first main-portal hover clip before hydration. */}
-      {galleryPreviewUrls[0] ? <link rel="preload" as="video" href={galleryPreviewUrls[0]} /> : null}
+      {/* Priority order before hydration: featured video first (normal
+          priority), then the main Gallery portal clip at low priority. */}
+      {featuredVideoPreloadSrc ? <link rel="preload" as="video" href={featuredVideoPreloadSrc} /> : null}
+      {galleryPreviewUrls[0] ? <link rel="preload" as="video" href={galleryPreviewUrls[0]} fetchPriority="low" /> : null}
       <WorkspaceNavigation displayName={displayName} active="landing" />
       <section className="workspace-intro">
         <p className="eyebrow">{landingEyebrow}</p>

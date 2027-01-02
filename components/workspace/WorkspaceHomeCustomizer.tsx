@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
@@ -30,6 +30,17 @@ export function WorkspaceHomeCustomizer({
 
   const featuredVideos = featuredMedia.filter((item) => item.type === "VIDEO");
   const featuredImages = featuredMedia.filter((item) => item.type === "IMAGE");
+
+  // Load priority: the featured video preloads and starts playing first.
+  // The main Gallery portal only begins preloading its hover clip once the
+  // featured preview is playing (or after a safety timeout, so a stalled
+  // featured clip can never block the portal forever).
+  const [featuredReady, setFeaturedReady] = useState(featuredVideos.length === 0);
+  useEffect(() => {
+    if (!featuredVideos.length || featuredReady) return;
+    const timer = window.setTimeout(() => setFeaturedReady(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [featuredVideos.length, featuredReady]);
 
   function save() {
     startTransition(async () => {
@@ -80,7 +91,9 @@ export function WorkspaceHomeCustomizer({
               <span>{featuredVideos.length ? "FEATURED VIDEO" : "FEATURED IMAGE"}</span>
               {featuredVideos.length > 1 ? <span>{featuredVideos.length} selected</span> : null}
             </div>
-            {featuredVideos.length ? <FeaturedVideoPreview videos={featuredVideos} /> : null}
+            {featuredVideos.length ? (
+              <FeaturedVideoPreview videos={featuredVideos} onReady={() => setFeaturedReady(true)} />
+            ) : null}
             {featuredImages.length ? (
               <div className="domain-featured-media-images" data-count={featuredImages.length}>
                 {featuredImages.map((item) => (
@@ -95,7 +108,7 @@ export function WorkspaceHomeCustomizer({
 
         <div className="domain-portal-grid">
           <div className="domain-portal-gallery">
-            <GalleryPortalCard previewSources={previewSources} className="landing-gallery-portal" preloadImmediately />
+            <GalleryPortalCard previewSources={previewSources} className="landing-gallery-portal" preloadImmediately={featuredReady} />
           </div>
           <Link className="domain-portal-card domain-portal-oracle" href="/oracle">
             <span className="domain-portal-index">01 / CREATE</span>
