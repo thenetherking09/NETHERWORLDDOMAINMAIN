@@ -67,7 +67,9 @@ export default async function GalleryPage() {
       : typeof legacyValue === "string" && legacyValue ? [legacyValue] : [];
     const previewPool = randomSample(values, 20);
     pools.set(gallery.id, previewPool);
-    if (gallery.id !== "SECOND_GALLERY_OTM") allAssetIds.push(...previewPool);
+    // Repository clip paths (OTM, and Hall of Fame pairings) are served
+    // directly; only asset IDs need signed URLs below.
+    allAssetIds.push(...previewPool.filter((entry) => !(OTM_VIDEO_PATHS as readonly string[]).includes(entry)));
   }
 
   const uniqueAssetIds = [...new Set(allAssetIds)];
@@ -83,11 +85,14 @@ export default async function GalleryPage() {
   }));
 
   const previewSources = new Map<string, string[]>();
+  const otmPathSet = new Set<string>(OTM_VIDEO_PATHS);
   for (const gallery of GALLERY_COLLECTIONS) {
     const values = pools.get(gallery.id) ?? [];
-    const urls = gallery.id === "SECOND_GALLERY_OTM"
-      ? values.filter((path) => OTM_VIDEO_PATHS.includes(path as typeof OTM_VIDEO_PATHS[number])).map(repositoryMediaUrl)
-      : values.map((id) => signedById.get(id) ?? "").filter(Boolean);
+    // Mixed pools (OTM repository paths, Hall of Fame paths + asset IDs,
+    // plain asset IDs elsewhere) resolve entry by entry.
+    const urls = values
+      .map((entry) => (otmPathSet.has(entry) ? repositoryMediaUrl(entry) : signedById.get(entry) ?? ""))
+      .filter(Boolean);
     previewSources.set(gallery.id, urls);
   }
 

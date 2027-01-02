@@ -19,6 +19,7 @@ type Search = { saved?: string; error?: string };
 const notices: Record<string, string> = {
   "hall-of-fame": "Hall of Fame feature updated.",
   "hof-image-added": "Image added to Hall of Fame collection.",
+  "hof-video-saved": "Hall of Fame film pairing saved and added to the Hall of Fame portal pool.",
   "hof-image-removed": "Image removed from Hall of Fame collection.",
   "hof-images-saved": "Hall of Fame images updated.",
   "hof-duplicates-cleaned": "Duplicate Hall of Fame entries removed.",
@@ -341,29 +342,36 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         />
       </section> : null}
       {canGallery ? <section id="collection-portals" className="admin-section">
-        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Subfolder hover previews</h2><p>Configure each collection independently. OTM uses its repository clips; the other collections use ready, public video assets. Preview first, then add as many clips as you want to each portal.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">COLLECTION PORTAL INTERACTIONS</p><h2>Subfolder hover previews</h2><p>Configure each collection independently. OTM and Hall of Fame use repository clips (Hall of Fame also accepts ready public video assets, and clips paired with Hall of Fame exhibits are added to its pool automatically); the other collections use ready, public video assets. Preview first, then add as many clips as you want to each portal.</p></div></div>
         <div className="admin-portal-video-grid">
           {GALLERY_COLLECTIONS.map((gallery) => {
             const selectedValues = collectionHoverPools.get(gallery.id) ?? [];
             const isOtm = gallery.id === "SECOND_GALLERY_OTM";
+            const isHallOfFame = gallery.id === "SECOND_GALLERY_HALL_OF_FAME";
+            const repositoryOptions = OTM_VIDEO_PATHS.map((videoPath) => {
+              const filename = videoPath.split("/").pop() ?? videoPath;
+              const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+              return { value: videoPath, label: title, src: "/api/gallery/repository-media/" + videoPath.split("/").map(encodeURIComponent).join("/") };
+            });
+            const assetOptions = (videos ?? []).map((video) => ({
+              value: video.id,
+              label: video.title || video.id,
+              src: videoUrlById.get(video.id) ?? "",
+            })).filter((video) => video.src);
             const options = isOtm
-              ? OTM_VIDEO_PATHS.map((videoPath) => {
-                  const filename = videoPath.split("/").pop() ?? videoPath;
-                  const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
-                  return { value: videoPath, label: title, src: "/api/gallery/repository-media/" + videoPath.split("/").map(encodeURIComponent).join("/") };
-                })
-              : (videos ?? []).map((video) => ({
-                  value: video.id,
-                  label: video.title || video.id,
-                  src: videoUrlById.get(video.id) ?? "",
-                })).filter((video) => video.src);
+              ? repositoryOptions
+              : isHallOfFame
+                ? [...repositoryOptions, ...assetOptions]
+                : assetOptions;
             return (
               <article className="admin-portal-video-card" key={gallery.id}>
                 <div><span className="eyebrow">{gallery.prestige === "HIGHEST" ? "PRESTIGE COLLECTION" : "COLLECTION PORTAL"}</span><h3>{gallery.name}</h3></div>
-                {videosError && !isOtm ? <p className="admin-error">Video assets could not be loaded.</p> : (
+                {videosError && !isOtm && !isHallOfFame ? <p className="admin-error">Video assets could not be loaded.</p> : (
                   <GalleryHoverPoolEditor
                     title={gallery.name}
-                    description={"Random hover preview pool for the " + gallery.name + " collection portal."}
+                    description={isHallOfFame
+                      ? "Random hover preview pool for the HALL OF FAME collection portal. Repository clips paired with Hall of Fame exhibits are added here automatically when you save a pairing above."
+                      : "Random hover preview pool for the " + gallery.name + " collection portal."}
                     name="assetIds"
                     locationId={gallery.id}
                     options={options}
