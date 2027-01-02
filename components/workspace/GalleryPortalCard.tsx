@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useClipRotation } from "@/components/portal/useClipRotation";
 
-export function GalleryPortalCard({ previewSources, className = "" }: { previewSources: string[]; className?: string }) {
-  const { videoA, videoB, onEnter, onLeave, hasVideo, multiple } = useClipRotation(previewSources);
+export function GalleryPortalCard({
+  previewSources,
+  className = "",
+  preloadImmediately = false,
+}: {
+  previewSources: string[];
+  className?: string;
+  /** Main Landing portal: start loading the first hover clip as soon as the page opens. */
+  preloadImmediately?: boolean;
+}) {
+  const { videoA, videoB, onEnter, onLeave, hasVideo, multiple } = useClipRotation(previewSources, { preloadImmediately });
 
   return (
     <Link

@@ -86,7 +86,7 @@ export function GalleryHoverPoolEditor({
         {selected.map((value) => <input key={value} type="hidden" name={name} value={value} />)}
         {hideFooter ? null : (
         <div className="admin-hover-editor-footer">
-          <span>{maxSelect ? `Select up to ${maxSelect}.` : "No fixed selection cap. Choose as many as you want; the portal randomly previews from the saved pool."}</span>
+          <span>{maxSelect ? `Select up to ${maxSelect}.` : "No fixed selection cap. Choose as many as you want."}</span>
           <button className="auth-button" type="submit" disabled={selected.length < 1}>Save {title} pool ({selected.length}{maxSelect ? "/" + maxSelect : ""})</button>
         </div>
         )}

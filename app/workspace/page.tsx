@@ -3,6 +3,7 @@ import "./landing-layout.css";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { WorkspaceHomeCustomizer } from "@/components/workspace/WorkspaceHomeCustomizer";
 import { GALLERY_COLLECTIONS } from "@/lib/gallery/collections";
+import { OTM_VIDEO_PATHS } from "@/lib/gallery/repository-media";
 import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function WorkspacePage() {
   const memberId = authData.user?.id ?? "";
   const [{ data: contentSettings }, { data: preferences }, { data: announcements }, unreadResult, requestResult] = await Promise.all([
     supabase.from("site_content_settings").select("setting_key, setting_value")
-      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id", "landing_featured_media_path", "landing_eyebrow", "landing_headline", "landing_intro"]),
+      .in("setting_key", ["gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "landing_featured_collection_id", "landing_featured_media_path", "landing_featured_media_paths", "landing_eyebrow", "landing_headline", "landing_intro"]),
     supabase.from("member_preferences").select("home_sections, theme_code").eq("member_id", memberId).maybeSingle(),
     supabase.from("site_announcements").select("id,title,body,cta_label,cta_href,publish_at").eq("status", "PUBLISHED").lte("publish_at", new Date().toISOString()).or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).order("publish_at", { ascending: false }).limit(3),
     supabase.from("contact_messages").select("id", { count: "exact", head: true })
@@ -36,6 +37,11 @@ export default async function WorkspacePage() {
       if (data?.signedUrl) galleryPreviewUrls.push(data.signedUrl);
     }
   }
+  // Guarantee at least one preloaded hover clip for the main Gallery portal,
+  // even before an admin pool has been chosen.
+  if (galleryPreviewUrls.length === 0 && OTM_VIDEO_PATHS.length > 0) {
+    galleryPreviewUrls.push("/api/gallery/repository-media/" + OTM_VIDEO_PATHS[0].split("/").map(encodeURIComponent).join("/"));
+  }
   const sections = Array.isArray(preferences?.home_sections)
     ? preferences.home_sections.filter((value): value is "contacts" | "gallery" | "oracle" => ["contacts", "gallery", "oracle"].includes(String(value)))
     : ["contacts", "gallery", "oracle"] as const;
@@ -44,18 +50,31 @@ export default async function WorkspacePage() {
   const featuredCollectionId = settings.get("landing_featured_collection_id");
   const featured = GALLERY_COLLECTIONS.find((item) => item.id === featuredCollectionId) ?? GALLERY_COLLECTIONS[0];
   const featuredHref = "/gallery/" + featured.name.toLowerCase().replace(/\s+/g, "-");
-  const featuredMediaPath = settings.get("landing_featured_media_path");
-  const featuredMediaSrc = typeof featuredMediaPath === "string" && featuredMediaPath
-    ? "/api/gallery/repository-media/" + featuredMediaPath.split("/").map(encodeURIComponent).join("/") : undefined;
-  const featuredMediaType = typeof featuredMediaPath === "string" && /\.mp4$/i.test(featuredMediaPath) ? "VIDEO" as const : "IMAGE" as const;
+  // Featured videos: unlimited admin selection, stored as a list. Fall back
+  // to the legacy single path saved before multiple selections were allowed.
+  const featuredPathsSetting = settings.get("landing_featured_media_paths");
+  const legacyFeaturedPath = settings.get("landing_featured_media_path");
+  const featuredPathCandidates = Array.isArray(featuredPathsSetting)
+    ? featuredPathsSetting.filter((path): path is string => typeof path === "string")
+    : typeof legacyFeaturedPath === "string" && legacyFeaturedPath ? [legacyFeaturedPath] : [];
+  const otmVideoSet = new Set<string>(OTM_VIDEO_PATHS);
+  const featuredPaths = [...new Set(featuredPathCandidates.map((path) => path.trim()).filter(Boolean))]
+    .filter((path) => /\.mp4$/i.test(path)
+      ? otmVideoSet.has(path)
+      : /^gallery\/Images\/Otm (?:1-1000|1001-2000)\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\.jpg$/.test(path));
+  const featuredMedia = featuredPaths.map((path) => ({
+    src: "/api/gallery/repository-media/" + path.split("/").map(encodeURIComponent).join("/"),
+    type: (/\.mp4$/i.test(path) ? "VIDEO" : "IMAGE") as "VIDEO" | "IMAGE",
+    title: path.split("/").pop()?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim() ?? "Featured",
+  }));
   const landingEyebrow = typeof settings.get("landing_eyebrow") === "string" && settings.get("landing_eyebrow") ? settings.get("landing_eyebrow") as string : "YOUR PRIVATE SPACE";
   const landingHeadline = typeof settings.get("landing_headline") === "string" && settings.get("landing_headline") ? settings.get("landing_headline") as string : "Welcome";
   const landingIntro = typeof settings.get("landing_intro") === "string" && settings.get("landing_intro") ? settings.get("landing_intro") as string : "Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.";
-  const featuredMediaTitle = typeof featuredMediaPath === "string"
-    ? featuredMediaPath.split("/").pop()?.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") : undefined;
 
   return (
     <main className="workspace-page member-area-page">
+      {/* Warm the browser cache with the first main-portal hover clip before hydration. */}
+      {galleryPreviewUrls[0] ? <link rel="preload" as="video" href={galleryPreviewUrls[0]} /> : null}
       <WorkspaceNavigation displayName={displayName} active="landing" />
       <section className="workspace-intro">
         <p className="eyebrow">{landingEyebrow}</p>
@@ -71,9 +90,7 @@ export default async function WorkspacePage() {
         pendingRequests={requestResult.count ?? 0}
         featuredName={featured.name}
         featuredHref={featuredHref}
-        featuredMediaSrc={featuredMediaSrc}
-        featuredMediaType={featuredMediaType}
-        featuredMediaTitle={featuredMediaTitle}
+        featuredMedia={featuredMedia}
       />
     </main>
   );

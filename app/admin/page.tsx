@@ -43,7 +43,7 @@ const errors: Record<string, string> = {
   "hof-save-failed": "Failed to save Hall of Fame collection.",
   "invalid-featured-image": "Choose an image already in the Hall of Fame collection.",
   "invalid-featured-collection": "Choose a valid Gallery collection for Landing.",
-  "invalid-featured-media": "Choose a valid OTM image or clip for the Landing feature.",
+  "invalid-featured-media": "Choose valid OTM images or clips for the Landing feature.",
   "invalid-editorial": "Provide all Landing editorial fields within the character limits.",
   "invalid-announcement": "Check the announcement text, CTA, and publication/expiry dates.",
   "announcement-save-failed": "The announcement could not be saved. Apply the Phase 5 migration first.",
@@ -78,7 +78,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     canGallery
-      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["landing_eyebrow", "landing_headline", "landing_intro", "hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", "video_showcase_curated", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
+      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["landing_eyebrow", "landing_headline", "landing_intro", "hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "landing_featured_media_paths", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", "video_showcase_curated", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
       : Promise.resolve({ data: [] }),
     canBroadcast
       ? admin.from("site_announcements").select("id,title,body,cta_label,cta_href,status,publish_at,expires_at").order("created_at", { ascending: false }).limit(30)
@@ -109,6 +109,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const landingIntro = settingsMap.get("landing_intro") ?? "Gallery is the visual centre. Oracle is your writing room; Contacts is your private line.";
   const landingFeaturedId = settingsMap.get("landing_featured_collection_id") ?? GALLERY_COLLECTIONS[0]?.id ?? "";
   const landingFeaturedMediaPath = settingsMap.get("landing_featured_media_path") ?? "";
+  const landingFeaturedMediaPathsSetting = (settings ?? []).find((setting) => setting.setting_key === "landing_featured_media_paths")?.setting_value;
+  const landingFeaturedMediaPaths = Array.isArray(landingFeaturedMediaPathsSetting)
+    ? landingFeaturedMediaPathsSetting.filter((path): path is string => typeof path === "string")
+    : landingFeaturedMediaPath ? [landingFeaturedMediaPath] : [];
   const hoverVideoSetting = (settings ?? []).find((setting) => setting.setting_key === "gallery_hover_video_asset_ids")?.setting_value;
   const hoverVideoIds = Array.isArray(hoverVideoSetting) ? hoverVideoSetting.filter((id): id is string => typeof id === "string") : [];
   const videoShowcaseSetting = (settings ?? []).find((setting) => setting.setting_key === "video_showcase_curated")?.setting_value;
@@ -226,18 +230,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </select>
           <button className="auth-button" type="submit">Save Landing Featured</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED ARTWORK</p><h2>Featured image or film</h2><p>Choose one video clip. The corresponding image is automatically selected for the Landing page.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED VIDEO</p><h2>Featured videos</h2><p>Choose any number of video clips — there is no selection cap. They appear on the Landing page below the Featured Collection strip and above the Gallery portal, each previewing automatically on hover.</p></div></div>
         <GalleryHoverPoolEditor
-          title="Featured Artwork"
-          description="Pick one video clip to feature. The matching image is auto-selected."
+          title="Featured Videos"
+          description="Pick as many video clips as you want to feature on the Landing page. The first selected clip also remains the legacy featured image source."
           name="mediaPath"
-          maxSelect={1}
           options={OTM_VIDEO_PATHS.map((path) => {
             const filename = path.split("/").pop() ?? path;
             const title = filename.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
             return { value: path, label: title, src: `/api/gallery/repository-media/${path.split("/").map(encodeURIComponent).join("/")}` };
           })}
-          selectedValues={landingFeaturedMediaPath ? [landingFeaturedMediaPath] : []}
+          selectedValues={landingFeaturedMediaPaths}
           action={saveLandingFeaturedMediaAction}
         />
         <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Add images to the Hall of Fame collection, then optionally pair them with related videos. Pairing the same film with several images groups them together: on the Hall of Fame page the film leads, with all of its corresponding images underneath it.</p></div></div>
