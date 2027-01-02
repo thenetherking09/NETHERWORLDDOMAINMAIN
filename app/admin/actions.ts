@@ -219,23 +219,32 @@ export async function setMemberPermissionAction(formData: FormData) {
 
 export async function saveLandingFeaturedMediaAction(formData: FormData) {
   const { admin, memberId } = await requireAdminPermission("ADMIN_GALLERY");
-  const mediaPath = value(formData, "mediaPath");
-  const validImage = /^gallery\/Images\/Otm (?:1-1000|1001-2000)\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\.jpg$/.test(mediaPath);
-  const validVideo = OTM_VIDEO_PATHS.includes(mediaPath as (typeof OTM_VIDEO_PATHS)[number]);
-  if (mediaPath && !validImage && !validVideo) redirect("/admin?error=invalid-featured-media");
+  // Unlimited selection: every submitted clip is kept, in order, deduplicated.
+  const mediaPaths = [...new Set(formData.getAll("mediaPath")
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .filter(Boolean))];
+  const imagePattern = /^gallery\/Images\/Otm (?:1-1000|1001-2000)\/(?:[1-9]|[1-9][0-9]{1,3}|1[0-3][0-9]{2}|1400)\.jpg$/;
+  const isValidMediaPath = (path: string) =>
+    imagePattern.test(path) || OTM_VIDEO_PATHS.includes(path as (typeof OTM_VIDEO_PATHS)[number]);
+  if (mediaPaths.some((path) => !isValidMediaPath(path))) redirect("/admin?error=invalid-featured-media");
 
-  // Auto-derive image path from video path if a video was selected
+  const firstPath = mediaPaths[0] ?? "";
+  // Auto-derive image path from the first video path if a video leads the list
   let imagePath: string | null = null;
-  if (validImage) {
-    imagePath = mediaPath;
-  } else if (validVideo) {
+  if (firstPath && imagePattern.test(firstPath)) {
+    imagePath = firstPath;
+  } else if (firstPath) {
     const { videoPathToImagePath } = await import("@/lib/gallery/repository-media");
-    imagePath = videoPathToImagePath(mediaPath);
+    imagePath = videoPathToImagePath(firstPath);
   }
 
+  const now = new Date().toISOString();
   const { error } = await admin.from("site_content_settings").upsert([
-    { setting_key: "landing_featured_media_path", setting_value: mediaPath || null, updated_by: memberId, updated_at: new Date().toISOString() },
-    { setting_key: "landing_featured_image_path", setting_value: imagePath, updated_by: memberId, updated_at: new Date().toISOString() },
+    // Legacy single setting kept pointing at the first selection for compatibility.
+    { setting_key: "landing_featured_media_path", setting_value: firstPath || null, updated_by: memberId, updated_at: now },
+    { setting_key: "landing_featured_media_paths", setting_value: mediaPaths, updated_by: memberId, updated_at: now },
+    { setting_key: "landing_featured_image_path", setting_value: imagePath, updated_by: memberId, updated_at: now },
   ], { onConflict: "setting_key" });
   if (error) redirect("/admin?error=save-failed");
   revalidatePath("/admin");

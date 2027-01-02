@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
+import { HoverPreviewVideo } from "@/components/gallery/HoverPreviewVideo";
 import { saveWorkspacePreferences } from "@/app/workspace/actions";
 
 type Theme = "obsidian" | "ember" | "midnight" | "ivory";
@@ -11,13 +13,15 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: "midnight", label: "Midnight" }, { id: "ivory", label: "Ivory" },
 ];
 
+export type FeaturedMediaItem = { src: string; title: string; type: "IMAGE" | "VIDEO" };
+
 export function WorkspaceHomeCustomizer({
   initialTheme, previewSources, unreadMessages, pendingRequests,
-  featuredName, featuredHref,
+  featuredName, featuredHref, featuredMedia = [],
 }: {
   initialSections: ("contacts" | "gallery" | "oracle")[]; initialTheme: Theme; previewSources: string[];
   unreadMessages: number; pendingRequests: number; featuredName: string; featuredHref: string;
-  featuredMediaSrc?: string; featuredMediaType?: "IMAGE" | "VIDEO"; featuredMediaTitle?: string;
+  featuredMedia?: FeaturedMediaItem[];
 }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [open, setOpen] = useState(false);
@@ -67,9 +71,36 @@ export function WorkspaceHomeCustomizer({
           <span className="domain-featured-arrow" aria-hidden="true">↗</span>
         </Link>
 
+        {featuredMedia.length ? (
+          <section className="domain-featured-media" aria-label="Featured video">
+            <div className="domain-featured-media-heading">
+              <span>{featuredMedia.some((item) => item.type === "VIDEO") ? "FEATURED VIDEO" : "FEATURED IMAGE"}</span>
+              {featuredMedia.length > 1 ? <span>{featuredMedia.length} selected</span> : null}
+            </div>
+            <div className="domain-featured-media-grid" data-count={featuredMedia.length}>
+              {featuredMedia.map((item) => (
+                <figure className="domain-featured-media-item" key={item.src}>
+                  {item.type === "VIDEO" ? (
+                    <HoverPreviewVideo
+                      src={item.src}
+                      label={item.title}
+                      className="domain-featured-media-preview"
+                    />
+                  ) : (
+                    <span className="domain-featured-media-art">
+                      <Image src={item.src} alt={item.title} fill sizes="(max-width: 700px) 100vw, 1200px" unoptimized />
+                    </span>
+                  )}
+                  <figcaption>{item.title}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         <div className="domain-portal-grid">
           <div className="domain-portal-gallery">
-            <GalleryPortalCard previewSources={previewSources} className="landing-gallery-portal" />
+            <GalleryPortalCard previewSources={previewSources} className="landing-gallery-portal" preloadImmediately />
           </div>
           <Link className="domain-portal-card domain-portal-oracle" href="/oracle">
             <span className="domain-portal-index">01 / CREATE</span>

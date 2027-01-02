@@ -15,12 +15,16 @@ import { useCallback, useEffect, useRef } from "react";
  * next buffer. Nothing is fetched on hover, so the change is instant.
  *
  * Clips only start loading once the portal scrolls into view, which keeps
- * bandwidth down on pages with many portals.
+ * bandwidth down on pages with many portals — unless `preloadImmediately`
+ * is set (used by the main Gallery portal on the Landing page), in which
+ * case the first clip starts loading as soon as the page opens so the
+ * hover preview is ready instantly.
  */
 
 const HOVER_DEBOUNCE_MS = 80;
 
-export function useClipRotation(sources: string[]) {
+export function useClipRotation(sources: string[], options?: { preloadImmediately?: boolean }) {
+  const preloadImmediately = options?.preloadImmediately ?? false;
   const videoA = useRef<HTMLVideoElement>(null);
   const videoB = useRef<HTMLVideoElement>(null);
   const activeSlot = useRef<"a" | "b">("a");
@@ -143,6 +147,13 @@ export function useClipRotation(sources: string[]) {
     if (videoB.current) videoB.current.removeAttribute("src");
     if (visible.current) start();
   }, [sourceKey, start]);
+
+  // Preload immediately (main Gallery portal): the first clip — and the
+  // buffered second clip, when the pool has one — starts loading as soon
+  // as the page opens instead of waiting for scroll or hover.
+  useEffect(() => {
+    if (preloadImmediately) start();
+  }, [preloadImmediately, sourceKey, start]);
 
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
