@@ -154,6 +154,17 @@ export async function saveGalleryCollectionHoverVideoAction(formData: FormData) 
   if (locationId === "SECOND_GALLERY_OTM") {
     const allowedPaths = new Set<string>(OTM_VIDEO_PATHS);
     if (selected.some((path) => !allowedPaths.has(path))) redirect("/admin?error=invalid-hover-video");
+  } else if (locationId === "SECOND_GALLERY_HALL_OF_FAME") {
+    // Hall of Fame pool mixes repository clip paths (OTM films paired with
+    // exhibits, auto-added on pairing) with uploaded video asset IDs.
+    const allowedPaths = new Set<string>(OTM_VIDEO_PATHS);
+    const assetIds = selected.filter((entry) => !allowedPaths.has(entry));
+    if (assetIds.length) {
+      const { data, error } = await admin.from("media_assets").select("id")
+        .in("id", assetIds).eq("media_type", "VIDEO")
+        .eq("visibility_state", "PUBLIC").eq("processing_state", "READY");
+      if (error || (data ?? []).length !== assetIds.length) redirect("/admin?error=invalid-hover-video");
+    }
   } else {
     const { data, error } = await admin.from("media_assets").select("id")
       .in("id", selected).eq("media_type", "VIDEO")

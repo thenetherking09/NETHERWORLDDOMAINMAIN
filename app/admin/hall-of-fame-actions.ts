@@ -176,7 +176,31 @@ export async function saveHallOfFameVideoAction(formData: FormData) {
     redirect("/admin?error=save-failed");
   }
 
+  // Keep the Hall of Fame portal hover pool in sync: a repository clip
+  // paired with an exhibit is added to the pool automatically, so the
+  // portal editor and the /gallery portal preview update as clips are added.
+  if (videoPath && OTM_VIDEO_PATHS.includes(videoPath as (typeof OTM_VIDEO_PATHS)[number])) {
+    const { data: poolSetting } = await admin
+      .from("site_content_settings")
+      .select("setting_value")
+      .eq("setting_key", "gallery_hover_video_hall_of_fame_asset_ids")
+      .maybeSingle();
+    const pool = Array.isArray(poolSetting?.setting_value)
+      ? poolSetting.setting_value.filter((entry): entry is string => typeof entry === "string")
+      : [];
+    if (!pool.includes(videoPath)) {
+      pool.push(videoPath);
+      await admin.from("site_content_settings").upsert({
+        setting_key: "gallery_hover_video_hall_of_fame_asset_ids",
+        setting_value: pool,
+        updated_by: memberId,
+        updated_at: new Date().toISOString(),
+      });
+    }
+  }
+
   revalidatePath("/admin");
+  revalidatePath("/gallery");
   revalidatePath("/gallery/hall-of-fame");
   redirect("/admin?saved=hof-video-saved");
 }

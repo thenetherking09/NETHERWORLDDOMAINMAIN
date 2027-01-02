@@ -51,23 +51,37 @@ export default async function GalleryPage() {
 
   const settingKeys = GALLERY_COLLECTIONS.flatMap((gallery) => {
     const slug = slugify(gallery.name).replace(/-/g, "_");
-    return [`gallery_hover_video_${slug}_asset_ids`, `gallery_hover_video_${slug}_asset_id`];
+      return [`gallery_hover_video_${slug}_asset_ids`, `gallery_hover_video_${slug}_asset_id`];
   });
+  settingKeys.push("hall_of_fame_related_videos");
   const { data: settings } = await supabase.from("site_content_settings")
     .select("setting_key, setting_value").in("setting_key", settingKeys);
   const settingByKey = new Map((settings ?? []).map((setting) => [setting.setting_key, setting.setting_value]));
+  // Films already paired with Hall of Fame exhibits join the portal preview
+  // pool even if they were paired before the pool auto-sync existed.
+  const hofRelatedSetting = settingByKey.get("hall_of_fame_related_videos");
+  const hofPairedPaths = hofRelatedSetting && typeof hofRelatedSetting === "object" && !Array.isArray(hofRelatedSetting)
+    ? [...new Set(Object.values(hofRelatedSetting as Record<string, unknown>).filter(
+      (entry): entry is string => typeof entry === "string" && (OTM_VIDEO_PATHS as readonly string[]).includes(entry),
+    ))]
+    : [];
   const pools = new Map<string, string[]>();
   const allAssetIds: string[] = [];
   for (const gallery of GALLERY_COLLECTIONS) {
     const slug = slugify(gallery.name).replace(/-/g, "_");
     const poolValue = settingByKey.get(`gallery_hover_video_${slug}_asset_ids`);
     const legacyValue = settingByKey.get(`gallery_hover_video_${slug}_asset_id`);
-    const values = Array.isArray(poolValue)
+    const poolValues = Array.isArray(poolValue)
       ? poolValue.filter((value): value is string => typeof value === "string")
       : typeof legacyValue === "string" && legacyValue ? [legacyValue] : [];
+    const values = gallery.id === "SECOND_GALLERY_HALL_OF_FAME"
+      ? [...new Set([...hofPairedPaths, ...poolValues])]
+      : poolValues;
     const previewPool = randomSample(values, 20);
     pools.set(gallery.id, previewPool);
-    if (gallery.id !== "SECOND_GALLERY_OTM") allAssetIds.push(...previewPool);
+    // Repository clip paths (OTM, and Hall of Fame pairings) are served
+    // directly; only asset IDs need signed URLs below.
+    allAssetIds.push(...previewPool.filter((entry) => !(OTM_VIDEO_PATHS as readonly string[]).includes(entry)));
   }
 
   const uniqueAssetIds = [...new Set(allAssetIds)];
@@ -83,11 +97,14 @@ export default async function GalleryPage() {
   }));
 
   const previewSources = new Map<string, string[]>();
+  const otmPathSet = new Set<string>(OTM_VIDEO_PATHS);
   for (const gallery of GALLERY_COLLECTIONS) {
     const values = pools.get(gallery.id) ?? [];
-    const urls = gallery.id === "SECOND_GALLERY_OTM"
-      ? values.filter((path) => OTM_VIDEO_PATHS.includes(path as typeof OTM_VIDEO_PATHS[number])).map(repositoryMediaUrl)
-      : values.map((id) => signedById.get(id) ?? "").filter(Boolean);
+    // Mixed pools (OTM repository paths, Hall of Fame paths + asset IDs,
+    // plain asset IDs elsewhere) resolve entry by entry.
+    const urls = values
+      .map((entry) => (otmPathSet.has(entry) ? repositoryMediaUrl(entry) : signedById.get(entry) ?? ""))
+      .filter(Boolean);
     previewSources.set(gallery.id, urls);
   }
 
