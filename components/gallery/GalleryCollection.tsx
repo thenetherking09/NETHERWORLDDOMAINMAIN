@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
+import { HoverPreviewVideo } from "@/components/gallery/HoverPreviewVideo";
 import { toggleRepositoryGalleryFavoriteAction } from "@/app/gallery/actions";
 import { createClient } from "@/lib/supabase/client";
 
@@ -52,6 +53,7 @@ export function GalleryCollection({
   const [signedUrls, setSignedUrls] = useState<Map<string, string>>(new Map());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
+  const isHallOfFame = locationId === "SECOND_GALLERY_HALL_OF_FAME";
 
   const loadItems = useCallback(async (offset: number, limit: number) => {
     try {
@@ -119,10 +121,24 @@ export function GalleryCollection({
   useEffect(() => {
     const initialLoad = async () => {
       setLoading(true);
-      const initialItems = await loadItems(0, INITIAL_LOAD);
+      // Hall of Fame is grouped by paired film (film first, its images
+      // underneath), so every exhibit must be loaded before grouping —
+      // otherwise one film's images could be split across pages.
+      const initialItems: GalleryItem[] = [];
+      if (isHallOfFame) {
+        let offset = 0;
+        for (;;) {
+          const batch = await loadItems(offset, INITIAL_LOAD);
+          initialItems.push(...batch);
+          offset += batch.length;
+          if (batch.length < INITIAL_LOAD) break;
+        }
+      } else {
+        initialItems.push(...(await loadItems(0, INITIAL_LOAD)));
+      }
       setItems(initialItems);
       offsetRef.current = initialItems.length;
-      setHasMore(initialItems.length >= INITIAL_LOAD);
+      setHasMore(!isHallOfFame && initialItems.length >= INITIAL_LOAD);
 
       const assetIds = initialItems.map((item) => item.media_asset_id);
       const assetList = await loadAssets(assetIds);
@@ -133,7 +149,7 @@ export function GalleryCollection({
     };
 
     initialLoad();
-  }, [loadItems, loadAssets, generateSignedUrls]);
+  }, [isHallOfFame, loadItems, loadAssets, generateSignedUrls]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -166,70 +182,138 @@ export function GalleryCollection({
 
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
 
+  const srcForItem = (item: GalleryItem) => {
+    const asset = assetById.get(item.media_asset_id);
+    if (!asset) return undefined;
+    return getMediaSrc(asset) || signedUrls.get(asset.id);
+  };
+
+  const renderArt = (item: GalleryItem) => {
+    const asset = assetById.get(item.media_asset_id);
+    const src = srcForItem(item);
+    return (
+      <div className="gallery-item-art">
+        {!asset ? (
+          <div className="gallery-item-placeholder">
+            <span>MEDIA RECORD MISSING</span>
+          </div>
+        ) : asset.processing_state !== "READY" ? (
+          <div className="gallery-item-placeholder">
+            <span>MEDIA PROCESSING</span>
+          </div>
+        ) : !src ? (
+          <div className="gallery-item-placeholder">
+            <span>PREVIEW UNAVAILABLE</span>
+          </div>
+        ) : (
+          <GalleryAssetPreview
+            src={src}
+            alt={item.title}
+            mediaType={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"}
+          />
+        )}
+      </div>
+    );
+  };
+
+  const renderCopy = (item: GalleryItem, index: number) => (
+    <div className="gallery-item-copy">
+      <span className="gallery-item-number">
+        EXHIBIT {String(index + 1).padStart(2, "0")}
+      </span>
+      <h3>{item.title}</h3>
+      {item.description ? <p>{item.description}</p> : null}
+    </div>
+  );
+
+  const renderFavorite = (item: GalleryItem) => {
+    const asset = assetById.get(item.media_asset_id);
+    if (!asset) return null;
+    return (
+      <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-favorite-form">
+        <input type="hidden" name="repositoryPath" value={"asset:" + item.media_asset_id} />
+        <input type="hidden" name="mediaKind" value={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"} />
+        <button type="submit" aria-label="Add to favorites">♡</button>
+      </form>
+    );
+  };
+
+  // Hall of Fame order: the paired film first, then ALL images paired with
+  // that same film underneath it. Images without a film keep their place in
+  // display order as standalone exhibits.
+  type HallOfFameGroup = { key: string; videoSrc?: string; exhibits: { item: GalleryItem; index: number }[] };
+  const hallOfFameGroups: HallOfFameGroup[] = [];
+  if (isHallOfFame) {
+    const groupByVideo = new Map<string, HallOfFameGroup>();
+    items.forEach((item, index) => {
+      const videoSrc = relatedVideoSrcByItem[item.id];
+      if (!videoSrc) {
+        hallOfFameGroups.push({ key: `image-${item.id}`, exhibits: [{ item, index }] });
+        return;
+      }
+      let group = groupByVideo.get(videoSrc);
+      if (!group) {
+        group = { key: `film-${videoSrc}`, videoSrc, exhibits: [] };
+        groupByVideo.set(videoSrc, group);
+        hallOfFameGroups.push(group);
+      }
+      group.exhibits.push({ item, index });
+    });
+  }
+
   return (
     <section className="gallery-panel">
       <div className="gallery-panel-heading">
         <div>
-          <h2>Collection</h2>
-          <p>{items.length} items loaded</p>
+          <h2>{isHallOfFame ? "Hall of Fame" : "Collection"}</h2>
+          <p>{isHallOfFame ? `${items.length} exhibits loaded · film first, its images underneath` : `${items.length} items loaded`}</p>
         </div>
       </div>
 
       {items.length > 0 ? (
-        <div className="gallery-item-grid">
-          {items.map((item, index) => {
-            const asset = assetById.get(item.media_asset_id);
-            const repositorySrc = asset ? getMediaSrc(asset) : undefined;
-            const signedUrl = asset ? signedUrls.get(asset.id) : undefined;
-            const src = repositorySrc || signedUrl;
-
-            return (
-              <article className="gallery-item-card" key={item.id}>
-                <div className="gallery-item-art">
-                  {!asset ? (
-                    <div className="gallery-item-placeholder">
-                      <span>MEDIA RECORD MISSING</span>
-                    </div>
-                  ) : asset.processing_state !== "READY" ? (
-                    <div className="gallery-item-placeholder">
-                      <span>MEDIA PROCESSING</span>
-                    </div>
-                  ) : !src ? (
-                    <div className="gallery-item-placeholder">
-                      <span>PREVIEW UNAVAILABLE</span>
-                    </div>
-                  ) : (
-                    <GalleryAssetPreview
-                      src={src}
-                      alt={item.title}
-                      mediaType={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"}
+        isHallOfFame ? (
+          <div className="hof-groups">
+            {hallOfFameGroups.map((group) => (
+              <section className="hof-group" key={group.key} aria-label={group.videoSrc ? "Paired film and its images" : "Hall of Fame image"}>
+                {group.videoSrc ? (
+                  <div className="hof-group-film">
+                    <span className="gallery-item-number">PAIRED FILM</span>
+                    <HoverPreviewVideo
+                      src={group.videoSrc}
+                      label={`Film paired with ${group.exhibits[0]?.item.title ?? "Hall of Fame exhibits"}`}
+                      className="hof-group-film-preview"
                     />
-                  )}
+                  </div>
+                ) : null}
+                <div className="hof-group-images">
+                  {group.exhibits.map(({ item, index }) => (
+                    <article className="gallery-item-card hof-image-card" key={item.id}>
+                      {renderArt(item)}
+                      {renderCopy(item, index)}
+                      {renderFavorite(item)}
+                    </article>
+                  ))}
                 </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="gallery-item-grid">
+            {items.map((item, index) => (
+              <article className="gallery-item-card" key={item.id}>
+                {renderArt(item)}
                 {relatedVideoSrcByItem[item.id] ? (
                   <div className="gallery-item-paired-film">
                     <span className="gallery-item-number">PAIRED FILM</span>
                     <video src={relatedVideoSrcByItem[item.id]} controls playsInline preload="metadata" aria-label={`Film paired with ${item.title}`} />
                   </div>
                 ) : null}
-                <div className="gallery-item-copy">
-                  <span className="gallery-item-number">
-                    EXHIBIT {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h3>{item.title}</h3>
-                  {item.description ? <p>{item.description}</p> : null}
-                </div>
-                {asset ? (
-                  <form action={toggleRepositoryGalleryFavoriteAction} className="gallery-favorite-form">
-                    <input type="hidden" name="repositoryPath" value={"asset:" + item.media_asset_id} />
-                    <input type="hidden" name="mediaKind" value={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"} />
-                    <button type="submit" aria-label="Add to favorites">♡</button>
-                  </form>
-                ) : null}
+                {renderCopy(item, index)}
+                {renderFavorite(item)}
               </article>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )
       ) : !loading ? (
         <div className="gallery-empty-state">
           <h3>No items in this collection yet.</h3>
