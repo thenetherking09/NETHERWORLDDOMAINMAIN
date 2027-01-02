@@ -230,10 +230,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </select>
           <button className="auth-button" type="submit">Save Landing Featured</button>
         </form>
-        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED VIDEO</p><h2>Featured videos</h2><p>Choose any number of video clips — there is no selection cap. They appear on the Landing page below the Featured Collection strip and above the Gallery portal, each previewing automatically on hover.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">LANDING PAGE · FEATURED VIDEO</p><h2>Featured videos</h2><p>Choose any number of video clips — there is no selection cap. On the Landing page they play in one autoplaying preview below the Featured Collection strip and above the Gallery portal; hovering it changes to another selected clip. No titles are shown.</p></div></div>
         <GalleryHoverPoolEditor
           title="Featured Videos"
-          description="Pick as many video clips as you want to feature on the Landing page. The first selected clip also remains the legacy featured image source."
+          description="Pick as many video clips as you want for the Landing featured preview. The first selected clip also remains the legacy featured image source."
           name="mediaPath"
           options={OTM_VIDEO_PATHS.map((path) => {
             const filename = path.split("/").pop() ?? path;
