@@ -69,6 +69,9 @@ export function HoverPreviewVideo({
       if (!video || reducedMotion()) return;
       // The member paused with sound on purpose; do not override them.
       if (soundOnRef.current && userPausedRef.current) return;
+      // Set the muted property directly (React's muted prop alone does not
+      // reliably do so, which makes browsers block muted autoplay).
+      if (!soundOnRef.current) video.muted = true;
       if (restart && video.muted) {
         try {
           video.currentTime = 0;

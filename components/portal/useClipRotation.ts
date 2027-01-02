@@ -56,6 +56,9 @@ export function useClipRotation(sources: string[], options?: { preloadImmediatel
     if (!video) return;
     const src = sourcesRef.current[index];
     if (!src) return;
+    // React's muted prop does not reliably set the muted property, and
+    // browsers refuse to autoplay an actually-unmuted video — set it directly.
+    video.muted = true;
     video.src = src;
     video.preload = "auto";
     video.load();

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
-import { HoverPreviewVideo } from "@/components/gallery/HoverPreviewVideo";
+import { FeaturedVideoPreview } from "@/components/workspace/FeaturedVideoPreview";
 import { saveWorkspacePreferences } from "@/app/workspace/actions";
 
 type Theme = "obsidian" | "ember" | "midnight" | "ivory";
@@ -27,6 +27,9 @@ export function WorkspaceHomeCustomizer({
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [pending, startTransition] = useTransition();
+
+  const featuredVideos = featuredMedia.filter((item) => item.type === "VIDEO");
+  const featuredImages = featuredMedia.filter((item) => item.type === "IMAGE");
 
   function save() {
     startTransition(async () => {
@@ -74,27 +77,19 @@ export function WorkspaceHomeCustomizer({
         {featuredMedia.length ? (
           <section className="domain-featured-media" aria-label="Featured video">
             <div className="domain-featured-media-heading">
-              <span>{featuredMedia.some((item) => item.type === "VIDEO") ? "FEATURED VIDEO" : "FEATURED IMAGE"}</span>
-              {featuredMedia.length > 1 ? <span>{featuredMedia.length} selected</span> : null}
+              <span>{featuredVideos.length ? "FEATURED VIDEO" : "FEATURED IMAGE"}</span>
+              {featuredVideos.length > 1 ? <span>{featuredVideos.length} selected</span> : null}
             </div>
-            <div className="domain-featured-media-grid" data-count={featuredMedia.length}>
-              {featuredMedia.map((item) => (
-                <figure className="domain-featured-media-item" key={item.src}>
-                  {item.type === "VIDEO" ? (
-                    <HoverPreviewVideo
-                      src={item.src}
-                      label={item.title}
-                      className="domain-featured-media-preview"
-                    />
-                  ) : (
-                    <span className="domain-featured-media-art">
-                      <Image src={item.src} alt={item.title} fill sizes="(max-width: 700px) 100vw, 1200px" unoptimized />
-                    </span>
-                  )}
-                  <figcaption>{item.title}</figcaption>
-                </figure>
-              ))}
-            </div>
+            {featuredVideos.length ? <FeaturedVideoPreview videos={featuredVideos} /> : null}
+            {featuredImages.length ? (
+              <div className="domain-featured-media-images" data-count={featuredImages.length}>
+                {featuredImages.map((item) => (
+                  <span className="domain-featured-media-art" key={item.src}>
+                    <Image src={item.src} alt={item.title} fill sizes="(max-width: 700px) 100vw, 1200px" unoptimized />
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </section>
         ) : null}
 
