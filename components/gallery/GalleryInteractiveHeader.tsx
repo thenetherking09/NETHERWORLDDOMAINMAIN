@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { HoverPreviewVideo } from "@/components/gallery/HoverPreviewVideo";
 
 type ShowcaseVideo = { path: string; title: string };
 
@@ -55,12 +56,10 @@ export function GalleryInteractiveHeader({
               {showcaseVideos.map((video) => (
                 <article key={video.path} className="gallery-showcase-card">
                   <div className="gallery-showcase-media">
-                    <video
+                    <HoverPreviewVideo
                       src={video.path}
-                      controls
-                      preload="metadata"
-                      playsInline
-                      style={{ width: "100%", maxHeight: 200, objectFit: "cover", borderRadius: "0.25rem" }}
+                      label={video.title}
+                      videoStyle={{ width: "100%", maxHeight: 200, objectFit: "cover", borderRadius: "0.25rem" }}
                     />
                   </div>
                   <span className="gallery-showcase-title">{video.title}</span>

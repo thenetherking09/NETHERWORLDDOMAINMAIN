@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HoverPreviewVideo } from "@/components/gallery/HoverPreviewVideo";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 import { createClient } from "@/lib/supabase/server";
@@ -49,7 +50,7 @@ export default async function GalleryVideoShowcasePage() {
       <section className="member-page-intro">
         <p className="eyebrow">CURATED VIDEO COLLECTION</p>
         <h1>Video Showcase.</h1>
-        <p>A handpicked selection of video edits from the Gallery, curated from various subfolders by the admin.</p>
+        <p>A handpicked selection of video edits from the Gallery, curated from various subfolders by the admin. Hover any film to preview it automatically — unmute the player to listen.</p>
       </section>
 
       <div className="member-page-content">
@@ -60,7 +61,7 @@ export default async function GalleryVideoShowcasePage() {
             {videos.map((path) => (
               <article key={path} className="video-showcase-card">
                 <div className="video-showcase-media">
-                  <video src={repositoryMediaUrl(path)} controls preload="metadata" playsInline />
+                  <HoverPreviewVideo src={repositoryMediaUrl(path)} label={extractVideoTitle(path)} />
                 </div>
                 <div className="video-showcase-info">
                   <span className="video-showcase-category">{extractFolder(path)}</span>

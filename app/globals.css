@@ -3510,3 +3510,50 @@ body {
 
 /* Collection portals: the auto-playing idle clip should be readable before hover */
 .gallery-collection-portal-video { opacity: .5; }
+
+/* Hover-preview video (Video Showcase everywhere + Hall of Fame films):
+   muted loop autoplays on screen and restarts on hover, like the portals */
+.hover-preview-video { position: relative; width: 100%; }
+.hover-preview-video video { display: block; width: 100%; background: #050505; }
+.hover-preview-hint {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  pointer-events: none;
+  padding: 5px 8px;
+  border: 1px solid rgba(222,180,93,.45);
+  background: rgba(5,5,6,.72);
+  color: #e8c77e;
+  font: 8px Arial,sans-serif;
+  letter-spacing: .16em;
+}
+.video-showcase-media .hover-preview-video { height: 100%; }
+.video-showcase-media .hover-preview-video video { height: 100%; object-fit: cover; transition: transform .45s ease; }
+.video-showcase-card:hover .video-showcase-media .hover-preview-video video { transform: scale(1.03); }
+.gallery-showcase-media .hover-preview-video video { transition: transform .45s ease; }
+.gallery-showcase-card:hover .gallery-showcase-media .hover-preview-video video { transform: scale(1.03); }
+
+/* Hall of Fame: paired film first, all of its corresponding images underneath */
+.hof-groups { display: grid; gap: 44px; }
+.hof-group { display: grid; gap: 14px; }
+.hof-group-film { display: grid; gap: 8px; }
+.hof-group-film .gallery-item-number { color: #c9a96e; font: 9px Arial,sans-serif; letter-spacing: .16em; }
+.hof-group-film-preview video { display: block; width: 100%; max-height: 560px; background: #050505; border: 1px solid rgba(222,180,93,.3); }
+.hof-group-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,240px),1fr)); gap: 14px; }
+.hof-group-images .gallery-item-card { border: 1px solid rgba(190,160,120,.22); background: rgba(12,10,10,.75); overflow: hidden; }
+.hof-group-images .gallery-item-art { position: relative; aspect-ratio: 4/3; overflow: hidden; background: #080809; }
+.hof-group-images .gallery-asset-media { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hof-group-images .gallery-item-placeholder { display: grid; place-items: center; width: 100%; height: 100%; min-height: 120px; color: #9f907d; font: 9px Arial,sans-serif; letter-spacing: .14em; }
+.hof-group-images .gallery-item-copy { padding: 12px 12px 0; }
+.hof-group-images .gallery-item-copy .gallery-item-number { display: block; margin-bottom: 6px; color: #c9a96e; font: 9px Arial,sans-serif; letter-spacing: .16em; }
+.hof-group-images .gallery-item-copy h3 { margin: 0; color: #eee5d8; font: 500 16px/1.35 Georgia,serif; }
+.hof-group-images .gallery-item-copy p { margin: 6px 0 0; color: #aaa198; font: 12px/1.6 Georgia,serif; }
+@media (max-width: 640px) {
+  .hof-groups { gap: 32px; }
+  .hof-group-images { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .video-showcase-media .hover-preview-video video,
+  .gallery-showcase-media .hover-preview-video video { transition: none !important; }
+}

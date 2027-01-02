@@ -78,7 +78,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? admin.from("media_assets").select("id, title, storage_bucket, storage_path").eq("media_type", "VIDEO").eq("visibility_state", "PUBLIC").eq("processing_state", "READY").order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     canGallery
-      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["landing_eyebrow", "landing_headline", "landing_intro", "hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
+      ? admin.from("site_content_settings").select("setting_key, setting_value").in("setting_key", ["landing_eyebrow", "landing_headline", "landing_intro", "hall_of_fame_featured_item_id", "hall_of_fame_featured_repository_path", "landing_featured_collection_id", "landing_featured_media_path", "gallery_hover_video_asset_ids", "gallery_hover_video_asset_id", "hall_of_fame_related_videos", "video_showcase_curated", ...GALLERY_COLLECTIONS.flatMap((gallery) => [`gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_ids`, `gallery_hover_video_${gallery.name.toLowerCase().replace(/\s+/g, "_")}_asset_id`])])
       : Promise.resolve({ data: [] }),
     canBroadcast
       ? admin.from("site_announcements").select("id,title,body,cta_label,cta_href,status,publish_at,expires_at").order("created_at", { ascending: false }).limit(30)
@@ -240,7 +240,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           selectedValues={landingFeaturedMediaPath ? [landingFeaturedMediaPath] : []}
           action={saveLandingFeaturedMediaAction}
         />
-        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Add images to the Hall of Fame collection, then optionally pair them with related videos.</p></div></div>
+        <div className="admin-section-heading"><div><p className="eyebrow">CURATED DISPLAY</p><h2>Hall of Fame</h2><p>Add images to the Hall of Fame collection, then optionally pair them with related videos. Pairing the same film with several images groups them together: on the Hall of Fame page the film leads, with all of its corresponding images underneath it.</p></div></div>
         
         {/* Add image form — only shows images NOT already in HOF */}
         {(() => {

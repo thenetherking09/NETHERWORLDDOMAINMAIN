@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { HoverPreviewVideo } from "@/components/gallery/HoverPreviewVideo";
 import { createClient } from "@/lib/supabase/server";
 
 function repositoryMediaUrl(path: string) {
@@ -91,7 +92,10 @@ export async function ArchiveVisualDrawer() {
           <div className="oracle-video-grid">
             {videos.map((path) => (
               <article key={path} className="oracle-video-card">
-                <video src={repositoryMediaUrl(path)} controls preload="metadata" playsInline />
+                <HoverPreviewVideo
+                  src={repositoryMediaUrl(path)}
+                  label={path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim() ?? "Showcase video"}
+                />
                 <span>{path.split("/").pop()?.replace(/\.mp4$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim()}</span>
               </article>
             ))}

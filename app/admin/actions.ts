@@ -259,7 +259,8 @@ export async function saveVideoShowcaseAction(formData: FormData) {
   
   if (error) redirect("/admin?error=save-failed");
   revalidatePath("/admin");
-  revalidatePath("/video-showcase");
+  revalidatePath("/gallery/video-showcase");
+  revalidatePath("/gallery");
   redirect("/admin?saved=video-showcase");
 }
 
