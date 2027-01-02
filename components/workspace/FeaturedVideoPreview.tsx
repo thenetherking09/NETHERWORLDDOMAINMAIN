@@ -14,8 +14,11 @@ import { useClipRotation } from "@/components/portal/useClipRotation";
 
 export function FeaturedVideoPreview({
   videos,
+  onReady,
 }: {
   videos: { src: string; title: string }[];
+  /** Fired once playback starts, so the Gallery portal preload can wait its turn. */
+  onReady?: () => void;
 }) {
   const sources = videos.map((video) => video.src);
   const { videoA, videoB, onEnter, onLeave, hasVideo, multiple } = useClipRotation(sources, {
@@ -42,6 +45,7 @@ export function FeaturedVideoPreview({
         aria-hidden="true"
         tabIndex={-1}
         style={{ visibility: "visible" }}
+        onPlaying={() => onReady?.()}
       />
       {multiple ? (
         <video
@@ -53,6 +57,7 @@ export function FeaturedVideoPreview({
           aria-hidden="true"
           tabIndex={-1}
           style={{ visibility: "hidden" }}
+          onPlaying={() => onReady?.()}
         />
       ) : null}
       {multiple ? (
